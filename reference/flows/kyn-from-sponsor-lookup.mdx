@@ -48,7 +48,7 @@ flowchart TD
       C1["18 · Someone at the nonprofit signs in"]:::claimant
       C2["19 · Claim opens"]:::pollen
       K2["20 · Proves who they are"]:::claimant
-      K3["21 · Screens the nonprofit and the person"]:::pollen
+      K3["21 · Screens the claimant and rechecks the nonprofit"]:::pollen
       K4{"22 · Listed as an officer (990 or 990-N)?"}:::pollen
       K4a["23 · Another officer confirms their role"]:::operator
       K4b["24 · IRS letter: mail + two operators"]:::claimant
@@ -87,7 +87,9 @@ flowchart TD
   L2 -- "verified" --> LV
   L2 -- "in progress" --> LP
   L2 -- "neither" --> L3
-  L3 --> L4
+  L3 -- "checks complete or independently ineligible" --> L4
+  L3 -- "screening pending or retrying" --> L3
+  L3 -- "candidate or retries exhausted" --> LR
   L4 -- "no" --> LX
   L4 -- "unclear" --> LR
   LR -- "resolved" --> L4
@@ -99,12 +101,16 @@ flowchart TD
   I5 -- "yes" --> C1
   I5 -- "no" --> N1
   N1 --> N2
-  N2 -- "yes" --> I2
+  N2 -- "yes, recheck eligibility" --> L3
   N2 -- "no" --> NX
   C1 --> C2
   C2 --> K2
   K2 --> K3
-  K3 --> K4
+  K3 -- "both subjects clear" --> K4
+  K3 -- "retry pending" --> K3
+  K3 -- "candidate or retries exhausted" --> KR["Operator reviews screening"]:::operator
+  KR -- "retry or evidence reviewed" --> K3
+  KR -- "confirmed prohibited" --> BL
   K4 -- "yes" --> K5
   K4a -- "confirmed" --> K5
   K5 -- "verified" --> K6
@@ -191,7 +197,7 @@ _Source: [ADR 0007](/reference/decisions/0007-the-database-alone-separates-parti
 
 **Who:** Pollen
 
-Pollen matches the EIN to the legal entity and reads the IRS data: exemption status and classification, Publication 78, revocations and any reinstatement. It screens the organization against sanctions lists, reusing a screening under 30 days old, and checks state standing, such as California's "may not operate" list. The answer waits for the screening, unless the IRS records alone already make it Not eligible. From the latest return it takes the address on record, the website domain, and the officers' names and titles; a 990-N gives one principal officer. The answer has three parts: eligible, not eligible or unclear; the reasons, each with its source and release date; and those details. IRS data has no officer emails or phone numbers.
+Pollen matches the EIN to the legal entity and checks federal exemption and classification, revocations and any reinstatement. It also shows Publication 78 and checks state standing. Before invitation, Pollen screens the legal nonprofit against both OFAC lists or reuses a clearance under 30 days old that still applies to the same EIN and screened facts. A complete search with zero candidates clears sanctions. An incomplete search stays pending for retry or resolution. An independent IRS finding can already make the lookup Not eligible. From the latest return Pollen takes the address, website domain, and officers' names and titles. A 990-N gives one principal officer. IRS data has no officer emails or phone numbers.
 
 _Source: Decision tree step 1 · officer contact details: POL-100 · state standing: POL-107_
 
@@ -199,17 +205,17 @@ _Source: Decision tree step 1 · officer contact details: POL-100 · state stand
 
 **Who:** Pollen
 
-Eligible: the flow goes on to the invitation. Not eligible: a confirmed revocation, the wrong classification (any exemption but 501(c)(3); a private foundation is 501(c)(3), so it is eligible), or a confirmed sanctions match. Publication 78 is shown but decides nothing, since some charities, such as churches, needn't be on it. Unclear: missing or conflicting records, a name-only sanctions alert, which is not a confirmed match, or a state standing listing, which isn't proof of IRS ineligibility.
+Eligible requires a current nonprofit sanctions clearance and the separate eligibility checks to pass. A confirmed prohibited sanctions match stops the flow as Not eligible before an invitation or claim. A confirmed IRS revocation or wrong classification also yields Not eligible. Private foundations classified as 501(c)(3) are eligible, and absence from Publication 78 does not decide eligibility. A possible sanctions match, missing or conflicting records, or a state standing listing holds the invitation for operator review as Unclear.
 
-_Source: Decision tree step 1_
+_Source: Decision tree step 1 · ADR 0029_
 
 ### 9 · Operator reconciles the records
 
 **Who:** Operator
 
-Missing or conflicting records and state standing listings are never an automatic rejection. An operator works out the entity and its status, and the sponsor sees what they found. Once the nonprofit is confirmed eligible, the flow continues. If it's confirmed ineligible, the result is Not eligible.
+The operator resolves missing or conflicting records, state standing listings and potential sanctions matches. For a potential sanctions match, the operator records the source, designation and attributes compared. The invitation can proceed once sanctions are cleared and the other eligibility checks pass. A confirmed prohibited match or a separate confirmed finding of IRS ineligibility stops the flow as Not eligible.
 
-_Source: Decision tree step 1a_
+_Source: Decision tree step 1a · ADR 0029_
 
 ### 10 · Not eligible
 
@@ -221,7 +227,7 @@ The sponsor sees the reasons, each with its source and date. No invitation is se
 
 **Who:** Sponsor
 
-The sponsor sees the address on record and the officers’ names and titles. One admin or grants member approves a single destination for this invitation. Choose either one postal address, which the sponsor can correct, or one email address for its contact at the nonprofit. The contact can be someone other than an officer. Officer emails need a source (POL-100).
+The sponsor sees the address on record and the officers’ names and titles. Pollen checks that the nonprofit’s clearance and separate eligibility still permit sending. One admin or grants member approves a single destination for this invitation. Choose either one postal address, which the sponsor can correct, or one email address for its contact at the nonprofit. The contact can be someone other than an officer. Officer emails need a source (POL-100).
 
 _Source: POL-100_
 
@@ -257,7 +263,7 @@ If no one has claimed the nonprofit 14 days after the latest send, a daily job m
 
 **Who:** Sponsor
 
-The sponsor decides whether to try again. It can use the same method or a different one. Trying again takes it back to choosing how to reach them.
+The sponsor decides whether to try again. It can use the same method or a different one. Before another contact attempt, rerun eligibility and sanctions at step 7. Choose the contact method only after clearance.
 
 ### 17 · Invitation stays open
 
@@ -277,7 +283,7 @@ _Source: Decision tree: four questions_
 
 **Who:** Pollen
 
-The first signed-in claimant at an invited nonprofit opens one claim across sponsors and consumes its outstanding invitations. Only that person can resume. A colleague gets neutral guidance to coordinate internally and can explicitly alert an operator without learning who claimed or affecting the claim. Concurrent opens commit once. The lookup’s eligibility result is checked again at the end. Uninvited first claims wait for POL-110. See [ADR 0028](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0028-one-active-kyn-claim-per-nonprofit-across-sponsors.md#expiry-and-succession) for expiry if the person check is unfinished 14 days after opening.
+When clearance has expired or lacks the original screened facts, opening the invitation requests a fresh organization screen. Pollen displays “Rechecking your nonprofit.” The invitation stays open. The claimant can return through the same invitation after clearance. The first signed-in claimant at a cleared, invited nonprofit opens one claim across sponsors and consumes its outstanding invitations. Only that person can resume. A colleague gets neutral guidance to coordinate internally and can explicitly alert an operator without learning who claimed or affecting the claim. Concurrent opens commit once. The lookup’s eligibility result is checked again at the end. Uninvited first claims wait for POL-110. See [ADR 0028](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0028-one-active-kyn-claim-per-nonprofit-across-sponsors.md#expiry-and-succession) for expiry if the person check is unfinished 14 days after opening.
 
 _Source: Action openClaim · decision tree step 1 · ADR 0028_
 
@@ -289,13 +295,13 @@ An ID document, a selfie and a liveness check through the identity provider. A s
 
 _Source: Decision tree step 2 · Action recordPersonCheck_
 
-### 21 · Screens the nonprofit and the person
+### 21 · Screens the claimant and rechecks the nonprofit
 
 **Who:** Pollen
 
-Sanctions screening of the organization and the claimant. A name-only alert is not a confirmed match: an operator adjudicates it, and the claim waits. A confirmed prohibited match ends the claim.
+Pollen sends the verified claimant’s name and the person schema for screening. It compares the verified date of birth with issuer-linked candidate records locally. The nonprofit's clearance from the lookup can be reused if it is under 30 days old and still applies to the same EIN and screened facts, with no later evidence that invalidates it. Refresh a missing, stale or invalid clearance. A complete search with zero candidates clears sanctions for that subject. An incomplete search stays pending for retry or resolution. An operator reviews a possible match. A confirmed prohibited match ends the claim under the KYN rules.
 
-_Source: Decision tree step 3_
+_Source: Decision tree step 3 · [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions) · POL-191_
 
 ### 22 · Listed as an officer (990 or 990-N)?
 
@@ -482,7 +488,7 @@ Any sponsor that has looked a nonprofit up sees its stage while the invitation a
 ## Decisions behind this flow
 
 - A sponsor’s lookup or invitation creates no claim. A person at an invited nonprofit opens the single active claim for its EIN across all sponsors. The original claimant resumes it. Other colleagues coordinate internally, and sponsors see only the progress their lookup permits ([ADR 0028](/reference/decisions/0028-one-active-kyn-claim-per-nonprofit-across-sponsors)).
-- The lookup returns eligible, not eligible or unclear, with the reasons and the nonprofit's address and officers. Unclear records go to an operator, never to an automatic rejection. The sponsor selects one contact per invitation and chooses either a letter or an email. Officer emails need a source (POL-100).
+- POL-217 (#62) implements the screening reuse rule. When the worker exhausts its configured attempts (eight by default), an operator reviews the lookup or claim. A candidate goes straight to review. The operator may request a fresh screen or record a supported finding. An unclear record alone never establishes ineligibility. The sponsor sees the operator’s conclusion and sponsor-facing reason. An IRS exemption classification other than 501(c)(3) makes the nonprofit ineligible. A lookup waits while nonprofit screening is pending, unless another check already makes the nonprofit Not eligible. It reports Eligible, Not eligible or Unclear with reasons, sources and dates, and the nonprofit's address and officers. The sponsor selects one contact per invitation and chooses either a letter or an email. Officer emails need a source (POL-100).
 - The invitation is never evidence. The claim follows the KYN decision tree: identity, officer role, an email on the nonprofit's own domain, ownership of the exact bank account, and a connection to the real organization, through the account's history or a mailed code.
 - There is one standard and no tiers. A claim whose account is at least 12 months old needs no mail and no operator. Otherwise it takes the mail route, with one operator's check. Until POL-106 confirms what the bank-data provider returns, every MVP claim takes the mail route. Any exception needs two operators. Every check either passes, holds the claim in Review at that check, or ends it as Blocked. The full rules: [Pollen KYN — Complete Decision Tree](https://docs.google.com/document/d/1AJkuDzINJOdwuT0Qdy4NdktQdxypnlJhcKY2z8HcW0o/edit).
 - The lookup also checks state standing. A state listing goes to an operator, not to Not eligible.
