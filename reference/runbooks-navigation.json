@@ -3,6 +3,7 @@
   "pages": [
     "reference/runbooks/index",
     "reference/runbooks/deploys",
+    "reference/runbooks/resend-invitation-emails",
     "reference/runbooks/restoring-the-database",
     "reference/runbooks/reaching-the-database-by-hand-break-glass",
     "reference/runbooks/turning-on-the-shield",
