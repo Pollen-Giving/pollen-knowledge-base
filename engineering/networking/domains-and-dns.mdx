@@ -40,6 +40,10 @@ No CAA record is set, so any certificate authority may issue certificates for th
 The MX, SPF, DKIM and site verification records for Google are the ones in the Entri preset.
 
 <Info>
+  Not written down yet: the `developers` record. ADR 0031 puts the developer site at `developers.pollengiving.com`, DNS only in Cloudflare like `handbook`, so it will need a CNAME to Mintlify and probably the same kind of verification TXT records. Mintlify gives the values when the project is set up, and none is confirmed, so none is in the table.
+</Info>
+
+<Info>
   Not written down yet: what `nonprofit.` and `sponsor.` serve. Each points to Vercel, and that is all the sources say. Prod's two stay on Vercel, as DNS-only records, until POL-148 moves them to Render behind Cloudflare. `demo.` is now the demo API's host in `render.yaml`, but the `demo` row above still shows Vercel, and nothing here confirms its record was changed. Also not written down: what `rsend.verify` and `send.verify` do. They point to the same mail service as Resend's records, so they likely belong to Resend's setup for `verify.pollengiving.com`, but nobody has confirmed it.
 </Info>
 
