@@ -32,7 +32,9 @@ The worker (`src/worker/worker.ts`) wakes on `NOTIFY` and polls every 5 seconds 
 | Declined | A final no, with a reason. The same action records it; the effect is `declined`. |
 | Unavailable | Retried after 30 seconds, doubling to at most an hour. After 8 attempts the effect is `dead`, with the last code in `last_reason`. |
 
-If the answering action fails, the effect is retried too (`answer_not_recorded`). On SIGTERM the worker finishes the effect in hand, claims nothing more, and exits.
+If the answering action fails, the effect is retried too (`answer_not_recorded`).
+
+Sanctions screening is the one effect that doesn't simply die when retries run out. If the sanctions provider never answers, the worker records that last failed try as a decline with the reason `retries_exhausted`. The screening fails, and the sponsor lookups waiting on it become unclear, so an operator reviews them. If Pollen can't read the claimant's verified identity, the screening fails with that local reason (`verified_identity_unreadable`) and the effect is `dead` with the same reason. In both cases the answer and the effect's new state commit together, and only if that attempt still owns the pending effect (POL-225). On SIGTERM the worker finishes the effect in hand, claims nothing more, and exits.
 
 The worker claims only effects whose interface has an adapter for this environment's mode (`src/worker/providers.ts`). Today that is only the fake Email provider, so every other interface, and email in prod, waits as `pending`; the worker logs `worker.unserved` at start.
 
