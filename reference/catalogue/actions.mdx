@@ -1,0 +1,533 @@
+---
+title: "Actions"
+---
+
+<Note>
+  Synced from [`docs/generated/actions.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/generated/actions.md) in the pollen repo. `npm run docs:gen` writes it from the code, so change the code there: changes made here are overwritten on the next sync.
+</Note>
+
+Every action Pollen has, who may run it, whether it takes two people and who approves, whether it needs a step-up, and whether only a person may ask for it ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)). Internal actions are served at `POST /actions/<name>`; public ones also at `POST /v1/actions/<public name>`.
+
+| Action | Who may run it | Two-person: who approves | Step-up | Needs a person | Public name |
+| --- | --- | --- | --- | --- | --- |
+| [`requestClaimSuccession`](#requestclaimsuccession) | person | no | no | yes | internal |
+| [`closeSuccessionReview`](#closesuccessionreview) | operator | no | yes | yes | internal |
+| [`beginSuccessionReview`](#beginsuccessionreview) | operator | no | yes | yes | internal |
+| [`assignHandoffOfficer`](#assignhandoffofficer) | operator | no | yes | yes | internal |
+| [`attestToHandoff`](#attesttohandoff) | person | no | no | yes | internal |
+| [`activateSuccessor`](#activatesuccessor) | operator | operator | yes | yes | internal |
+| [`reviewKynEvidence`](#reviewkynevidence) | operator | no | yes | yes | internal |
+| [`reviewSuccessionEvidence`](#reviewsuccessionevidence) | operator | no | yes | yes | internal |
+| [`decideClaim`](#decideclaim) | job; operator | no | no | no | internal |
+| [`corroborateStateStanding`](#corroboratestatestanding) | operator | operator | yes | yes | internal |
+| [`confirmAdverseEvidence`](#confirmadverseevidence) | operator | operator | yes | yes | internal |
+| [`addSponsor`](#addsponsor) | operator | no | no | no | internal |
+| [`setSponsorRail`](#setsponsorrail) | operator | operator | yes | yes | internal |
+| [`sendTestEmail`](#sendtestemail) | operator | no | no | no | internal |
+| [`recordTestEmailAnswer`](#recordtestemailanswer) | provider | no | no | no | internal |
+| [`recordTestEmailDelivery`](#recordtestemaildelivery) | provider | no | no | no | internal |
+| [`signIn`](#signin) | signing in; provider | no | no | no | internal |
+| [`signOut`](#signout) | person; operator | no | no | yes | internal |
+| [`revokeSession`](#revokesession) | provider | no | no | no | internal |
+| [`inviteMember`](#invitemember) | sponsor admin | no | yes | yes | internal |
+| [`recordMemberInvitation`](#recordmemberinvitation) | provider | no | no | no | internal |
+| [`recordMemberInvitationEmail`](#recordmemberinvitationemail) | provider | no | no | no | internal |
+| [`recordMemberJoined`](#recordmemberjoined) | provider | no | no | no | internal |
+| [`changeMemberRole`](#changememberrole) | sponsor admin | no | yes | yes | internal |
+| [`removeMember`](#removemember) | sponsor admin | no | yes | yes | internal |
+| [`startStaffSignIn`](#startstaffsignin) | staff signing in | no | no | yes | internal |
+| [`finishStaffSignIn`](#finishstaffsignin) | staff signing in | no | no | yes | internal |
+| [`startStaffPasskey`](#startstaffpasskey) | operator | no | yes | yes | internal |
+| [`finishStaffPasskey`](#finishstaffpasskey) | operator | no | yes | yes | internal |
+| [`removeStaff`](#removestaff) | operator | no | yes | yes | internal |
+| [`enrolFirstOperator`](#enrolfirstoperator) | job | no | no | no | internal |
+| [`openClaim`](#openclaim) | person | no | no | yes | internal |
+| [`reportUnexpectedClaim`](#reportunexpectedclaim) | person | no | no | yes | internal |
+| [`recordPersonCheckStarted`](#recordpersoncheckstarted) | provider | no | no | no | internal |
+| [`recordPersonCheckFinished`](#recordpersoncheckfinished) | provider | no | no | no | internal |
+| [`recordPersonCheck`](#recordpersoncheck) | provider | no | no | no | internal |
+| [`reencryptVerifiedIdentity`](#reencryptverifiedidentity) | job | no | no | no | internal |
+| [`requestScreening`](#requestscreening) | operator; job | no | no | no | internal |
+| [`recordScreening`](#recordscreening) | provider | no | no | no | internal |
+| [`recordIrsRelease`](#recordirsrelease) | job | no | no | no | internal |
+| [`loadOrganizationRecords`](#loadorganizationrecords) | job | no | no | no | internal |
+| [`finishIrsRelease`](#finishirsrelease) | job | no | no | no | internal |
+| [`failIrsRelease`](#failirsrelease) | job | no | no | no | internal |
+| [`withdrawClaim`](#withdrawclaim) | person | no | no | yes | internal |
+| [`expireUnfinishedClaim`](#expireunfinishedclaim) | job | no | no | no | internal |
+| [`recordOfficerMatch`](#recordofficermatch) | provider | no | no | no | internal |
+| [`recordQualifiedAddress`](#recordqualifiedaddress) | provider | no | no | no | internal |
+| [`sendDomainEmail`](#senddomainemail) | person | no | no | yes | internal |
+| [`recordDomainEmailSent`](#recorddomainemailsent) | provider | no | no | no | internal |
+| [`confirmDomainEmail`](#confirmdomainemail) | person | no | no | yes | internal |
+| [`issueDomainRecord`](#issuedomainrecord) | person | no | no | yes | internal |
+| [`checkDomainRecord`](#checkdomainrecord) | person | no | no | yes | internal |
+| [`recordDomainRecordCheck`](#recorddomainrecordcheck) | provider | no | no | no | internal |
+| [`uploadIrsLetter`](#uploadirsletter) | person | no | no | yes | internal |
+| [`reencryptDocument`](#reencryptdocument) | job | no | no | no | internal |
+| [`addOperatorEvidence`](#addoperatorevidence) | operator | no | yes | yes | internal |
+| [`connectBankAccount`](#connectbankaccount) | person | no | no | yes | internal |
+| [`recordBankConnection`](#recordbankconnection) | provider | no | no | no | internal |
+| [`recordBankOwnership`](#recordbankownership) | provider | no | no | no | internal |
+| [`recordAccountHistory`](#recordaccounthistory) | provider | no | no | no | internal |
+| [`recordBankHistoryReady`](#recordbankhistoryready) | provider | no | no | no | internal |
+| [`recordBankConnectionExpired`](#recordbankconnectionexpired) | provider | no | no | no | internal |
+| [`reencryptBankConnection`](#reencryptbankconnection) | job | no | no | no | internal |
+| [`issueMailedCode`](#issuemailedcode) | operator | no | no | yes | internal |
+| [`reissueMailedCode`](#reissuemailedcode) | person; operator | no | no | yes | internal |
+| [`redeemMailedCode`](#redeemmailedcode) | person | no | no | yes | internal |
+| [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
+| [`recordMailedCodeSent`](#recordmailedcodesent) | provider | no | no | no | internal |
+| [`objectToClaim`](#objecttoclaim) | letter holder | no | no | yes | internal |
+| [`recordMisdirectedLetter`](#recordmisdirectedletter) | operator | no | yes | yes | internal |
+| [`confirmReplacementAddress`](#confirmreplacementaddress) | operator | operator | yes | yes | internal |
+| [`recordSignals`](#recordsignals) | provider | no | no | no | internal |
+| [`lookUpNonprofit`](#lookupnonprofit) | sponsor admin, grants | no | no | yes | internal |
+| [`startLookupScreening`](#startlookupscreening) | provider | no | no | no | internal |
+| [`reconcileOrganization`](#reconcileorganization) | operator | no | yes | yes | internal |
+| [`sendInvitation`](#sendinvitation) | sponsor admin, grants | no | no | yes | internal |
+| [`remindInvitation`](#remindinvitation) | sponsor admin, grants | no | no | yes | internal |
+| [`recordInvitationDelivery`](#recordinvitationdelivery) | provider | no | no | no | internal |
+| [`recordInvitationsClaimed`](#recordinvitationsclaimed) | provider | no | no | no | internal |
+| [`markInvitationStalled`](#markinvitationstalled) | job | no | no | no | internal |
+| [`approve`](#approve) | operator | no | yes | yes | internal |
+| [`decline`](#decline) | operator | no | no | yes | internal |
+
+## Reads
+
+Served at `GET /reads/<name>`, as whoever is asking: row-level security decides what they see ([ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties)).
+
+| Read | Protected data | Public name |
+| --- | --- | --- |
+| [`mySuccessionRequests`](#mysuccessionrequests) | no | internal |
+| [`successionQueue`](#successionqueue) | no | internal |
+| [`successionReview`](#successionreview) | no | internal |
+| [`kynEvidenceReview`](#kynevidencereview) | no | internal |
+| [`myHandoffTasks`](#myhandofftasks) | no | internal |
+| [`handoffOfficerTask`](#handoffofficertask) | yes | internal |
+| [`sponsor`](#sponsor) | no | internal |
+| [`testEmail`](#testemail) | no | internal |
+| [`teamMembers`](#teammembers) | no | internal |
+| [`memberships`](#memberships) | no | internal |
+| [`myActiveClaim`](#myactiveclaim) | no | internal |
+| [`myClaimExpiry`](#myclaimexpiry) | no | internal |
+| [`unexpectedClaimReports`](#unexpectedclaimreports) | no | internal |
+| [`verifiedIdentity`](#verifiedidentity) | yes | internal |
+| [`identitiesUnderOldKeys`](#identitiesunderoldkeys) | no | internal |
+| [`irsLetter`](#irsletter) | yes | internal |
+| [`documentsUnderOldKeys`](#documentsunderoldkeys) | no | internal |
+| [`lookup`](#lookup) | no | internal |
+| [`stalledInvitations`](#stalledinvitations) | no | internal |
+| [`lookupsToReconcile`](#lookupstoreconcile) | no | internal |
+
+## What each action does
+
+### requestClaimSuccession
+
+An officer requests to act for an already invited nonprofit. The request confers no access.
+
+### closeSuccessionReview
+
+Close an abandoned or inapplicable request and its verification dossiers. The incumbent remains active.
+
+### beginSuccessionReview
+
+An operator opens a private evidence dossier against the original invitation and final decision.
+
+### assignHandoffOfficer
+
+After independently contacting a current officer, assign verification to that officer’s signed-in account.
+
+### attestToHandoff
+
+The independently contacted officer confirms the named incoming person’s role and exact receiving account in their own session.
+
+### activateSuccessor
+
+Two distinct operators review the current evidence and atomically supersede the predecessor.
+
+### reviewKynEvidence
+
+An operator checks the exact evidence supporting a KYN decision.
+
+### reviewSuccessionEvidence
+
+Record a final review of the incoming claimant's KYN evidence for the specific officer confirmation and account.
+
+### decideClaim
+
+Apply the current version of KYN rules to recorded evidence. An operator can request evaluation but cannot select a lane.
+
+### corroborateStateStanding
+
+Two operators verify the nonprofit’s current standing in its state registry when a current feed is unavailable.
+
+### confirmAdverseEvidence
+
+Two operators confirm a specific adverse finding on the evidence it concerns.
+
+### addSponsor
+
+An operator adds a sponsor, on the pull or push rail. Sponsor names are unique, ignoring case.
+
+### setSponsorRail
+
+Moves a sponsor to the pull or push rail. It takes two operators: one proposes it, and another approves it.
+
+### sendTestEmail
+
+An operator sends a test email to the environment's test recipient, through the outbox and the Email provider.
+
+### recordTestEmailAnswer
+
+Records the Email provider's answer to a test email: sent, or declined with a reason.
+
+### recordTestEmailDelivery
+
+Records the Email provider's event about a sent test email: delivered or bounced.
+
+### signIn
+
+Starts a Pollen session for the person WorkOS verified, adding them on their first sign-in. A failed sign-in, reported by WorkOS, is a refusal.
+
+### signOut
+
+Ends the session the request came with, a customer's or an operator's.
+
+### revokeSession
+
+Ends the Pollen session WorkOS revoked, so it stops working at once.
+
+### inviteMember
+
+A sponsor admin invites an email address to the team with a role. WorkOS invites it and Pollen emails it; the member joins when they sign in.
+
+### recordMemberInvitation
+
+Records WorkOS's answer to a member's invitation, and queues Pollen's invitation email. A declined invitation removes the member.
+
+### recordMemberInvitationEmail
+
+Records the Email provider's answer to a member's invitation email.
+
+### recordMemberJoined
+
+WorkOS reports that an invitee signed in: the member joins the team as that person, added if this is their first sign-in.
+
+### changeMemberRole
+
+A sponsor admin changes a member's role. The last active admin can't be demoted.
+
+### removeMember
+
+A sponsor admin removes a member, or withdraws an invitation. It takes effect on the member's next request. The last active admin can't be removed.
+
+### startStaffSignIn
+
+After Google verifies a Pollen Workspace account, issues the passkey challenge: to sign in, or, with a valid enrolment code for that address, to enrol.
+
+### finishStaffSignIn
+
+Checks the passkey's answer to a staff sign-in's challenge and starts a staff session. When enrolling, it registers the passkey and makes the person an operator.
+
+### startStaffPasskey
+
+A signed-in operator asks to register another passkey: issues the challenge.
+
+### finishStaffPasskey
+
+Registers a signed-in operator's second passkey, once its answer to the challenge verifies.
+
+### removeStaff
+
+An operator removes someone from Pollen staff when they leave or change role: their staff sessions end at once, and Google and their passkeys no longer sign them in. The last operator can't be removed.
+
+### enrolFirstOperator
+
+From the command line, before Pollen has any staff: issues the one-time code that lets one Workspace address enrol as the first operator.
+
+### openClaim
+
+A signed-in person opens an invited nonprofit's first active claim or resumes their own.
+
+### reportUnexpectedClaim
+
+A colleague who was asked to coordinate can alert an operator without changing the existing claim.
+
+### recordPersonCheckStarted
+
+Records the vendor's reference for a claim's person check.
+
+### recordPersonCheckFinished
+
+The vendor reports a claimant finished their person check: Pollen fetches the result.
+
+### recordPersonCheck
+
+Records a person check's result as evidence on the claim; a passed check's verified identity is stored as ciphertext.
+
+### reencryptVerifiedIdentity
+
+A job stores a verified identity re-encrypted under the newest key version.
+
+### requestScreening
+
+Screens a nonprofit, or a claim's claimant, against sanctions lists.
+
+### recordScreening
+
+Records a sanctions provider's answer to a screening: clear, unclear (a name-only alert) or a match.
+
+### recordIrsRelease
+
+The IRS job records a release whose files it has archived, with each file's hash.
+
+### loadOrganizationRecords
+
+The IRS job loads one numbered batch of an archived release's records: new facts are added, unchanged ones confirmed.
+
+### finishIrsRelease
+
+The IRS job finishes a release: nonprofits its listing no longer includes get a record saying so, then it is loaded.
+
+### failIrsRelease
+
+The IRS job fails a release that holds more than 10% fewer records than the one before it, so it is never finished and records no one as no longer listed.
+
+### withdrawClaim
+
+The claimant withdraws their open claim.
+
+### expireUnfinishedClaim
+
+Withdraws a stale claim and makes the invitations it consumed available to their sponsors again.
+
+### recordOfficerMatch
+
+Records whether the claimant's verified name is among the officers on the nonprofit's latest return.
+
+### recordQualifiedAddress
+
+Records the nonprofit's address on record, when it first appeared and how recently it was confirmed.
+
+### sendDomainEmail
+
+The claimant asks for a single-use link at a mailbox on the nonprofit's domain.
+
+### recordDomainEmailSent
+
+Records that the domain link went out, keeping only its token's hash.
+
+### confirmDomainEmail
+
+The claimant opens the domain link in their own session: the claim gains domain-email evidence.
+
+### issueDomainRecord
+
+The claimant asks for a DNS TXT record to publish on the nonprofit's domain.
+
+### checkDomainRecord
+
+The claimant asks Pollen to look for the TXT record they published.
+
+### recordDomainRecordCheck
+
+Records what the resolver found: a published record becomes domain-record evidence.
+
+### uploadIrsLetter
+
+The claimant's IRS letter, already sealed and stored by the upload route, is recorded as evidence.
+
+### reencryptDocument
+
+A job moves a document to where it stored it again, sealed under the newest key version.
+
+### addOperatorEvidence
+
+An operator records their finding at one step of the decision tree. A step that needs two operators needs two different ones.
+
+### connectBankAccount
+
+The claimant connects the exact account grants will go to, through the bank-data provider's flow.
+
+### recordBankConnection
+
+Records the claimant's connected account: the token as ciphertext, the account as last four and blind index.
+
+### recordBankOwnership
+
+Records whether the bank's owners for the claim's account are the charity.
+
+### recordAccountHistory
+
+Records a summary of the account's history: its span, months active and counts, never a transaction.
+
+### recordBankHistoryReady
+
+The provider says a connection's history is ready: Pollen fetches it.
+
+### recordBankConnectionExpired
+
+The bank login behind a connection stopped working: the claimant must connect again.
+
+### reencryptBankConnection
+
+A job stores a bank connection's token re-encrypted under the newest key version.
+
+### issueMailedCode
+
+An operator posts a mailed code to the claim's qualified address, when the automatic issue didn't.
+
+### reissueMailedCode
+
+The claimant (twice) or an operator asks for a new letter: the new code replaces the old one.
+
+### redeemMailedCode
+
+The claimant enters the code from the letter, in their own session: the claim gains mailed-code evidence.
+
+### expireMailedCode
+
+The daily job expires a mailed code that has passed its 30 days.
+
+### recordMailedCodeSent
+
+Records that the letter was posted, keeping only the hashes of its two codes. A letter the post refused voids its code.
+
+### objectToClaim
+
+Someone holding a mailed-code letter who doesn't recognise the claim enters its objection code: the claim stops until an operator looks into it.
+
+### recordMisdirectedLetter
+
+An operator invalidates the codes and address on a misdirected verification letter.
+
+### confirmReplacementAddress
+
+Two operators independently corroborate the current address after a misdirected letter.
+
+### recordSignals
+
+Records what the worker found around a claim: reuse of a person or an account, filing gaps, amended returns and recent changes. Counts only.
+
+### lookUpNonprofit
+
+A sponsor looks a nonprofit up by EIN: eligible, not eligible or unclear, with each reason's source and date, its address and officers, and how far it has got.
+
+### startLookupScreening
+
+As Pollen, starts the organization's sanctions screening a sponsor's lookup waits for, unless one is already under way or fresh.
+
+### reconcileOrganization
+
+An operator works out an unclear lookup's entity and status (step 9): eligible or not eligible, with what they found, which the sponsor sees.
+
+### sendInvitation
+
+A sponsor invites an eligible nonprofit it looked up to claim itself: by one letter or one email.
+
+### remindInvitation
+
+The sponsor tries an open invitation again, the same way or another (step 16). The 14 days start again.
+
+### recordInvitationDelivery
+
+Records that the post or the email provider took an invitation's letter or email, or declined it.
+
+### recordInvitationsClaimed
+
+A claim opened on a nonprofit: every open invitation for it, from any sponsor, is claimed by it.
+
+### markInvitationStalled
+
+The daily job marks an invitation with no claim 14 days after its latest send: the sponsor and operators see it. Nothing is resent.
+
+### approve
+
+A second person approves a proposed two-person action. It then runs as its proposer, with its guards checked again; the answer carries its outcome.
+
+### decline
+
+Someone allowed to approve a proposed two-person action declines it, or its proposer withdraws it. Nothing runs.
+
+## What each read answers
+
+### mySuccessionRequests
+
+The signed-in applicant's own succession requests, including the dossier they use for verification.
+
+### successionQueue
+
+Requests waiting for operator review.
+
+### successionReview
+
+The predecessor decision, fresh evidence and officer confirmation for operator review.
+
+### kynEvidenceReview
+
+The current evidence and exact basis on which an operator can sign their review.
+
+### myHandoffTasks
+
+The signed-in officer's assigned verification tasks.
+
+### handoffOfficerTask
+
+The person, role and receiving account the assigned officer is asked to confirm.
+
+### sponsor
+
+One sponsor: its name, its rail and when it was added.
+
+### testEmail
+
+One test email: where it is in its life, and the Email provider's reference once sent.
+
+### teamMembers
+
+The members of the team you act for: their roles and states, and an invitee's address until they join.
+
+### memberships
+
+Acting for no team: the teams you belong to that this host acts for, so you can choose one with the Pollen-Member header.
+
+### myActiveClaim
+
+The signed-in person's active claim for this nonprofit.
+
+### myClaimExpiry
+
+The signed-in claimant's most recent expiry notice for a nonprofit.
+
+### unexpectedClaimReports
+
+Reports from people who did not recognise a nonprofit claim, newest first.
+
+### verifiedIdentity
+
+A claim's verified identity: name, date of birth and home address. Every read is in the access log.
+
+### identitiesUnderOldKeys
+
+Ids of verified identities whose ciphertext is under a key version older than the one given.
+
+### irsLetter
+
+An IRS letter a claimant uploaded, for an operator to check against the IRS's own records. Every read is in the access log.
+
+### documentsUnderOldKeys
+
+Ids of documents sealed under a key version older than the one given.
+
+### lookup
+
+A lookup: the answer with each reason's source and date, the address and officers on record, how far the nonprofit has got, each check's result, and this sponsor's invitations to it.
+
+### stalledInvitations
+
+Invitations 14 days or more without a claim since their latest send (step 15): every sponsor's for an operator, a sponsor's own for a sponsor.
+
+### lookupsToReconcile
+
+Lookups whose answer is unclear and that no operator has worked out yet (step 9).
