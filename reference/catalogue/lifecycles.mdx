@@ -1,0 +1,160 @@
+---
+title: "Lifecycles"
+---
+
+<Note>
+  Synced from [`docs/generated/lifecycles.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/generated/lifecycles.md) in the pollen repo. `npm run docs:gen` writes it from the code, so change the code there: changes made here are overwritten on the next sync.
+</Note>
+
+## approval
+
+```mermaid
+stateDiagram-v2
+  [*] --> proposed
+  proposed --> approved
+  proposed --> declined
+  approved --> [*]
+  declined --> [*]
+```
+
+## bankAccount
+
+```mermaid
+stateDiagram-v2
+  [*] --> connecting
+  connecting --> connected
+  connecting --> failed
+  connected --> expired
+  connected --> replaced
+  expired --> replaced
+  failed --> [*]
+  replaced --> [*]
+```
+
+## claim
+
+```mermaid
+stateDiagram-v2
+  [*] --> open
+  open --> withdrawn
+  open --> superseded
+  withdrawn --> [*]
+  superseded --> [*]
+```
+
+## domainCheck
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending
+  pending --> confirmed
+  pending --> expired
+  confirmed --> [*]
+  expired --> [*]
+```
+
+## effect
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending
+  pending --> answered
+  pending --> declined
+  pending --> dead
+  answered --> [*]
+  declined --> [*]
+  dead --> [*]
+```
+
+## inboxEvent
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending
+  pending --> handled
+  pending --> dead
+  handled --> [*]
+  dead --> [*]
+```
+
+## invitationDelivery
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued
+  queued --> sent
+  queued --> declined
+  sent --> [*]
+  declined --> [*]
+```
+
+## invitation
+
+```mermaid
+stateDiagram-v2
+  [*] --> sent
+  sent --> claimed
+  claimed --> sent
+```
+
+## irsRelease
+
+```mermaid
+stateDiagram-v2
+  [*] --> archived
+  archived --> loaded
+  archived --> failed
+  loaded --> [*]
+  failed --> [*]
+```
+
+## mailedCode
+
+```mermaid
+stateDiagram-v2
+  [*] --> issued
+  issued --> redeemed
+  issued --> expired
+  issued --> replaced
+  issued --> voided
+  redeemed --> voided
+  expired --> [*]
+  replaced --> [*]
+  voided --> [*]
+```
+
+## member
+
+```mermaid
+stateDiagram-v2
+  [*] --> invited
+  invited --> active
+  invited --> removed
+  active --> removed
+  removed --> [*]
+```
+
+## screening
+
+```mermaid
+stateDiagram-v2
+  [*] --> requested
+  requested --> screened
+  requested --> failed
+  screened --> [*]
+  failed --> [*]
+```
+
+## testEmail
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued
+  queued --> sent
+  queued --> declined
+  sent --> delivered
+  sent --> bounced
+  declined --> [*]
+  delivered --> [*]
+  bounced --> [*]
+```

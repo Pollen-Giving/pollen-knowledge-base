@@ -3,7 +3,7 @@ title: "Incidents"
 description: "What to do when something breaks in production."
 ---
 
-When prod stops answering, Pollen pages a person by phone. The pieces are few: one health check, one paging tool, and a runbook that says what to do for the failures we have already thought through. This page explains them, and is honest about what is not decided yet.
+When prod stops answering, Pollen pages a person by phone. The pieces are few: one health check, a heartbeat for each scheduled job, one paging tool, and a runbook that says what to do for the failures we have already thought through. This page explains them, and is honest about what is not decided yet.
 
 ## How Pollen notices
 
@@ -18,9 +18,13 @@ Better Stack checks `/health` on each environment every minute, from the US and 
 
 Each person who can be paged takes a Better Stack responder license. Anyone who only watches joins as a Member, which isn't billed.
 
-<Note>
-  `/health` is the only thing watched today. The worker runs idle, and the outbox and daily jobs aren't built yet, so nothing pages for them. `docs/research/alerting.md` on the `research/alerting` branch compares ways to cover them. It is research under consideration, not a decision.
-</Note>
+Each of the worker's scheduled jobs also pings its own Better Stack heartbeat (POL-220): claim decisions, claim expiry, mailed codes, invitations, the IRS load and a dead letters check. A finished run pings it, a failed run pings its `/fail`, and a run stopped by a deploy pings nothing. A heartbeat that goes late means the worker is down, stuck or never started the job. Prod's heartbeats page through the same **Pollen API** policy; staging's email. Demo's worker has none, because nobody is paged for demo.
+
+Two jobs raise their own alerts. The IRS job alerts when the newest master file or Publication 78 is over 45 days old, or when a source's newest release failed. A release holding more than 10% fewer records than the last loaded one is refused, so a truncated download never marks organizations as no longer listed. The dead letters check alerts when an outbox effect or inbox event was dead-lettered since the check before, which means a provider is failing for real. It resolves on its own at the next quiet check, so the incident in Better Stack is the record.
+
+<Info>
+  Not written down yet: who acts on a job alert beyond the person paged, and what to do if the IRS really has dropped that many organizations (the runbook says it needs a code change and an issue). The runbook's "Scheduled job alerts" section gives the first thing to check for each alert.
+</Info>
 
 ## Restoring the database
 
