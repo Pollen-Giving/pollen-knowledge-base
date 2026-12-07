@@ -22,6 +22,8 @@ So the word "ontology" is retired. Instead:
 
 Only the engine checks moves between lifecycle states, never a database trigger.
 
+More generally, a trigger may refuse a change but never write one. Append-only logs and columns only Pollen may set are guarded by triggers that raise. Anything that fills in or changes a row, such as a name derived from another column, belongs in the action, so the action log records it and a missing value fails when it's written. `test/guards/triggers.test.ts` lists each allowed trigger with its reason and fails on one whose function assigns to `NEW`.
+
 <Note>
   **What exists today.** The schema declares two tables. `sponsors` holds a sponsor's name, its rail (`pull` or `push`) and when it was added; a sponsor has no lifecycle yet. `action_log` holds every action asked for (see [Audit log](/engineering/security/audit-log)). There are five migrations, `0000` to `0004`. No table holds money yet, so the cents rule below is checked by a test but has nothing to bite on.
 </Note>
@@ -31,7 +33,7 @@ Only the engine checks moves between lifecycle states, never a database trigger.
 You change the schema in TypeScript, then run `npx drizzle-kit generate` to write the SQL migration, and commit both. The migrations are the SQL; there is no `schema.sql` and no ER diagram.
 
 - `drizzle-kit push` is never used.
-- Generated migrations are never edited by hand. A backfill is a `--custom` migration.
+- Generated migrations are never edited by hand. A backfill is a `--custom` migration, kept apart from the generated migrations that add and then tighten the columns.
 - CI fails if `drizzle-kit generate` would write a new file, so the schema and migrations can't drift apart.
 - A guard test (`test/guards/migrations-in-order.test.ts`) fails when `migrations/meta/_journal.json` is out of order or out of step with the SQL files and snapshots. Drizzle runs only migrations whose `when` is later than the last one a database applied, so an out-of-order entry is skipped without an error on staging and prod, and CI can't see it because it migrates an empty database.
 - If your branch and `main` both added a migration, rebase, drop your generated migration and regenerate it with `npx drizzle-kit generate`. Never hand-edit `_journal.json` to renumber or reorder entries. The steps, including for a custom migration, are on [Migrations](/reference/engineering/migrations).
