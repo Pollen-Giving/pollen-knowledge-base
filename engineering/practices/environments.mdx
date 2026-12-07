@@ -38,7 +38,7 @@ CI runs the same checks in `.github/workflows/ci.yml`, with the same image as a 
 
 Render never deploys on its own. `deploy-staging` deploys staging; `deploy-production` deploys prod, then demo, and only a deployer named in `scripts/deploy.ts` may start it. See [Deploys](/engineering/practices/deploys). Prod also has Render's environment protection on (`protection: enabled`).
 
-Each deployed API answers only at its own host behind Cloudflare: `https://app-staging.pollengiving.com`, `https://app-demo.pollengiving.com` and `https://app.pollengiving.com`. Its `onrender.com` address stays on until Better Stack checks the custom domains, and every request but `/health` must carry Cloudflare's origin secret (`POLLEN_ORIGIN_SECRET`, at least 32 characters, required on every deployed API). See [The Cloudflare shield](/engineering/networking/cloudflare). [The runbook](/reference/runbooks/asking-for-an-action-on-staging) shows how to ask for an action or a read there with the stubbed operator's secret and an `Idempotency-Key`.
+Each deployed API answers only at its own host behind Cloudflare: `https://app-staging.pollengiving.com`, `https://app-demo.pollengiving.com` and `https://app.pollengiving.com`. Its `onrender.com` address is turned off, and every request but `/health` must carry Cloudflare's origin secret (`POLLEN_ORIGIN_SECRET`, at least 32 characters, required on every deployed API). See [The Cloudflare shield](/engineering/networking/cloudflare). [The runbook](/reference/runbooks/asking-for-an-action-on-staging) shows how to ask for an action or a read there with the stubbed operator's secret and an `Idempotency-Key`.
 
 ## What changes between them
 
@@ -54,7 +54,7 @@ Each deployed API answers only at its own host behind Cloudflare: `https://app-s
 | `POLLEN_STUB_OPERATOR_SECRET` | Allowed | Allowed | Refused | Refused |
 | `POLLEN_TEST_EMAIL_RECIPIENT` | Optional | Optional | Optional | Optional |
 
-Each [provider interface](/reference/glossary/outside-providers) has a setting, `POLLEN_<INTERFACE>_PROVIDER` (for example `POLLEN_BANK_DATA_PROVIDER`), set to `fake`, `sandbox` or `live`. `render.yaml` sets none of them, so each environment takes its default. Live keys are refused everywhere but prod, and prod refuses fakes. Only the `email` interface has an adapter, and only in `fake` mode, so for every other interface (and for email anywhere it isn't `fake`) these settings only decide what a process will accept; the worker logs `worker.unserved` naming the interfaces it can't serve.
+Each [provider interface](/reference/glossary/index#outside-providers) has a setting, `POLLEN_<INTERFACE>_PROVIDER` (for example `POLLEN_BANK_DATA_PROVIDER`), set to `fake`, `sandbox` or `live`. `render.yaml` sets none of them, so each environment takes its default. Live keys are refused everywhere but prod, and prod refuses fakes. Only the `email` interface has an adapter, and only in `fake` mode, so for every other interface (and for email anywhere it isn't `fake`) these settings only decide what a process will accept; the worker logs `worker.unserved` naming the interfaces it can't serve.
 
 `POLLEN_TEST_EMAIL_RECIPIENT` is where an operator's test email goes (`sendTestEmail`). It must be one email address. Only the worker reads it, when it sends, and the address is never stored or logged. Without it, a test email is declined with `test_email_recipient_missing`, which still proves the round trip. `render.yaml` doesn't declare it yet.
 
