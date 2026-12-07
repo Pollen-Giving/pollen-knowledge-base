@@ -1,0 +1,87 @@
+---
+title: "Scheduled jobs"
+description: "How the worker runs Pollen's scheduled jobs: one at a time, under a lease, each with a heartbeat."
+---
+
+Some work in Pollen isn't asked for by a person or a provider. It happens because time passed: a mailed code runs out after 30 days, an invitation stalls after 14, the IRS publishes new files. That work is done by **scheduled jobs**. A job is not a special path around the rules: it reads what is due, then asks for actions like anyone else, as the actor `job`, and every one of them lands in the action log.
+
+## Where jobs run
+
+The worker (`src/worker/main.ts`) runs two loops side by side: the outbox and inbox loop described in [Outbox and inbox](/engineering/architecture/outbox-and-inbox), and the **job runner** (`src/jobs/runner.ts`). The runner checks every 60 seconds for jobs that are due, and runs them **one after another**, never two at once in one worker.
+
+| Job | Runs | What it does |
+| --- | --- | --- |
+| `claim decisions` | every 15 minutes | Runs `decideClaim` on every open claim still without a lane or in Review, so the KYN rules apply to new evidence. |
+| `claim expiry` | hourly | Withdraws claims whose person check stayed unfinished past 14 days, and frees the invitations they consumed (ADR 0028). |
+| `mailed codes` | daily | Expires every mailed code still issued past its 30 days, through `expireMailedCode`. |
+| `invitations` | daily | Marks an invitation stalled 14 days after its latest send, through `markInvitationStalled`. Nothing is resent. |
+| `dead letters` | every 15 minutes | Counts outbox effects and inbox events dead-lettered since the check before, and alerts if there are any. |
+| `irs` | daily | Downloads, archives and loads the IRS files. See [The IRS job](/engineering/jobs/irs). |
+
+The `irs` job is only added where the worker has the archive settings. Without them it logs `jobs.irs_unconfigured` and its heartbeat goes unpinged, so Better Stack alerts.
+
+## How a run flows
+
+```mermaid
+flowchart TD
+  S[Worker starts] --> I[Insert a jobs row per job, due now]
+  I --> P{Every 60s: is a job due<br/>and its lease free?}
+  P -- no --> P
+  P -- yes --> C[Take the lease: 5 minutes,<br/>renewed while it runs]
+  C --> R[Run the job]
+  R --> D[done]
+  R --> A[done with an alert]
+  R --> F[failed: it threw]
+  R --> X[stopped: SIGTERM]
+  D --> N1[Next run: its interval later.<br/>Ping the heartbeat]
+  A --> N2[Next run: its interval later.<br/>Ping the heartbeat's /fail]
+  F --> N3[Next run: its retry later, an hour by default.<br/>Ping /fail]
+  X --> N4[Still due now: the next worker<br/>picks it up. No ping]
+```
+
+Each job has a row in the `jobs` table saying when it next runs (`next_run_at`), who holds it (`lease_until`), and how the last run ended (`last_outcome`, `last_reason`). The worker inserts a row for each job it knows the first time it starts, due at once; after that the row carries the schedule.
+
+<Steps>
+  <Step title="Claim">
+    A worker claims a due job with one `UPDATE … WHERE next_run_at <= now AND lease is free`. Only one worker can win it. Render's deploys overlap two workers for a moment, and this is what keeps them from running the same job twice.
+  </Step>
+  <Step title="Hold the lease">
+    The lease lasts 5 minutes and is renewed every third of that while the job runs. A worker that dies stops renewing, and the job is free again within 5 minutes.
+  </Step>
+  <Step title="Run">
+    The job gets an abort signal and the start time of its last run that ran to the end (`last_done_started_at`), so it can scan from there without skipping anything a failed run missed. It asks for actions as `job:<name>`.
+  </Step>
+  <Step title="Settle">
+    The run ends one of four ways, and the row is updated in one statement: the lease cleared, the next run set, the outcome and reason recorded.
+  </Step>
+</Steps>
+
+| Outcome | When | Next run | Heartbeat |
+| --- | --- | --- | --- |
+| `done` | It ran to the end and found nothing wrong. | Its interval later. | Pinged. |
+| Done with an alert | It ran to the end, but what it found needs a person, such as stale IRS data or a dead effect. The alert code goes in `last_reason`. | Its interval later: running sooner would find the same thing. | `/fail` pinged. |
+| `failed` | It threw. Only the error's name is kept, never its message, which can quote what was read. | Its retry later, an hour unless the job says otherwise. | `/fail` pinged. |
+| `stopped` | It saw the signal (a deploy's SIGTERM) and stopped early. | Now, so the next worker resumes it at once. | Nothing. |
+
+## Heartbeats
+
+On staging and prod each job pings its own Better Stack heartbeat, from a `POLLEN_HEARTBEAT_<JOB>` secret on the worker. Better Stack alerts in two cases: a ping to `/fail`, or no ping within the job's period and grace, which means the worker is down, stuck, or never started the job. A ping that fails only logs `jobs.heartbeat_failed`; it never changes the job. Demo's worker has no heartbeats.
+
+Because jobs run one at a time, a long IRS load holds up the others, and their heartbeats can go late with it.
+
+## What this means for your work
+
+- A job only finds work and asks for actions. Put the rule in the action, so it holds whoever asks, and give the action `mayRun: ["job"]`.
+- Make every run safe to repeat. A job is cut off by deploys, retried after failures, and resumed by another worker; idempotency keys and "run again, it finds nothing to do" are how the existing jobs cope.
+- Check the abort signal between units of work, and return `stopped` when you see it. The worker has about six seconds after SIGTERM.
+- Return an alert, not a throw, when the job ran fine but found something a person must look at.
+- A new job needs a heartbeat secret on staging's and prod's workers, a row in the runbook's alert table, and an entry in `src/worker/main.ts`.
+
+## The full detail
+
+- [The IRS job](/engineering/jobs/irs): the largest job, step by step.
+- [Runbooks](/reference/runbooks): *Scheduled job alerts* says what each alert means and what to check first.
+- [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox): why IRS data is a source loaded by a job, not a provider interface.
+- [The action pattern](/engineering/architecture/action-pattern): the `job` actor and how its actions run.
+- [Glossary: Changing anything](/reference/glossary/changing-anything): actor, action and action log.
+- `src/jobs/runner.ts` and `test/jobs.test.ts` in the pollen repo: the runner and its rules as tests.

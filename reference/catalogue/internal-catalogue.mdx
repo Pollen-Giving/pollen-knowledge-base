@@ -1,0 +1,3055 @@
+---
+title: "Internal catalogue"
+---
+
+<Note>
+  Synced from [`docs/generated/internal-catalogue.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/generated/internal-catalogue.md) in the pollen repo. `npm run docs:gen` writes it from the code, so change the code there: changes made here are overwritten on the next sync.
+</Note>
+
+Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook)): who may run it, whether it takes two people and who approves, whether it needs a step-up, whether only a person may ask for it ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)), and what it takes, answers and refuses with. It is for Pollen staff only, since it says how each one decides; the developer site documents only the public API. Internal actions are served at `POST /actions/<name>`; public ones also at `POST /v1/actions/<public name>`.
+
+## Actions
+
+| Action | Who may run it | Two-person: who approves | Step-up | Needs a person | Public name |
+| --- | --- | --- | --- | --- | --- |
+| [`requestClaimSuccession`](#requestclaimsuccession) | person | no | no | yes | internal |
+| [`closeSuccessionReview`](#closesuccessionreview) | operator | no | yes | yes | internal |
+| [`beginSuccessionReview`](#beginsuccessionreview) | operator | no | yes | yes | internal |
+| [`assignHandoffOfficer`](#assignhandoffofficer) | operator | no | yes | yes | internal |
+| [`attestToHandoff`](#attesttohandoff) | person | no | no | yes | internal |
+| [`activateSuccessor`](#activatesuccessor) | operator | operator | yes | yes | internal |
+| [`reviewKynEvidence`](#reviewkynevidence) | operator | no | yes | yes | internal |
+| [`reviewSuccessionEvidence`](#reviewsuccessionevidence) | operator | no | yes | yes | internal |
+| [`decideClaim`](#decideclaim) | job; operator | no | no | no | internal |
+| [`corroborateStateStanding`](#corroboratestatestanding) | operator | operator | yes | yes | internal |
+| [`confirmAdverseEvidence`](#confirmadverseevidence) | operator | operator | yes | yes | internal |
+| [`addSponsor`](#addsponsor) | operator | no | no | no | internal |
+| [`setSponsorRail`](#setsponsorrail) | operator | operator | yes | yes | internal |
+| [`sendTestEmail`](#sendtestemail) | operator | no | no | no | internal |
+| [`recordTestEmailAnswer`](#recordtestemailanswer) | provider | no | no | no | internal |
+| [`recordTestEmailDelivery`](#recordtestemaildelivery) | provider | no | no | no | internal |
+| [`signIn`](#signin) | signing in; provider | no | no | no | internal |
+| [`signOut`](#signout) | person; operator | no | no | yes | internal |
+| [`revokeSession`](#revokesession) | provider | no | no | no | internal |
+| [`inviteMember`](#invitemember) | sponsor admin | no | yes | yes | internal |
+| [`recordMemberInvitation`](#recordmemberinvitation) | provider | no | no | no | internal |
+| [`recordMemberInvitationEmail`](#recordmemberinvitationemail) | provider | no | no | no | internal |
+| [`recordMemberJoined`](#recordmemberjoined) | provider | no | no | no | internal |
+| [`changeMemberRole`](#changememberrole) | sponsor admin | no | yes | yes | internal |
+| [`removeMember`](#removemember) | sponsor admin | no | yes | yes | internal |
+| [`startStaffSignIn`](#startstaffsignin) | staff signing in | no | no | yes | internal |
+| [`finishStaffSignIn`](#finishstaffsignin) | staff signing in | no | no | yes | internal |
+| [`startStaffPasskey`](#startstaffpasskey) | operator | no | yes | yes | internal |
+| [`finishStaffPasskey`](#finishstaffpasskey) | operator | no | yes | yes | internal |
+| [`removeStaff`](#removestaff) | operator | no | yes | yes | internal |
+| [`enrolFirstOperator`](#enrolfirstoperator) | job | no | no | no | internal |
+| [`openClaim`](#openclaim) | person | no | no | yes | internal |
+| [`reportUnexpectedClaim`](#reportunexpectedclaim) | person | no | no | yes | internal |
+| [`recordPersonCheckStarted`](#recordpersoncheckstarted) | provider | no | no | no | internal |
+| [`recordPersonCheckFinished`](#recordpersoncheckfinished) | provider | no | no | no | internal |
+| [`recordPersonCheck`](#recordpersoncheck) | provider | no | no | no | internal |
+| [`reencryptVerifiedIdentity`](#reencryptverifiedidentity) | job | no | no | no | internal |
+| [`requestScreening`](#requestscreening) | operator; job | no | no | no | internal |
+| [`recordScreening`](#recordscreening) | provider | no | no | no | internal |
+| [`recordIrsRelease`](#recordirsrelease) | job | no | no | no | internal |
+| [`loadOrganizationRecords`](#loadorganizationrecords) | job | no | no | no | internal |
+| [`finishIrsRelease`](#finishirsrelease) | job | no | no | no | internal |
+| [`failIrsRelease`](#failirsrelease) | job | no | no | no | internal |
+| [`withdrawClaim`](#withdrawclaim) | person | no | no | yes | internal |
+| [`expireUnfinishedClaim`](#expireunfinishedclaim) | job | no | no | no | internal |
+| [`recordOfficerMatch`](#recordofficermatch) | provider | no | no | no | internal |
+| [`recordQualifiedAddress`](#recordqualifiedaddress) | provider | no | no | no | internal |
+| [`sendDomainEmail`](#senddomainemail) | person | no | no | yes | internal |
+| [`recordDomainEmailSent`](#recorddomainemailsent) | provider | no | no | no | internal |
+| [`confirmDomainEmail`](#confirmdomainemail) | person | no | no | yes | internal |
+| [`issueDomainRecord`](#issuedomainrecord) | person | no | no | yes | internal |
+| [`checkDomainRecord`](#checkdomainrecord) | person | no | no | yes | internal |
+| [`recordDomainRecordCheck`](#recorddomainrecordcheck) | provider | no | no | no | internal |
+| [`uploadIrsLetter`](#uploadirsletter) | person | no | no | yes | internal |
+| [`reencryptDocument`](#reencryptdocument) | job | no | no | no | internal |
+| [`addOperatorEvidence`](#addoperatorevidence) | operator | no | yes | yes | internal |
+| [`connectBankAccount`](#connectbankaccount) | person | no | no | yes | internal |
+| [`recordBankConnection`](#recordbankconnection) | provider | no | no | no | internal |
+| [`recordBankOwnership`](#recordbankownership) | provider | no | no | no | internal |
+| [`recordAccountHistory`](#recordaccounthistory) | provider | no | no | no | internal |
+| [`recordBankHistoryReady`](#recordbankhistoryready) | provider | no | no | no | internal |
+| [`recordBankConnectionExpired`](#recordbankconnectionexpired) | provider | no | no | no | internal |
+| [`reencryptBankConnection`](#reencryptbankconnection) | job | no | no | no | internal |
+| [`issueMailedCode`](#issuemailedcode) | operator | no | no | yes | internal |
+| [`reissueMailedCode`](#reissuemailedcode) | person; operator | no | no | yes | internal |
+| [`redeemMailedCode`](#redeemmailedcode) | person | no | no | yes | internal |
+| [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
+| [`recordMailedCodeSent`](#recordmailedcodesent) | provider | no | no | no | internal |
+| [`objectToClaim`](#objecttoclaim) | letter holder | no | no | yes | internal |
+| [`recordMisdirectedLetter`](#recordmisdirectedletter) | operator | no | yes | yes | internal |
+| [`confirmReplacementAddress`](#confirmreplacementaddress) | operator | operator | yes | yes | internal |
+| [`recordSignals`](#recordsignals) | provider | no | no | no | internal |
+| [`lookUpNonprofit`](#lookupnonprofit) | sponsor admin, grants | no | no | yes | internal |
+| [`startLookupScreening`](#startlookupscreening) | provider | no | no | no | internal |
+| [`reconcileOrganization`](#reconcileorganization) | operator | no | yes | yes | internal |
+| [`sendInvitation`](#sendinvitation) | sponsor admin, grants | no | no | yes | internal |
+| [`remindInvitation`](#remindinvitation) | sponsor admin, grants | no | no | yes | internal |
+| [`recordInvitationDelivery`](#recordinvitationdelivery) | provider | no | no | no | internal |
+| [`recordInvitationsClaimed`](#recordinvitationsclaimed) | provider | no | no | no | internal |
+| [`markInvitationStalled`](#markinvitationstalled) | job | no | no | no | internal |
+| [`approve`](#approve) | operator | no | yes | yes | internal |
+| [`decline`](#decline) | operator | no | no | yes | internal |
+
+## Reads
+
+Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public name>`), as whoever is asking: row-level security decides what they see ([ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties)).
+
+| Read | Protected data | Public name |
+| --- | --- | --- |
+| [`mySuccessionRequests`](#mysuccessionrequests) | no | internal |
+| [`successionQueue`](#successionqueue) | no | internal |
+| [`successionReview`](#successionreview) | no | internal |
+| [`kynEvidenceReview`](#kynevidencereview) | no | internal |
+| [`myHandoffTasks`](#myhandofftasks) | no | internal |
+| [`handoffOfficerTask`](#handoffofficertask) | yes | internal |
+| [`sponsor`](#sponsor) | no | internal |
+| [`whoami`](#whoami) | no | `whoami` |
+| [`testEmail`](#testemail) | no | internal |
+| [`teamMembers`](#teammembers) | no | internal |
+| [`memberships`](#memberships) | no | internal |
+| [`myActiveClaim`](#myactiveclaim) | no | internal |
+| [`myClaimExpiry`](#myclaimexpiry) | no | internal |
+| [`unexpectedClaimReports`](#unexpectedclaimreports) | no | internal |
+| [`verifiedIdentity`](#verifiedidentity) | yes | internal |
+| [`identitiesUnderOldKeys`](#identitiesunderoldkeys) | no | internal |
+| [`irsLetter`](#irsletter) | yes | internal |
+| [`documentsUnderOldKeys`](#documentsunderoldkeys) | no | internal |
+| [`lookup`](#lookup) | no | internal |
+| [`stalledInvitations`](#stalledinvitations) | no | internal |
+| [`lookupsToReconcile`](#lookupstoreconcile) | no | internal |
+
+## The engine's own refusals
+
+Besides its own codes, any action or read can be refused by the engine itself.
+
+| Code | When |
+| --- | --- |
+| `invalid_params` | The params don't fit the schema. Actions and reads. |
+| `needs_a_person` | The action needs a person, and an API client, job or provider asked. Actions only. |
+| `no_such_api_key` | An API client asked: no keys are issued yet ([ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys)). |
+| `not_staff` | A person asked as an operator, and isn't one. |
+| `not_a_member` | A person asked for a team they aren't an active member of. Actions and reads. |
+| `wrong_party_host` | A person asked for a team on the other party's host ([ADR 0030](/reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party)). Actions and reads. |
+| `not_allowed` | The asker isn't one of those who may run the action. |
+| `idempotency_key_reused` | The idempotency key was already used for the action with other params. |
+
+## What each action does
+
+A two-person action answers its Approval when proposed; this is its answer once carried out.
+
+### requestClaimSuccession
+
+An officer requests to act for an already invited nonprofit. The request confers no access.
+
+Params:
+
+```
+{
+  nonprofitId: string (uuid)
+  role: string
+}
+```
+
+Answer:
+
+```
+{
+  requestId: string (uuid)
+}
+```
+
+Refuses: `no_such_request`, and the engine's own refusals.
+
+### closeSuccessionReview
+
+Close an abandoned or inapplicable request and its verification dossiers. The incumbent remains active.
+
+Params:
+
+```
+{
+  requestId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  closed: true
+}
+```
+
+Refuses: `no_such_request`, and the engine's own refusals.
+
+### beginSuccessionReview
+
+An operator opens a private evidence dossier against the original invitation and final decision.
+
+Params:
+
+```
+{
+  requestId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  requestId: string (uuid)
+}
+```
+
+Refuses: `no_such_request`, and the engine's own refusals.
+
+### assignHandoffOfficer
+
+After independently contacting a current officer, assign verification to that officer’s signed-in account.
+
+Params:
+
+```
+{
+  requestId: string (uuid)
+  officerId: string (uuid)
+  contactReference: string
+  contactSource: "official filing and independent callback" | "independently verified organization directory"
+}
+```
+
+Answer:
+
+```
+{
+  taskId: string (uuid)
+}
+```
+
+Refuses: `no_such_request`, and the engine's own refusals.
+
+### attestToHandoff
+
+The independently contacted officer confirms the named incoming person’s role and exact receiving account in their own session.
+
+Params:
+
+```
+{
+  taskId: string (uuid)
+  candidateIdentityId: string (uuid)
+  accountId: string (uuid)
+  confirmRoleAndAccount: true
+}
+```
+
+Answer:
+
+```
+{
+  confirmed: true
+}
+```
+
+Refuses: `officer_confirmation_unavailable`, and the engine's own refusals.
+
+### activateSuccessor
+
+Two distinct operators review the current evidence and atomically supersede the predecessor.
+
+Params:
+
+```
+{
+  requestId: string (uuid)
+  basis: string
+  cures: {
+    reason: string
+    evidenceId: string (uuid)
+  }[]
+}
+```
+
+Answer:
+
+```
+{
+  requestId: string (uuid)
+  completed: true
+}
+```
+
+Refuses: `succession_basis_changed`, and the engine's own refusals.
+
+### reviewKynEvidence
+
+An operator checks the exact evidence supporting a KYN decision.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  basis: string
+}
+```
+
+Answer:
+
+```
+{
+  reviewed: true
+}
+```
+
+Refuses: `evidence_changed`, and the engine's own refusals.
+
+### reviewSuccessionEvidence
+
+Record a final review of the incoming claimant's KYN evidence for the specific officer confirmation and account.
+
+Params:
+
+```
+{
+  requestId: string (uuid)
+  basis: string
+}
+```
+
+Answer:
+
+```
+{
+  reviewed: true
+}
+```
+
+Refuses: `succession_basis_changed`, and the engine's own refusals.
+
+### decideClaim
+
+Apply the current version of KYN rules to recorded evidence. An operator can request evaluation but cannot select a lane.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  lane: "Verified" | "Review" | "Blocked" | null
+}
+```
+
+Refuses: `no_such_claim`, and the engine's own refusals.
+
+### corroborateStateStanding
+
+Two operators verify the nonprofit’s current standing in its state registry when a current feed is unavailable.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  jurisdiction: string
+  registryPage: string (uri)
+  registrationId: string
+  checkedOn: string (date)
+}
+```
+
+Answer:
+
+```
+{
+  recorded: true
+}
+```
+
+Refuses: `evidence_changed`, and the engine's own refusals.
+
+### confirmAdverseEvidence
+
+Two operators confirm a specific adverse finding on the evidence it concerns.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  reason: "impersonation" | "fabricated_evidence" | "no_officer_authority" | "insists_on_unrelated_account"
+  evidenceId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  recorded: true
+}
+```
+
+Refuses: `evidence_changed`, and the engine's own refusals.
+
+### addSponsor
+
+An operator adds a sponsor, on the pull or push rail. Sponsor names are unique, ignoring case.
+
+Params:
+
+```
+{
+  name: string
+  rail?: "pull" | "push"
+}
+```
+
+Answer:
+
+```
+{
+  sponsorId: string (uuid)
+}
+```
+
+Refuses: `sponsor_name_taken`, and the engine's own refusals.
+
+### setSponsorRail
+
+Moves a sponsor to the pull or push rail. It takes two operators: one proposes it, and another approves it.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+  rail: "pull" | "push"
+}
+```
+
+Answer:
+
+```
+{
+  sponsorId: string (uuid)
+  rail: "pull" | "push"
+}
+```
+
+Refuses: `no_such_sponsor`, `rail_unchanged`, and the engine's own refusals.
+
+### sendTestEmail
+
+An operator sends a test email to the environment's test recipient, through the outbox and the Email provider.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  testEmailId: string (uuid)
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### recordTestEmailAnswer
+
+Records the Email provider's answer to a test email: sent, or declined with a reason.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  testEmailId: string (uuid)
+  state: "sent" | "declined"
+}
+```
+
+Refuses: `no_such_test_email`, and the engine's own refusals.
+
+### recordTestEmailDelivery
+
+Records the Email provider's event about a sent test email: delivered or bounced.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  event: "delivered" | "bounced"
+}
+```
+
+Answer:
+
+```
+{
+  testEmailId: string (uuid)
+  state: "delivered" | "bounced"
+}
+```
+
+Refuses: `no_such_test_email`, `not_yet_sent`, `test_email_settled`, and the engine's own refusals.
+
+### signIn
+
+Starts a Pollen session for the person WorkOS verified, adding them on their first sign-in. A failed sign-in, reported by WorkOS, is a refusal.
+
+Params:
+
+```
+{
+  outcome: "verified"
+  workosSessionId: string
+  tokenHash: string
+} | {
+  outcome: "failed"
+  workosUserId?: string
+}
+```
+
+Answer:
+
+```
+{
+  personId: string (uuid)
+  sessionId: string (uuid)
+  expiresAt: string (date-time)
+}
+```
+
+Refuses: `not_allowed`, `sign_in_failed`, and the engine's own refusals.
+
+### signOut
+
+Ends the session the request came with, a customer's or an operator's.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  sessionId: string (uuid)
+}
+```
+
+Refuses: `no_such_session`, `session_ended`, and the engine's own refusals.
+
+### revokeSession
+
+Ends the Pollen session WorkOS revoked, so it stops working at once.
+
+Params:
+
+```
+{
+  workosSessionId: string
+}
+```
+
+Answer:
+
+```
+{
+  sessionId: string (uuid)
+}
+```
+
+Refuses: `no_such_session`, `session_ended`, and the engine's own refusals.
+
+### inviteMember
+
+A sponsor admin invites an email address to the team with a role. WorkOS invites it and Pollen emails it; the member joins when they sign in.
+
+Params:
+
+```
+{
+  email: string (email)
+  role: "admin" | "grants" | "viewer"
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+}
+```
+
+Refuses: `already_invited`, and the engine's own refusals.
+
+### recordMemberInvitation
+
+Records WorkOS's answer to a member's invitation, and queues Pollen's invitation email. A declined invitation removes the member.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+  invited: boolean
+}
+```
+
+Refuses: `member_not_invited`, `no_such_member`, and the engine's own refusals.
+
+### recordMemberInvitationEmail
+
+Records the Email provider's answer to a member's invitation email.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+  emailed: boolean
+}
+```
+
+Refuses: `no_such_member`, and the engine's own refusals.
+
+### recordMemberJoined
+
+WorkOS reports that an invitee signed in: the member joins the team as that person, added if this is their first sign-in.
+
+Params:
+
+```
+{
+  workosInvitationId: string
+  workosUserId: string
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+  personId: string (uuid)
+}
+```
+
+Refuses: `member_not_invited`, `no_such_member_invitation`, and the engine's own refusals.
+
+### changeMemberRole
+
+A sponsor admin changes a member's role. The last active admin can't be demoted.
+
+Params:
+
+```
+{
+  memberId: string (uuid)
+  role: "admin" | "grants" | "viewer"
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+  role: "admin" | "grants" | "viewer"
+}
+```
+
+Refuses: `last_admin`, `member_removed`, `no_such_member`, and the engine's own refusals.
+
+### removeMember
+
+A sponsor admin removes a member, or withdraws an invitation. It takes effect on the member's next request. The last active admin can't be removed.
+
+Params:
+
+```
+{
+  memberId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+}
+```
+
+Refuses: `last_admin`, `member_removed`, `no_such_member`, and the engine's own refusals.
+
+### startStaffSignIn
+
+After Google verifies a Pollen Workspace account, issues the passkey challenge: to sign in, or, with a valid enrolment code for that address, to enrol.
+
+Params:
+
+```
+{
+  email: string (email)
+  enrolmentCodeHash?: string
+  challenge: string
+  tokenHash: string
+}
+```
+
+Answer:
+
+```
+{
+  purpose: "sign in" | "enrol"
+  credentialIds: string[]
+}
+```
+
+Refuses: `not_staff`, and the engine's own refusals.
+
+### finishStaffSignIn
+
+Checks the passkey's answer to a staff sign-in's challenge and starts a staff session. When enrolling, it registers the passkey and makes the person an operator.
+
+Params:
+
+```
+{
+  tokenHash: string
+  sessionTokenHash: string
+  response: {
+    id: string
+    [key: string]: unknown
+  }
+  origin: string (uri)
+  rpId: string
+}
+```
+
+Answer:
+
+```
+{
+  personId: string (uuid)
+  sessionId: string (uuid)
+  enrolled: boolean
+  expiresAt: string (date-time)
+}
+```
+
+Refuses: `no_such_sign_in`, `passkey_not_verified`, and the engine's own refusals.
+
+### startStaffPasskey
+
+A signed-in operator asks to register another passkey: issues the challenge.
+
+Params:
+
+```
+{
+  challenge: string
+  tokenHash: string
+}
+```
+
+Answer:
+
+```
+{
+  credentialIds: string[]
+}
+```
+
+Refuses: `not_staff`, `passkey_limit`, and the engine's own refusals.
+
+### finishStaffPasskey
+
+Registers a signed-in operator's second passkey, once its answer to the challenge verifies.
+
+Params:
+
+```
+{
+  tokenHash: string
+  response: {
+    id: string
+    [key: string]: unknown
+  }
+  origin: string (uri)
+  rpId: string
+}
+```
+
+Answer:
+
+```
+{
+  passkeys: integer
+}
+```
+
+Refuses: `no_such_sign_in`, `passkey_limit`, `passkey_not_verified`, and the engine's own refusals.
+
+### removeStaff
+
+An operator removes someone from Pollen staff when they leave or change role: their staff sessions end at once, and Google and their passkeys no longer sign them in. The last operator can't be removed.
+
+Params:
+
+```
+{
+  personId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  personId: string (uuid)
+  sessionsEnded: integer
+}
+```
+
+Refuses: `last_operator`, `no_such_staff`, and the engine's own refusals.
+
+### enrolFirstOperator
+
+From the command line, before Pollen has any staff: issues the one-time code that lets one Workspace address enrol as the first operator.
+
+Params:
+
+```
+{
+  email: string (email)
+  codeHash: string
+}
+```
+
+Answer:
+
+```
+{
+  expiresAt: string (date-time)
+}
+```
+
+Refuses: `staff_exist`, and the engine's own refusals.
+
+### openClaim
+
+A signed-in person opens an invited nonprofit's first active claim or resumes their own.
+
+Params:
+
+```
+{
+  nonprofitId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Refuses: `claim_in_progress`, `no_such_nonprofit`, `not_invited`, and the engine's own refusals.
+
+### reportUnexpectedClaim
+
+A colleague who was asked to coordinate can alert an operator without changing the existing claim.
+
+Params:
+
+```
+{
+  nonprofitId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  received: true
+}
+```
+
+Refuses: `no_prior_claim_attempt`, and the engine's own refusals.
+
+### recordPersonCheckStarted
+
+Records the vendor's reference for a claim's person check.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  started: boolean
+}
+```
+
+Refuses: `no_such_claim`, and the engine's own refusals.
+
+### recordPersonCheckFinished
+
+The vendor reports a claimant finished their person check: Pollen fetches the result.
+
+Params:
+
+```
+{
+  reference: string
+  status: "passed" | "failed"
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Refuses: `not_yet_person_check_started`, and the engine's own refusals.
+
+### recordPersonCheck
+
+Records a person check's result as evidence on the claim; a passed check's verified identity is stored as ciphertext.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    status: "failed"
+  } | {
+    status: "passed"
+    name: string
+    dateOfBirth: string
+    homeAddress?: string
+    identityIndex: string
+    keyVersion: integer
+  }
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  recorded: boolean
+  evidenceId: string (uuid) | null
+  outcome: "passed" | "failed" | null
+}
+```
+
+Refuses: `no_such_claim`, `person_check_without_result`, and the engine's own refusals.
+
+### reencryptVerifiedIdentity
+
+A job stores a verified identity re-encrypted under the newest key version.
+
+Params:
+
+```
+{
+  identityId: string (uuid)
+  name: string
+  dateOfBirth: string
+  homeAddress?: string
+  keyVersion: integer
+}
+```
+
+Answer:
+
+```
+{
+  identityId: string (uuid)
+  keyVersion: integer
+}
+```
+
+Refuses: `already_reencrypted`, `no_such_verified_identity`, and the engine's own refusals.
+
+### requestScreening
+
+Screens a nonprofit, or a claim's claimant, against sanctions lists.
+
+Params:
+
+```
+{
+  subject: "organization"
+  nonprofitId: string (uuid)
+} | {
+  subject: "person"
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  screeningId: string (uuid)
+  subject: "organization" | "person"
+}
+```
+
+Refuses: `no_such_claim`, `no_such_nonprofit`, `no_verified_identity`, and the engine's own refusals.
+
+### recordScreening
+
+Records a sanctions provider's answer to a screening: clear, unclear (a name-only alert) or a match.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    alerts: {
+      list: string
+      matchedOn: ("name" | "dateOfBirth" | "address")[]
+    }[]
+  }
+}
+```
+
+Answer:
+
+```
+{
+  screeningId: string (uuid)
+  subject: "organization" | "person"
+  outcome: "clear" | "unclear" | "match" | null
+}
+```
+
+Refuses: `no_such_screening`, `screening_already_recorded`, `screening_without_result`, and the engine's own refusals.
+
+### recordIrsRelease
+
+The IRS job records a release whose files it has archived, with each file's hash.
+
+Params:
+
+```
+{
+  source: "exempt organizations" | "publication 78" | "revocations" | "e-file returns" | "990-N e-postcards"
+  releasedAt: string (date-time)
+  files: {
+    name: string
+    url: string (uri)
+    sha256: string
+    bytes: integer
+    lastModified: string (date-time)
+    archiveKey: string
+  }[]
+  fingerprint: string
+  parserVersion: string
+}
+```
+
+Answer:
+
+```
+{
+  releaseId: string (uuid)
+}
+```
+
+Refuses: `irs_release_already_recorded`, and the engine's own refusals.
+
+### loadOrganizationRecords
+
+The IRS job loads one numbered batch of an archived release's records: new facts are added, unchanged ones confirmed.
+
+Params:
+
+```
+{
+  releaseId: string (uuid)
+  batch: integer
+  records: {
+    ein: string
+    name: string
+    kind: "exemption" | "publication 78" | "revocation" | "return" | "state standing"
+    key: string
+    facts: { [key: string]: unknown }
+  }[]
+}
+```
+
+Answer:
+
+```
+{
+  releaseId: string (uuid)
+  batch: integer
+  added: integer
+  confirmed: integer
+}
+```
+
+Refuses: `irs_batch_already_loaded`, `irs_batch_out_of_order`, `irs_record_kind_mismatch`, `irs_release_loaded`, `no_such_irs_release`, and the engine's own refusals.
+
+### finishIrsRelease
+
+The IRS job finishes a release: nonprofits its listing no longer includes get a record saying so, then it is loaded.
+
+Params:
+
+```
+{
+  releaseId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  releaseId: string (uuid)
+  absent: integer
+  loaded: boolean
+}
+```
+
+Refuses: `irs_release_loaded`, `irs_release_shrank`, `no_such_irs_release`, and the engine's own refusals.
+
+### failIrsRelease
+
+The IRS job fails a release that holds more than 10% fewer records than the one before it, so it is never finished and records no one as no longer listed.
+
+Params:
+
+```
+{
+  releaseId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  releaseId: string (uuid)
+  records: integer
+  previous: integer
+}
+```
+
+Refuses: `irs_release_loaded`, `irs_release_not_short`, `no_such_irs_release`, and the engine's own refusals.
+
+### withdrawClaim
+
+The claimant withdraws their open claim.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  state: "withdrawn"
+}
+```
+
+Refuses: `claim_not_open`, `no_such_claim`, `succession_required`, and the engine's own refusals.
+
+### expireUnfinishedClaim
+
+Withdraws a stale claim and makes the invitations it consumed available to their sponsors again.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  expired: boolean
+}
+```
+
+Refuses: `claim_not_expirable`, and the engine's own refusals.
+
+### recordOfficerMatch
+
+Records whether the claimant's verified name is among the officers on the nonprofit's latest return.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    outcome: "no listing"
+  } | {
+    outcome: "listed" | "close"
+    returnKey: string
+    returnType: "990" | "990EZ" | "990PF" | "990N"
+    taxPeriodEnd: string (date)
+    filedAt?: string
+    officerIndex: integer
+    title?: string
+    principal?: boolean
+    officers: integer
+  } | {
+    outcome: "not listed"
+    returnKey: string
+    returnType: "990" | "990EZ" | "990PF" | "990N"
+    taxPeriodEnd: string (date)
+    filedAt?: string
+    officers: integer
+  }
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  outcome: "listed" | "close" | "not listed" | "no listing" | null
+}
+```
+
+Refuses: `no_such_claim`, `officer_match_without_result`, and the engine's own refusals.
+
+### recordQualifiedAddress
+
+Records the nonprofit's address on record, when it first appeared and how recently it was confirmed.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    outcome: "no address"
+  } | {
+    outcome: "on record"
+    address: {
+      line1: string
+      line2?: string
+      city: string
+      state: string
+      zip: string
+    }
+    firstSeen: string (date-time)
+    seenThrough: string (date-time)
+    sources: string[]
+  }
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  outcome: "on record" | "no address" | null
+}
+```
+
+Refuses: `address_without_result`, `no_such_claim`, and the engine's own refusals.
+
+### sendDomainEmail
+
+The claimant asks for a single-use link at a mailbox on the nonprofit's domain.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  localPart: string
+}
+```
+
+Answer:
+
+```
+{
+  checkId: string (uuid)
+  domain: string
+}
+```
+
+Refuses: `claim_not_open`, `no_domain_on_record`, `no_such_claim`, and the engine's own refusals.
+
+### recordDomainEmailSent
+
+Records that the domain link went out, keeping only its token's hash.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    tokenHash: string
+  }
+}
+```
+
+Answer:
+
+```
+{
+  checkId: string (uuid)
+  sent: boolean
+}
+```
+
+Refuses: `no_such_domain_check`, and the engine's own refusals.
+
+### confirmDomainEmail
+
+The claimant opens the domain link in their own session: the claim gains domain-email evidence.
+
+Params:
+
+```
+{
+  checkId: string (uuid)
+  token: string
+}
+```
+
+Answer:
+
+```
+{
+  checkId: string (uuid)
+  confirmed: boolean
+  expired: boolean
+}
+```
+
+Refuses: `claim_not_open`, `domain_check_not_pending`, `domain_link_wrong`, `no_such_claim`, `no_such_domain_check`, and the engine's own refusals.
+
+### issueDomainRecord
+
+The claimant asks for a DNS TXT record to publish on the nonprofit's domain.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  checkId: string (uuid)
+  record: {
+    type: "TXT"
+    name: string
+    value: string
+  }
+}
+```
+
+Refuses: `claim_not_open`, `no_domain_on_record`, `no_such_claim`, and the engine's own refusals.
+
+### checkDomainRecord
+
+The claimant asks Pollen to look for the TXT record they published.
+
+Params:
+
+```
+{
+  checkId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  checkId: string (uuid)
+  checking: true
+}
+```
+
+Refuses: `claim_not_open`, `domain_check_not_pending`, `no_such_claim`, `no_such_domain_check`, and the engine's own refusals.
+
+### recordDomainRecordCheck
+
+Records what the resolver found: a published record becomes domain-record evidence.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    found: boolean
+  }
+}
+```
+
+Answer:
+
+```
+{
+  checkId: string (uuid)
+  found: boolean
+}
+```
+
+Refuses: `no_such_domain_check`, and the engine's own refusals.
+
+### uploadIrsLetter
+
+The claimant's IRS letter, already sealed and stored by the upload route, is recorded as evidence.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  documentId: string (uuid)
+  letterType: "147C" | "CP 575" | "4168C" | "determination letter"
+  contentType: "application/pdf" | "image/png" | "image/jpeg"
+  bytes: integer
+  sha256: string
+  objectKey: string
+  keyVersion: integer
+}
+```
+
+Answer:
+
+```
+{
+  documentId: string (uuid)
+  evidenceId: string (uuid)
+}
+```
+
+Refuses: `claim_not_open`, `no_such_claim`, and the engine's own refusals.
+
+### reencryptDocument
+
+A job moves a document to where it stored it again, sealed under the newest key version.
+
+Params:
+
+```
+{
+  documentId: string (uuid)
+  objectKey: string
+  keyVersion: integer
+}
+```
+
+Answer:
+
+```
+{
+  documentId: string (uuid)
+  keyVersion: integer
+}
+```
+
+Refuses: `already_reencrypted`, `no_such_document`, and the engine's own refusals.
+
+### addOperatorEvidence
+
+An operator records their finding at one step of the decision tree. A step that needs two operators needs two different ones.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  step: "3" | "4" | "13" | "4a" | "irs letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "objection"
+  outcome: "confirmed" | "not confirmed"
+  address?: {
+    line1: string
+    line2?: string
+    city: string
+    state: string
+    zip: string
+  }
+  checkedEvidence?: string (uuid)[]
+  sharedParent?: true
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  evidenceId: string (uuid)
+  step: "3" | "4" | "13" | "4a" | "irs letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "objection"
+}
+```
+
+Refuses: `address_only_at_11a`, `claim_not_open`, `evidence_not_ticked`, `no_bank_account`, `no_such_claim`, `no_such_evidence`, `operator_already_found`, `shared_parent_only_at_8a`, `ticks_only_at_13`, and the engine's own refusals.
+
+### connectBankAccount
+
+The claimant connects the exact account grants will go to, through the bank-data provider's flow.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  publicToken: string
+  bankRef: string
+  ownAccountWarned: true
+}
+```
+
+Answer:
+
+```
+{
+  bankAccountId: string (uuid)
+  state: "connecting"
+}
+```
+
+Refuses: `claim_not_open`, `claim_objected`, `no_such_claim`, and the engine's own refusals.
+
+### recordBankConnection
+
+Records the claimant's connected account: the token as ciphertext, the account as last four and blind index.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    connectionId: string
+    token: string
+    keyVersion: integer
+    lastFour: string
+    numberIndex: string
+    loginSize: integer
+  }
+}
+```
+
+Answer:
+
+```
+{
+  bankAccountId: string (uuid)
+  connected: boolean
+  replaced: string (uuid) | null
+}
+```
+
+Refuses: `connection_without_result`, `no_such_bank_account`, and the engine's own refusals.
+
+### recordBankOwnership
+
+Records whether the bank's owners for the claim's account are the charity.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    outcome: "matches" | "doesn't match" | "ambiguous"
+    reason: string
+    holder: "business" | "personal" | "unknown"
+    owners: integer
+    everyAccountSameOwners: boolean
+    loginSize: integer
+  }
+}
+```
+
+Answer:
+
+```
+{
+  bankAccountId: string (uuid)
+  outcome: "matches" | "doesn't match" | "ambiguous" | null
+}
+```
+
+Refuses: `no_such_bank_account`, `ownership_without_result`, and the engine's own refusals.
+
+### recordAccountHistory
+
+Records a summary of the account's history: its span, months active and counts, never a transaction.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    ready: false
+  } | {
+    ready: true
+    from: string (date)
+    to: string (date)
+    firstPosted?: string (date)
+    lastPosted?: string (date)
+    monthsActive: integer
+    credits: integer
+    debits: integer
+  }
+}
+```
+
+Answer:
+
+```
+{
+  bankAccountId: string (uuid)
+  recorded: boolean
+}
+```
+
+Refuses: `no_such_bank_account`, and the engine's own refusals.
+
+### recordBankHistoryReady
+
+The provider says a connection's history is ready: Pollen fetches it.
+
+Params:
+
+```
+{
+  connectionId: string
+}
+```
+
+Answer:
+
+```
+{
+  fetching: integer
+}
+```
+
+Refuses: `no_such_connection`, and the engine's own refusals.
+
+### recordBankConnectionExpired
+
+The bank login behind a connection stopped working: the claimant must connect again.
+
+Params:
+
+```
+{
+  connectionId: string
+}
+```
+
+Answer:
+
+```
+{
+  expired: integer
+}
+```
+
+Refuses: `no_such_connection`, and the engine's own refusals.
+
+### reencryptBankConnection
+
+A job stores a bank connection's token re-encrypted under the newest key version.
+
+Params:
+
+```
+{
+  bankAccountId: string (uuid)
+  token: string
+  keyVersion: integer
+}
+```
+
+Answer:
+
+```
+{
+  bankAccountId: string (uuid)
+  keyVersion: integer
+}
+```
+
+Refuses: `already_reencrypted`, `no_such_bank_account`, and the engine's own refusals.
+
+### issueMailedCode
+
+An operator posts a mailed code to the claim's qualified address, when the automatic issue didn't.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  mailedCodeId: string (uuid)
+}
+```
+
+Refuses: `claim_not_open`, `claim_objected`, `mailed_code_exists`, `mailed_code_not_ready`, `no_such_claim`, and the engine's own refusals.
+
+### reissueMailedCode
+
+The claimant (twice) or an operator asks for a new letter: the new code replaces the old one.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  mailedCodeId: string (uuid)
+  replaced: string (uuid) | null
+}
+```
+
+Refuses: `claim_not_open`, `claim_objected`, `mailed_code_not_ready`, `mailed_code_redeemed`, `no_mailed_code`, `no_such_claim`, `reissue_limit`, and the engine's own refusals.
+
+### redeemMailedCode
+
+The claimant enters the code from the letter, in their own session: the claim gains mailed-code evidence.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  code: string
+}
+```
+
+Answer:
+
+```
+{
+  redeemed: boolean
+  expired: boolean
+  triesLeft: integer
+}
+```
+
+Refuses: `claim_not_open`, `claim_objected`, `mailed_code_not_posted`, `no_mailed_code`, `no_such_claim`, and the engine's own refusals.
+
+### expireMailedCode
+
+The daily job expires a mailed code that has passed its 30 days.
+
+Params:
+
+```
+{
+  mailedCodeId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  mailedCodeId: string (uuid)
+  expired: boolean
+}
+```
+
+Refuses: `mailed_code_settled`, `no_such_mailed_code`, and the engine's own refusals.
+
+### recordMailedCodeSent
+
+Records that the letter was posted, keeping only the hashes of its two codes. A letter the post refused voids its code.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    codeHash: string
+    objectionHash: string
+  }
+}
+```
+
+Answer:
+
+```
+{
+  mailedCodeId: string (uuid)
+  posted: boolean
+}
+```
+
+Refuses: `no_such_mailed_code`, and the engine's own refusals.
+
+### objectToClaim
+
+Someone holding a mailed-code letter who doesn't recognise the claim enters its objection code: the claim stops until an operator looks into it.
+
+Params:
+
+```
+{
+  code: string
+}
+```
+
+Answer:
+
+```
+{
+  objected: true
+}
+```
+
+Refuses: `no_such_objection_code`, and the engine's own refusals.
+
+### recordMisdirectedLetter
+
+An operator invalidates the codes and address on a misdirected verification letter.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  mailedCodeId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  invalidated: true
+}
+```
+
+Refuses: `claim_not_open`, `letter_not_available`, `no_such_claim`, and the engine's own refusals.
+
+### confirmReplacementAddress
+
+Two operators independently corroborate the current address after a misdirected letter.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  mailedCodeId: string (uuid)
+  address: {
+    line1: string
+    line2?: string
+    city: string
+    state: string
+    zip: string
+  }
+}
+```
+
+Answer:
+
+```
+{
+  confirmed: true
+}
+```
+
+Refuses: `address_not_awaiting_confirmation`, `claim_not_open`, `no_such_claim`, and the engine's own refusals.
+
+### recordSignals
+
+Records what the worker found around a claim: reuse of a person or an account, filing gaps, amended returns and recent changes. Counts only.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    competingClaims?: integer
+    identityNonprofits: integer
+    numberNonprofits: integer
+    filingGapYears: integer | null
+    amendedReturns: integer
+    changes: ("address" | "domain" | "account" | "filer" | "preparer")[]
+  }
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  flags: string[] | null
+}
+```
+
+Refuses: `no_such_claim`, and the engine's own refusals.
+
+### lookUpNonprofit
+
+A sponsor looks a nonprofit up by EIN: eligible, not eligible or unclear, with each reason's source and date, its address and officers, and how far it has got.
+
+Params:
+
+```
+{
+  ein: string
+}
+```
+
+Answer:
+
+```
+{
+  lookupId: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
+  answer: "eligible" | "not eligible" | "unclear" | null
+  reasons: {
+    check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
+    result: "pass" | "fail" | "unclear" | "noted" | "not checked"
+    sentence: string
+    source?: string
+    releasedAt?: string
+  }[]
+  address: {
+    line1: string
+    line2?: string
+    city: string
+    state: string
+    zip: string
+  } | null
+  officers: {
+    name: string
+    title?: string
+    principal?: boolean
+  }[]
+}
+```
+
+Refuses: `no_such_ein`, and the engine's own refusals.
+
+### startLookupScreening
+
+As Pollen, starts the organization's sanctions screening a sponsor's lookup waits for, unless one is already under way or fresh.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  lookupId: string (uuid)
+  screening: "checking" | "clear" | "unclear" | "match"
+}
+```
+
+Refuses: `no_such_lookup`, and the engine's own refusals.
+
+### reconcileOrganization
+
+An operator works out an unclear lookup's entity and status (step 9): eligible or not eligible, with what they found, which the sponsor sees.
+
+Params:
+
+```
+{
+  lookupId: string (uuid)
+  outcome: "eligible" | "not eligible"
+  sentence: string
+}
+```
+
+Answer:
+
+```
+{
+  lookupId: string (uuid)
+  answer: "eligible" | "not eligible"
+}
+```
+
+Refuses: `lookup_not_unclear`, `no_such_lookup`, and the engine's own refusals.
+
+### sendInvitation
+
+A sponsor invites an eligible nonprofit it looked up to claim itself: by one letter or one email.
+
+Params:
+
+```
+{
+  lookupId: string (uuid)
+  letter?: {
+    address?: {
+      line1: string
+      line2?: string
+      city: string
+      state: string
+      zip: string
+    }
+  }
+  emails?: string (email)[]
+}
+```
+
+Answer:
+
+```
+{
+  invitationId: string (uuid)
+  deliveries: integer
+}
+```
+
+Refuses: `already_in_progress`, `eligibility_checking`, `eligibility_unclear`, `no_address`, `no_invitation_method`, `no_such_lookup`, `not_eligible`, and the engine's own refusals.
+
+### remindInvitation
+
+The sponsor tries an open invitation again, the same way or another (step 16). The 14 days start again.
+
+Params:
+
+```
+{
+  invitationId: string (uuid)
+  letter?: {
+    address?: {
+      line1: string
+      line2?: string
+      city: string
+      state: string
+      zip: string
+    }
+  }
+  emails?: string (email)[]
+}
+```
+
+Answer:
+
+```
+{
+  invitationId: string (uuid)
+  deliveries: integer
+}
+```
+
+Refuses: `invitation_claimed`, `no_address`, `no_invitation_method`, `no_such_invitation`, and the engine's own refusals.
+
+### recordInvitationDelivery
+
+Records that the post or the email provider took an invitation's letter or email, or declined it.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  deliveryId: string (uuid)
+  state: "queued" | "sent" | "declined"
+}
+```
+
+Refuses: `no_such_delivery`, and the engine's own refusals.
+
+### recordInvitationsClaimed
+
+A claim opened on a nonprofit: every open invitation for it, from any sponsor, is claimed by it.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  claimed: integer
+}
+```
+
+Refuses: `no_such_claim`, and the engine's own refusals.
+
+### markInvitationStalled
+
+The daily job marks an invitation with no claim 14 days after its latest send: the sponsor and operators see it. Nothing is resent.
+
+Params:
+
+```
+{
+  invitationId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  invitationId: string (uuid)
+  stalled: boolean
+}
+```
+
+Refuses: `invitation_not_waiting`, `no_such_invitation`, and the engine's own refusals.
+
+### approve
+
+A second person approves a proposed two-person action. It then runs as its proposer, with its guards checked again; the answer carries its outcome.
+
+Params:
+
+```
+{
+  approvalId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  approvalId: string (uuid)
+  state: "approved"
+  action?: {
+    kind: "done"
+    answer: unknown
+  } | {
+    kind: "refused"
+    reasons: {
+      code: string
+      sentence: string
+    }[]
+  }
+}
+```
+
+Refuses: `approval_decided`, `no_such_approval`, `not_an_approver`, `proposer_cannot_approve`, and the engine's own refusals.
+
+### decline
+
+Someone allowed to approve a proposed two-person action declines it, or its proposer withdraws it. Nothing runs.
+
+Params:
+
+```
+{
+  approvalId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  approvalId: string (uuid)
+  state: "declined"
+}
+```
+
+Refuses: `approval_decided`, `no_such_approval`, `not_an_approver`, and the engine's own refusals.
+
+## What each read answers
+
+### mySuccessionRequests
+
+The signed-in applicant's own succession requests, including the dossier they use for verification.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  requests: {
+    requestId: string (uuid)
+    nonprofitId: string (uuid)
+    status: string
+    candidateId: string (uuid) | null
+  }[]
+}
+```
+
+Refuses: `no_such_request`, and the engine's own refusals.
+
+### successionQueue
+
+Requests waiting for operator review.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  requests: {
+    id: string (uuid)
+    personId: string (uuid)
+    nonprofitId: string (uuid)
+    role: string
+    status: string
+    candidateId: string (uuid) | null
+    requestedAt: string (date-time)
+  }[]
+}
+```
+
+Refuses: `no_such_request`, and the engine's own refusals.
+
+### successionReview
+
+The predecessor decision, fresh evidence and officer confirmation for operator review.
+
+Params:
+
+```
+{
+  requestId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  route: "Blocked" | "Verified"
+  priorReasons: string[]
+  basis: string
+  candidateId: string (uuid)
+  missing: string[]
+  adverse: string[]
+  officerConfirmed: boolean
+  reviewers: number
+  required: number
+  evidence: {
+    id: string (uuid)
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection"
+    outcome: string
+  }[]
+}
+```
+
+Refuses: `no_such_request`, and the engine's own refusals.
+
+### kynEvidenceReview
+
+The current evidence and exact basis on which an operator can sign their review.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  basis: string
+  missing: string[]
+  adverse: string[]
+  reviewers: number
+  required: number
+  evidence: {
+    id: string (uuid)
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection"
+    outcome: string
+  }[]
+}
+```
+
+Refuses: `no_such_request`, and the engine's own refusals.
+
+### myHandoffTasks
+
+The signed-in officer's assigned verification tasks.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  tasks: {
+    taskId: string (uuid)
+    dossierId: string (uuid)
+    nonprofitId: string (uuid)
+  }[]
+}
+```
+
+Refuses: `no_such_request`, and the engine's own refusals.
+
+### handoffOfficerTask
+
+The person, role and receiving account the assigned officer is asked to confirm.
+
+Params:
+
+```
+{
+  taskId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  taskId: string (uuid)
+  dossierId: string (uuid)
+  role: string
+  nonprofitId: string (uuid)
+  candidateIdentityId: string (uuid)
+  accountId: string (uuid)
+  lastFour: string
+  verifiedName: string
+}
+```
+
+Refuses: `no_such_request`, and the engine's own refusals.
+
+### sponsor
+
+One sponsor: its name, its rail and when it was added.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  name: string
+  rail: "pull" | "push"
+  addedAt: string (date-time)
+}
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### whoami
+
+Who you are asking as: the sponsor you act for, your role there, and whether this is the live environment or a test one.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  sponsor: {
+    id: string (uuid)
+    name: string
+  }
+  role: "admin" | "grants" | "viewer"
+  environment: "live" | "test"
+}
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### testEmail
+
+One test email: where it is in its life, and the Email provider's reference once sent.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  state: string
+  providerReference: string | null
+  declinedReason: string | null
+  requestedAt: string (date-time)
+}
+```
+
+Refuses: `no_such_test_email`, and the engine's own refusals.
+
+### teamMembers
+
+The members of the team you act for: their roles and states, and an invitee's address until they join.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  role: "admin" | "grants" | "viewer"
+  state: string
+  email: string | null
+  joinedAt: string (date-time) | null
+}[]
+```
+
+Refuses: `no_such_team`, and the engine's own refusals.
+
+### memberships
+
+Acting for no team: the teams you belong to that this host acts for, so you can choose one with the Pollen-Member header.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+  sponsorId: string (uuid)
+  role: "admin" | "grants" | "viewer"
+  state: string
+}[]
+```
+
+Refuses: `no_such_member`, and the engine's own refusals.
+
+### myActiveClaim
+
+The signed-in person's active claim for this nonprofit.
+
+Params:
+
+```
+{
+  nonprofitId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Refuses: `no_such_active_claim`, and the engine's own refusals.
+
+### myClaimExpiry
+
+The signed-in claimant's most recent expiry notice for a nonprofit.
+
+Params:
+
+```
+{
+  nonprofitId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  expiredAt: string (date-time)
+  message: string
+}
+```
+
+Refuses: `no_such_expiry`, and the engine's own refusals.
+
+### unexpectedClaimReports
+
+Reports from people who did not recognise a nonprofit claim, newest first.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  reports: {
+    reportId: string (uuid)
+    nonprofitId: string (uuid)
+    reportedAt: string (date-time)
+  }[]
+}
+```
+
+Refuses: `no_such_reports`, and the engine's own refusals.
+
+### verifiedIdentity
+
+A claim's verified identity: name, date of birth and home address. Every read is in the access log.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  claimId: string (uuid)
+  name: string
+  dateOfBirth: string
+  homeAddress?: string
+}
+```
+
+Refuses: `no_such_verified_identity`, and the engine's own refusals.
+
+### identitiesUnderOldKeys
+
+Ids of verified identities whose ciphertext is under a key version older than the one given.
+
+Params:
+
+```
+{
+  below: integer
+  after?: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  ids: string (uuid)[]
+}
+```
+
+Refuses: `no_such_verified_identity`, and the engine's own refusals.
+
+### irsLetter
+
+An IRS letter a claimant uploaded, for an operator to check against the IRS's own records. Every read is in the access log.
+
+Params:
+
+```
+{
+  documentId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  documentId: string (uuid)
+  letterType: "147C" | "CP 575" | "4168C" | "determination letter"
+  contentType: "application/pdf" | "image/png" | "image/jpeg"
+  content: string (base64)
+  keyVersion: integer
+}
+```
+
+Refuses: `no_such_document`, and the engine's own refusals.
+
+### documentsUnderOldKeys
+
+Ids of documents sealed under a key version older than the one given.
+
+Params:
+
+```
+{
+  below: integer
+  after?: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  documents: {
+    id: string (uuid)
+    claimId: string (uuid)
+  }[]
+}
+```
+
+Refuses: `no_such_document`, and the engine's own refusals.
+
+### lookup
+
+A lookup: the answer with each reason's source and date, the address and officers on record, how far the nonprofit has got, each check's result, and this sponsor's invitations to it.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  lookupId: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  answer: "eligible" | "not eligible" | "unclear" | null
+  reasons: {
+    check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
+    result: "pass" | "fail" | "unclear" | "noted" | "not checked"
+    sentence: string
+    source?: string
+    releasedAt?: string
+  }[]
+  finding: {
+    outcome: "eligible" | "not eligible"
+    sentence: string
+    at: string
+  } | null
+  stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
+  lane: "Verified" | "Blocked" | "Review" | null
+  checks: {
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection"
+    outcome: string
+    step?: "3" | "4" | "13" | "4a" | "irs letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "objection"
+    at: string
+  }[]
+  address: {
+    line1: string
+    line2?: string
+    city: string
+    state: string
+    zip: string
+  } | null
+  officers: {
+    name: string
+    title?: string
+    principal?: boolean
+  }[]
+  invitations: {
+    id: string (uuid)
+    state: string
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+  }[]
+  lookedUpAt: string (date-time)
+}
+```
+
+Refuses: `no_such_lookup`, and the engine's own refusals.
+
+### stalledInvitations
+
+Invitations 14 days or more without a claim since their latest send (step 15): every sponsor's for an operator, a sponsor's own for a sponsor.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  invitations: {
+    id: string (uuid)
+    sponsorId: string (uuid)
+    nonprofitId: string (uuid)
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+  }[]
+}
+```
+
+Refuses: `no_such_invitation`, and the engine's own refusals.
+
+### lookupsToReconcile
+
+Lookups whose answer is unclear and that no operator has worked out yet (step 9).
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  lookups: {
+    id: string (uuid)
+    sponsorId: string (uuid)
+    nonprofitId: string (uuid)
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    lookedUpAt: string (date-time)
+  }[]
+}
+```
+
+Refuses: `no_such_lookup`, and the engine's own refusals.

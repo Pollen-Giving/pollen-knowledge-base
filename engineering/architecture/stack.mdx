@@ -27,10 +27,6 @@ Everything is TypeScript, and Node 24 runs it as is by stripping the types. Ther
 
 The server stays that way. Only the browser code has a build step: ADR 0030 makes the signed-in screens a React app in `web/`, written in `.tsx` and built by Vite in the Docker image and in CI. Its output isn't committed, and `src/` stays `.ts`. The landing page stays plain files in `site/`. The app uses `@pollen/react-ui` (ui-kit) as it is, vendored as a `.tgz` in `vendor/`, with React Router and TanStack Query.
 
-<Info>
-  Not written down yet: when `web/` lands. This checkout has no `web/` and no `vendor/`, and the `Dockerfile` has no build, so ADR 0030 is decided but not built.
-</Info>
-
 There are no `.js`, `.mjs`, `.cjs` or `.jsx` files. A guard test (`test/guards/no-javascript.test.ts`) fails the build on any JavaScript file unless it is listed with a reason. Today that list is empty.
 
 `tsc` runs in strict mode, with `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `verbatimModuleSyntax` on. In practice, reading `array[0]` gives you `T | undefined` and you must handle the `undefined`. Type-only imports are written `import type`.

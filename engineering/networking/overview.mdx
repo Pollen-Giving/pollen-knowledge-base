@@ -11,14 +11,14 @@ flowchart TB
   People["People and API clients"]
   Prov["Providers"]
   CF["Cloudflare shield (ADR 0020)"]
-  RD["Render custom domain: staging., demo., app., www.; sponsor., nonprofit., admin. and api. planned"]
-  ORD["onrender.com address (on until monitors move; /health only)"]
+  RD["Render custom domain: app-staging., app-demo., app., www.; staff admin host and api. planned"]
+  ORD["onrender.com address (turned off)"]
   API["API service"]
   W["Worker"]
   PL["Render Private Link, one per environment"]
   DB[("PlanetScale Postgres, us-east-1")]
   Mint["Mintlify: handbook."]
-  Vercel["Vercel: demo., nonprofit., sponsor."]
+  Vercel["Vercel: nonprofit., sponsor."]
 
   DNS --> CF
   DNS --> Mint
@@ -37,7 +37,7 @@ flowchart TB
 Solid lines are declared in the repo. Dashed lines are decided, partly built, or refused.
 
 <Note>
-  **What the repo says today vs decided** (checked 2026-12-02). In the repo: the API and the worker for staging, demo and prod, each reaching its database only through its own Private Link; each API's custom domain (`app-staging.`, `app-demo.` and `app.pollengiving.com`, plus `www.` on prod for the landing page), its `onrender.com` address, still on for Better Stack's `/health` checks, and the origin-secret check that refuses any request not passed on by Cloudflare. Dashboard settings the repo can't show: Squarespace DNS, the Cloudflare zone and its rules, `demo.`, `nonprofit.` and `sponsor.` on Vercel (planned to move to Render behind Cloudflare), and, until the DNS move is made, the apex and `www.`, and the handbook on Mintlify. The outbox and inbox are built, but only the fake Email provider is wired up, and it runs inside the worker, so no provider call leaves Render yet. Decided but not built: `api.` and the staff admin host (ADRs 0019 and 0020), and ADR 0030's `sponsor.`, `nonprofit.` and `admin.` hosts. Whether the Squarespace DNS has been moved to Cloudflare, and which hosts are proxied, is not confirmed by the sources.
+  **What the repo says today vs decided** (checked 2026-12-02). In the repo: the API and the worker for staging, demo and prod, each reaching its database only through its own Private Link; each API's custom domain (`app-staging.`, `app-demo.` and `app.pollengiving.com`, plus `www.` on prod for the landing page), its `onrender.com` address turned off, and the origin-secret check that refuses any request not passed on by Cloudflare. Dashboard settings the repo can't show: Squarespace DNS, the Cloudflare zone and its rules, `demo.`, `nonprofit.` and `sponsor.` on Vercel (planned to move to Render behind Cloudflare), and, until the DNS move is made, the apex and `www.`, and the handbook on Mintlify. The outbox and inbox are built, but only the fake Email provider is wired up, and it runs inside the worker, so no provider call leaves Render yet. Decided but not built: `api.` and the staff admin host (ADRs 0019 and 0020). Whether the Squarespace DNS has been moved to Cloudflare, and which hosts are proxied, is not confirmed by the sources.
 </Note>
 
 ## DNS: Squarespace
@@ -46,15 +46,11 @@ Solid lines are declared in the repo. Dashed lines are decided, partly built, or
 
 ## The shield: Cloudflare
 
-ADR 0020 puts Cloudflare in front of every public host that reaches Render, from the first deploy. Each environment's service has its own host: `staging.pollengiving.com`, `demo.pollengiving.com` and, in prod, `app.pollengiving.com` (to be replaced by the party hosts, ADR 0030). The staff admin host and `api.` come later. Cloudflare handles floods, managed firewall rules and bots. The app still decides who is calling. The prod API also answers `www.`, which serves the landing page, and the apex redirects there (ADR 0027). See [The Cloudflare shield](/engineering/networking/cloudflare).
-
-<Info>
-  **ADR 0030 changes the hosts.** There is no `app.`. The Dashboard gets one host per party: `sponsor.`, `nonprofit.` and `admin.`, with `www.` serving only the landing page. Staging is `staging.`, `sponsor-staging.`, `nonprofit-staging.` and `admin-staging.`; demo is `demo.`, `sponsor-demo.`, `nonprofit-demo.` and `admin-demo.`. Every name is one level deep, so each stays under Cloudflare's universal certificate. `sponsor.` and `nonprofit.` stay on Vercel until their first screen works in staging; then each moves in its own change, with the Vercel record as the rollback (POL-148). `render.yaml` still declares `app.` for prod, so the sections below describe what is live today.
-</Info>
+ADR 0020 puts Cloudflare in front of every public host that reaches Render, from the first deploy. Each API has its own host: `staging.pollengiving.com`, `demo.pollengiving.com` and `app.pollengiving.com`. The staff admin host and `api.` come later. Cloudflare handles floods, managed firewall rules and bots. The app still decides who is calling. The prod API also answers `www.`, which serves the landing page, and the apex redirects there (ADR 0027). See [The Cloudflare shield](/engineering/networking/cloudflare).
 
 ## The front door: a Render custom domain
 
-Behind Cloudflare, each host is a custom domain on a Render service. Two locks stop anyone going around the shield: the service's `onrender.com` address is turned off, and the app refuses, with `403 forbidden`, any request but `/health` that lacks the `pollen-origin-secret` header Cloudflare adds. The app's check is built. It stays on for now, because Better Stack's `/health` checks still use it: without the secret it answers `forbidden` to everything but `/health`, and it goes off once every monitor checks the custom domain. Render's own edge runs on Cloudflare too, so a request for one of Pollen's hosts passes Pollen's Cloudflare rules wherever it enters.
+Behind Cloudflare, each host is a custom domain on a Render service. Two locks stop anyone going around the shield: the service's `onrender.com` address is turned off, and the app refuses, with `403 forbidden`, any request but `/health` that lacks the `pollen-origin-secret` header Cloudflare adds. The app's check is built. Better Stack checks `/health` on the custom domains, so the address went off on 2026-12-03. Render's own edge runs on Cloudflare too, so a request for one of Pollen's hosts passes Pollen's Cloudflare rules wherever it enters.
 
 ## The API service
 
@@ -90,18 +86,20 @@ The landing page is part of the Dashboard: it is what a signed-out visitor sees 
 
 The runbook's "Moving `www` and the apex" has the DNS steps and the rollback: put the two Vercel records back, DNS only. The move was made on 2026-12-02.
 
-`demo.`, `nonprofit.` and `sponsor.` stay on Vercel for now (POL-148). What each serves isn't written down.
+`nonprofit.` and `sponsor.` stay on Vercel for now (POL-148). What each serves isn't written down. `demo.` used to be on Vercel too: since 2026-12-04 it is the demo API's host, which replaces the old Vercel demo (ADR 0020).
+
+Each customer host acts for one party (ADR 0030, POL-212). The API's `POLLEN_SPONSOR_HOST` and `POLLEN_NONPROFIT_HOST` name its sponsor and nonprofit hosts, such as `sponsor-staging.pollengiving.com` and `nonprofit-staging.pollengiving.com`. They are plain values in `render.yaml`, not secrets, and a deployed API won't start without them. Every other host the API answers on (`www.`, `staging.`, `demo.`, `app.`) acts for no party: it serves the landing page and neither reads nor starts a session. Until `sponsor.` and `nonprofit.` move off Vercel, no host of ours acts for a party, so no customer session works anywhere deployed. Session cookies are host-only: never give one a `Domain`.
 
 Pollen plans to move off Vercel entirely: the hosts still there move to Render behind Cloudflare, so the whole public surface runs on one host and one shield. When a host moves, its DNS record changes from a Vercel target to the Render service behind Cloudflare, following the safe order on [Domains and DNS](/engineering/networking/domains-and-dns).
 
 <Info>
-  Not written down yet: the order and timing of moving `demo.`, `nonprofit.` and `sponsor.` off Vercel, and what each becomes on Render. ADR 0027 covers only the landing page. ADR 0030 moves `sponsor.` and `nonprofit.` once their first screen works in staging; nothing says when `demo.` moves.
+  Not written down yet: the order and timing of moving `nonprofit.` and `sponsor.` off Vercel, and what each becomes on Render. ADR 0027 covers only the landing page.
 </Info>
 
 ## What this means for your work
 
-- The landing page is `site/`, plain files with no build step. Expect to see a change to it at `staging.` and `demo.` before prod. The signed-in screens are not plain files: they are a React app in `web/` (ADR 0030).
-- Treat the `onrender.com` address as temporary. It answers only `/health` for now and will be turned off once Better Stack checks the custom domains, so don't build anything that depends on it.
+- The landing page is `site/`, plain files with no build step. Expect to see a change to it at `app-staging.` and `app-demo.` before prod.
+- Don't use an `onrender.com` address. It is turned off, so every request reaches the APIs through Cloudflare.
 - When a request fails through the shield, start with [Debugging through Cloudflare](/reference/runbooks/debugging-through-cloudflare) to tell Cloudflare's errors from ours.
 - Never call a provider from a request handler or an action. Write an outbox effect and let the worker make the call.
 - Expect every request to the API to pass through Cloudflare. Never trust the shield for who is calling: identify the caller in the app.
