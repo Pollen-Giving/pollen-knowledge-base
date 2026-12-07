@@ -25,10 +25,10 @@ An action or read that can't go ahead comes back as a [refusal](/reference/gloss
 | --- | --- | --- |
 | 200 | `{ answer }` | Done, or a repeat of a done action with the same key and params |
 | 400 | `idempotency_key_missing` | No `Idempotency-Key` header, or one over 200 characters |
-| 401 | `sign_in_required` | No actor: no live session cookie and no stubbed operator's secret. On demo and prod, no one can sign in yet, so every action and read answers this |
+| 401 | `sign_in_required` | No actor: no live session cookie and no stubbed operator's secret. On demo and prod, no one can sign in yet, so every action and read answers this. Signing in on a host that acts for no party, such as the landing page's, is refused `no_sign_in_here` |
 | 403 | `csrf_refused` | A cookie request that changes something, whose `Origin` doesn't match its `Host` |
 | 404 | `{ reasons }` | A `no_such_` reason: it doesn't exist, or it isn't the asker's to see. The two look the same on purpose |
-| 422 | `{ reasons }` | Refused: `invalid_params`, `needs_a_person`, `not_a_member`, `not_allowed`, `idempotency_key_reused`, or one of the action's own criteria |
+| 422 | `{ reasons }` | Refused: `invalid_params`, `needs_a_person`, `not_a_member`, `not_allowed`, `wrong_party_host` (a `Pollen-Member` naming a team of the other party's host), `idempotency_key_reused`, or one of the action's own criteria |
 | 503 | `try_again` | The action conflicted on every try. Retry with the same key |
 
 Anything else, such as a 500, means the code threw. That is a bug, not a refusal.
@@ -46,7 +46,7 @@ Each entry is stamped with the party that asked, and that party can read it; Pol
 ## Deployed environments
 
 - **`/health`** answers `ok` when the database answers within 3 seconds, and `503 database unreachable` when it doesn't. Better Stack checks it every minute on each environment.
-- **Render's logs** for each service. Each line is one JSON object with ids, names, counts and codes only. The API writes `api.listening`. The worker writes `worker.unserved` (the interfaces it has no adapter for), `worker.started` (what it `sends` and `receives`), `worker.listening`, then one line per effect or event (`outbox.answered`, `outbox.declined`, `outbox.unavailable`, `outbox.dead`, `inbox.handled`, `inbox.pending`, `inbox.dead`), `worker.error` if a loop fails, and `worker.stopped`. A process that won't start prints `Refusing to start:` and every reason.
+- **Render's logs** for each service. Each line is one JSON object with ids, names, counts and codes only. The API writes `api.listening`. The worker writes `worker.unserved` (the interfaces it has no adapter for), `worker.started` (what it `sends` and `receives`), `worker.listening`, then one line per effect or event (`outbox.answered`, `outbox.declined`, `outbox.unavailable`, `outbox.exhausted`, `outbox.dead`, `inbox.handled`, `inbox.pending`, `inbox.dead`), `worker.error` if a loop fails, and `worker.stopped`. A process that won't start prints `Refusing to start:` and every reason.
 - **The deploy workflows** in GitHub Actions say which commit went where, and why a deploy stopped. A failed migration stops the deploy, and the old version keeps serving.
 - **Staging** takes actions and reads with the stubbed operator's secret. [The runbook](/reference/runbooks/asking-for-an-action-on-staging) has the `curl` commands. Demo and prod can't be asked anything yet: their only Sign-in provider is the fake (demo) or none (prod).
 
@@ -65,6 +65,8 @@ There is no read for the `outbox` or `inbox` tables yet, so start from Render's 
 - **Leased.** A worker that died holding it keeps it until its 60-second lease ends; then another claims it, and the effect id stops a second send.
 
 **An effect `dead`** was unavailable 8 times, or its answer couldn't be recorded 8 times (`answer_not_recorded`). The `outbox.dead` line and `last_reason` say which. A Resend send still in doubt at the end of its 24-hour window is `dead` with `send_outcome_unknown`: look the effect id up in Resend and settle that send before making another. Nothing pages on it yet.
+
+A sanctions screening is the exception. If the provider never answers, the worker logs `outbox.exhausted` and the effect is `declined` with `last_reason` `retries_exhausted`, not `dead`. The screening fails and the waiting lookups become unclear for an operator. If Pollen can't read the verified identity, the effect is `dead` with `verified_identity_unreadable`.
 
 **A declined test email** with `test_email_recipient_missing` means the worker has no `POLLEN_TEST_EMAIL_RECIPIENT`.
 

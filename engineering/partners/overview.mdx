@@ -14,22 +14,22 @@ Pollen relies on outside companies to do what it can't do itself: hold bank acco
 | Provider | What it does for Pollen | Status | Page |
 | --- | --- | --- | --- |
 | Increase | The bank that holds each nonprofit's Pollen account and moves payments | Named in the ADRs; other banks under research | [Banking partner](/engineering/partners/banking) |
-| Persona | Person checks on whoever claims a nonprofit | Named in ADR 0017 | [Persona](/engineering/partners/persona) |
+| Plaid | Person checks on whoever claims a nonprofit (Identity Verification), and the exact bank account with its owner names and history | Decided (ADR 0029); not built yet | [Plaid](/engineering/partners/plaid) |
 | Basis Theory | The vault: carries the control person's SSN and bank documents to the bank | Decided (ADR 0017) | [Vault](/engineering/security/vault) |
 | WorkOS | Sign-in for sponsor and nonprofit members | Decided (ADR 0016) | [WorkOS](/engineering/partners/workos) |
 | Google Workspace | First step of staff sign-in, limited to Pollen's domain | Decided (ADR 0016) | [Sign-in](/engineering/security/auth) |
-| Bank data | Reads account ownership, history and a sponsor's balance | Not chosen ("Plaid or similar", ADR 0010) | None yet |
 | Render | Runs the API and the worker | Decided (ADR 0015) | [Render](/engineering/partners/render) |
 | Cloudflare | Shields every public host: flood protection, managed firewall rules, bot filtering | Decided (ADR 0020); the API's side is built, the dashboard setup follows [the runbook](/reference/runbooks/turning-on-the-shield) | [The Cloudflare shield](/engineering/networking/cloudflare) |
 | PlanetScale | Postgres in AWS `us-east-1` | Decided (ADR 0015) | [PlanetScale](/engineering/partners/planetscale) |
 | Better Stack | Checks `/health` every minute and pages people | In use ([the runbook](/reference/runbooks/paging)) | [Incidents](/engineering/practices/incidents) |
 | Resend | Sends Pollen's email: the `email` provider interface, including sign-in codes and invitations from WorkOS | Chosen; the adapter is built (`src/providers/email/resend.ts`), credentials, sender DNS and signed callbacks are not (POL-105) | None yet |
 | Lob | Prints and posts mailed codes to a nonprofit's address on record: the `mail` provider interface | Under evaluation | None yet |
-| Plaid Monitor | Screens nonprofits and the people acting for them against sanctions lists: the `sanctions` provider interface | Planned; no ADR yet | None yet |
+| OpenSanctions | Screens nonprofits and the people acting for them against the two U.S. Treasury OFAC lists, as a hosted trial: the `sanctions` provider interface | Chosen for the trial (ADR 0029, POL-217); not wired up yet | None yet |
+| Airtable | Holds the team's list of landing-page sign-ups, saved by `POST /interest` while the visitor waits (not through the outbox) | In use (ADR 0008 and 0027); [the runbook](/reference/runbooks/landing-page-sign-ups) | [Outbox and inbox](/engineering/architecture/outbox-and-inbox#the-exceptions-signing-in-and-the-landing-pages-sign-up) |
 | Greptile | Reviews every pull request on the pollen repo and posts its findings | In use | [Code review](/engineering/practices/code-review#how-we-use-greptile) |
 
 <Info>
-  Not written down yet: an ADR recording Resend, Lob and Plaid Monitor, and which bank-data provider reads account ownership and history. Their interfaces exist in `src/environment.ts`. The only adapters so far are Pollen's fake Email provider and the Resend adapter.
+  Not written down yet: an ADR recording Lob. Plaid, Resend and OpenSanctions are recorded in [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions). Their interfaces exist in `src/environment.ts`. The only adapters so far are Pollen's fakes and the Resend email adapter; the `sanctions` interface has only a fake, and no OpenSanctions adapter yet.
 </Info>
 
 ## How Pollen talks to a provider
@@ -48,7 +48,7 @@ flowchart LR
 
 So a slow provider never holds a transaction open, and the effect's id, used as the provider's idempotency key, stops a retry sending a payment twice.
 
-This is built for one interface. The Email provider has a fake (`src/providers/email/fake.ts`) and a Resend adapter (`src/providers/email/resend.ts`, used when `POLLEN_RESEND_API_KEY` and `POLLEN_RESEND_FROM` are set); an operator's `sendTestEmail` goes through the outbox, the worker and the adapter, and comes back as actions. Every other interface has no adapter, so the worker never claims its effects and they wait as pending. Resend remembers an idempotency key for 24 hours, so the worker stops retrying a send before that ends and dead-letters it as `send_outcome_unknown` for a person to reconcile. See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
+Pollen's own fakes exist for Email, Sign-in, Identity, Sanctions, Mail and BankData (`src/providers/<interface>/fake.ts`), and serve them on staging and demo. Only the Email provider has a real adapter, Resend (`src/providers/email/resend.ts`, used when `POLLEN_RESEND_API_KEY` and `POLLEN_RESEND_FROM` are set); an operator's `sendTestEmail` goes through the outbox, the worker and the adapter, and comes back as actions. Where an interface has no adapter in an environment's mode, as in prod today, the worker never claims its effects and they wait as pending. Resend remembers an idempotency key for 24 hours, so the worker stops retrying a send before that ends and dead-letters it as `send_outcome_unknown` for a person to reconcile. See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
 
 ## Fakes, sandboxes and live keys
 
@@ -74,6 +74,7 @@ The API and the worker refuse to start on a setting that breaks these rules.
 
 - [Glossary: Outside providers](/reference/glossary/index#outside-providers): exact meanings of provider, provider interface, vault, outbox and inbox.
 - [ADR 0002](/reference/decisions/0002-actions-run-serializable-and-never-call-providers): why actions never call providers.
+- [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions): which provider does each check, and why.
 - [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox): the outbox and inbox rules, fakes and contract suites.
 - [Engineering rules](/reference/engineering/agents): the stack table, including hosting.
 - [Outbox and inbox](/engineering/architecture/outbox-and-inbox): the handbook's walkthrough of the pattern.
