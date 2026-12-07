@@ -3,7 +3,7 @@ title: "Outbox and inbox"
 description: "How Pollen talks to providers without calling them inside an action."
 ---
 
-Pollen depends on outside providers: the bank that holds Pollen accounts, identity checks, bank data, print-and-mail, sanctions screening and email. Every exchange with them takes one of two paths. Pollen asks through the **outbox**, and providers speak to Pollen through the **inbox**. Nothing a provider says changes Pollen except through an action, and nothing in a request handler or an action waits on a provider, with one exception: signing in.
+Pollen depends on outside providers: the bank that holds Pollen accounts, identity checks, bank data, print-and-mail, sanctions screening and email. Every exchange with them takes one of two paths. Pollen asks through the **outbox**, and providers speak to Pollen through the **inbox**. Nothing a provider says changes Pollen except through an action, and nothing in a request handler or an action waits on a provider, with one exception so far: signing in. A second, for Plaid webhooks, is decided but not built.
 
 ## Why not just call the provider
 
@@ -65,6 +65,8 @@ The Email provider interface (`src/providers/email/email.ts`) has a stateful fak
 A dead effect or dead inbox event is not silent: a dead letters check in the worker pings its Better Stack heartbeat's `/fail` when one was dead-lettered since the check before (POL-220), and the worker also logs `outbox.dead` and `inbox.dead`. See [Incidents](/engineering/practices/incidents).
 
 Not every effect goes to a vendor. The DNS check and the officer and address checks are effects the worker answers itself (`dns` and `internal`). A claimant's sealed IRS letter reaches Pollen's own documents bucket through `POST /uploads/irsLetter` before `uploadIrsLetter` runs, because the bytes can't ride in an action's params ([ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)). That bucket is Pollen's own storage, not a provider interface.
+
+A second exception, besides signing in, is decided but not built. Plaid signs its webhooks with a rotating key that comes from an authenticated Plaid call, so the inbox may make that read-only call before accepting a Plaid event. It caches the key for at most 60 seconds, and answers 503 if it can't fetch it, so Plaid retries (ADR 0008, amended by ADR 0029). See [Plaid](/engineering/partners/plaid).
 
 <Info>
   Still planned: any live or sandbox adapter; contract suites run against vendor sandboxes nightly and at prod approval; and provider reads such as `prepareRelease`, which asks for the facts the release gate needs (the balance must be under 15 minutes old).
