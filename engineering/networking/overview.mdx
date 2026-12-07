@@ -17,7 +17,7 @@ flowchart TB
   W["Worker"]
   PL["Render Private Link, one per environment"]
   DB[("PlanetScale Postgres, us-east-1")]
-  Mint["Mintlify: handbook."]
+  Mint["Mintlify: handbook., developers. (planned)"]
   Vercel["Vercel: demo., nonprofit., sponsor."]
 
   DNS --> CF
@@ -37,7 +37,7 @@ flowchart TB
 Solid lines are declared in the repo. Dashed lines are decided, partly built, or refused.
 
 <Note>
-  **What the repo says today vs decided** (checked 2026-12-02). In the repo: the API and the worker for staging, demo and prod, each reaching its database only through its own Private Link; each API's custom domain (`app-staging.`, `app-demo.` and `app.pollengiving.com`, plus `www.` on prod for the landing page), its `onrender.com` address, still on for Better Stack's `/health` checks, and the origin-secret check that refuses any request not passed on by Cloudflare. Dashboard settings the repo can't show: Squarespace DNS, the Cloudflare zone and its rules, `demo.`, `nonprofit.` and `sponsor.` on Vercel (planned to move to Render behind Cloudflare), and, until the DNS move is made, the apex and `www.`, and the handbook on Mintlify. The outbox and inbox are built, but only the fake Email provider is wired up, and it runs inside the worker, so no provider call leaves Render yet. Decided but not built: `api.` and the staff admin host (ADRs 0019 and 0020). Whether the Squarespace DNS has been moved to Cloudflare, and which hosts are proxied, is not confirmed by the sources.
+  **What the repo says today vs decided** (checked 2026-12-02). In the repo: the API and the worker for staging, demo and prod, each reaching its database only through its own Private Link; each API's custom domain (`app-staging.`, `app-demo.` and `app.pollengiving.com`, plus `www.` on prod for the landing page), its `onrender.com` address, still on for Better Stack's `/health` checks, and the origin-secret check that refuses any request not passed on by Cloudflare. Dashboard settings the repo can't show: Squarespace DNS, the Cloudflare zone and its rules, `demo.`, `nonprofit.` and `sponsor.` on Vercel (planned to move to Render behind Cloudflare), and, until the DNS move is made, the apex and `www.`, and the handbook on Mintlify. The outbox and inbox are built, but only the fake Email provider is wired up, and it runs inside the worker, so no provider call leaves Render yet. Decided but not built: `api.` and the staff admin host (ADRs 0019 and 0020), and the developer site at `developers.` (ADR 0031). Whether the Squarespace DNS has been moved to Cloudflare, and which hosts are proxied, is not confirmed by the sources.
 </Note>
 
 ## DNS: Squarespace
@@ -80,6 +80,12 @@ A provider's webhook arrives at `POST /inbox/<provider>` on the API. The route c
 
 `handbook.pollengiving.com` is this site. It is a CNAME to Mintlify, behind Mintlify's Private sign-in, with a certificate from Let's Encrypt. It moved there from `hosted.pollengiving.com` on 2026-12-01.
 
+ADR 0031 adds a second Mintlify site, the developer site at `developers.pollengiving.com`. It is a separate Mintlify project whose source is `developers/` in `pollen`, and it documents only the public API. Like `handbook.`, its host is DNS only in Cloudflare, because Mintlify runs its own edge. It is never served by `api.`, which takes bearer keys only. The handbook stays Pollen-only and holds the internal catalogue of every action and read; no sponsor is ever a member of Pollen's Mintlify organization. In the MVP the developer site is a preview that only staff can read (Mintlify Private). Before the first sponsor is let in (POL-99), it moves to Mintlify's JWT sign-in, with Pollen's own sign-in vouching for the reader.
+
+<Note>
+  **What exists today.** Neither `developers/` nor `docs/api/v1.json` is in the repo yet, so the developer site and the generated internal catalogue are decided but not built.
+</Note>
+
 ## The landing page and the other Vercel hosts
 
 The landing page is part of the Dashboard: it is what a signed-out visitor sees at `/`. It is plain files in `site/`, served as they are by the customer door (`src/api/landing.ts`), with no build step. Prod's `render.yaml` lists `www.pollengiving.com` beside `app.`, and staging and demo show the page at `app-staging.` and `app-demo.` first. The apex redirects to `www.` with a 308 at Cloudflare. The sign-up form opens an email to Paul, Cyprien and Arjun, because nothing stores sign-ups yet (ADR 0027).
@@ -108,6 +114,7 @@ Pollen plans to move off Vercel entirely: the hosts still there move to Render b
 
 - [ADR 0020](/reference/decisions/0020-cloudflare-shields-every-public-host): Cloudflare in front of every public host.
 - [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine): two hosts and two services on one engine.
+- [ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook): the developer site for the public API, the internal catalogue in the handbook.
 - [ADR 0015](/reference/decisions/0015-the-database-is-reached-only-through-a-private-link): the Private Link.
 - [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox) and [ADR 0002](/reference/decisions/0002-actions-run-serializable-and-never-call-providers): the outbox and inbox.
 - [ADR 0027](/reference/decisions/0027-the-dashboard-serves-the-landing-page-at-www): the landing page at `www.`.
