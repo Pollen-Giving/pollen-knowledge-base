@@ -10,6 +10,8 @@ _Scope: the MVP._
 
 _Amended by POL-208: on 2026-12-04 staging moved from `app-staging.pollengiving.com` to `staging.pollengiving.com`, and demo from `app-demo.pollengiving.com` to `demo.pollengiving.com`, replacing the old Vercel demo there (POL-148). The new names say which environment each is; the `app-` prefix added nothing once `www.` served the landing page._
 
+_Amended by [ADR 0030](/reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party): `www.` serves only the landing page; the signed-in screens are at `sponsor.` and `nonprofit.`, and there is no `app.`._
+
 `pollengiving.com` was served by tributary on Vercel. To retire it, the new codebase has to serve at least the landing page (POL-155). The landing page is part of the Dashboard, not a separate site: it's what the Dashboard shows a visitor who isn't signed in, as it was in tributary. So the prod service, which already serves the Dashboard's API at `app.`, also answers `www.pollengiving.com`, and the apex redirects there.
 
 ## Considered options
@@ -24,5 +26,5 @@ _Amended by POL-208: on 2026-12-04 staging moved from `app-staging.pollengiving.
 - **It ships like any other change:** staging and demo show it at `app-staging.` and `app-demo.` before `deploy-production` takes it to prod.
 - **Cloudflare in front of `www.`** too ([ADR 0020](/reference/decisions/0020-cloudflare-shields-every-public-host)): its transform rule sends prod's origin secret, so `www.` gets the same shield, managed rules and per-host analytics as `app.`. Traffic for each host can be told apart in Cloudflare, since Render's metrics combine them.
 - **The apex redirects to `www.`** with a 308 at Cloudflare, as it did on Vercel; the mail records beside it don't change.
-- **The sign-up form opens an email** to Paul, Cyprien and Arjun, as tributary's page did when nothing stored entries. Storing them is its own action, to build later.
+- **The sign-up form adds the visitor to the team's Airtable list** (`POST /interest`, `src/api/interest.ts`): their email, funder or nonprofit, the environment, and where they came from (the referring page and any `utm_` tags). A visitor isn't a party and runs no action, so nothing goes to Pollen's database or the action log, and the call to Airtable is made while the visitor waits rather than through the outbox ([ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)): if Airtable doesn't answer, the page says so and offers an email to the team instead. Entries are matched on email, so signing up twice updates one row. Without JavaScript, the form still opens an email to Paul, Cyprien and Arjun, as it first did.
 - **`sponsor.`, `nonprofit.` and `demo.pollengiving.com` stay on Vercel** for now (POL-148).

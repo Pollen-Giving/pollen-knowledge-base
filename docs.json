@@ -154,6 +154,13 @@
             ]
           },
           {
+            "group": "Jobs",
+            "pages": [
+              "engineering/jobs/overview",
+              "engineering/jobs/irs"
+            ]
+          },
+          {
             "group": "Database",
             "pages": [
               "engineering/database/overview",
@@ -203,7 +210,7 @@
             "pages": [
               "engineering/partners/overview",
               "engineering/partners/banking",
-              "engineering/partners/persona",
+              "engineering/partners/plaid",
               "engineering/partners/workos",
               "engineering/partners/render",
               "engineering/partners/planetscale"
@@ -261,6 +268,30 @@
     {
       "source": "/engineering/architecture/data-model",
       "destination": "/engineering/database/data-model"
+    },
+    {
+      "source": "/reference/glossary/parties",
+      "destination": "/reference/glossary/index#parties"
+    },
+    {
+      "source": "/reference/glossary/verifying",
+      "destination": "/reference/glossary/index#verifying"
+    },
+    {
+      "source": "/reference/glossary/money",
+      "destination": "/reference/glossary/index#money"
+    },
+    {
+      "source": "/reference/glossary/changing-anything",
+      "destination": "/reference/glossary/index#changing-anything"
+    },
+    {
+      "source": "/reference/glossary/outside-providers",
+      "destination": "/reference/glossary/index#outside-providers"
+    },
+    {
+      "source": "/reference/glossary/seeing-anything",
+      "destination": "/reference/glossary/index#seeing-anything"
     }
   ]
 }

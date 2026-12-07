@@ -1,0 +1,112 @@
+---
+title: "The IRS job"
+description: "How Pollen downloads, archives and loads the IRS files every day."
+---
+
+A lookup answers from **organization records**: dated facts about a nonprofit from a source of record. Most of them come from the IRS, which publishes its files on its own schedule, mostly monthly. The `irs` job fetches them once a day, keeps the exact bytes, and turns them into organization records through actions. It is a [scheduled job](/engineering/jobs/overview) like any other, run by the worker as `job:irs`.
+
+## What it fetches
+
+| Source | Files | Absence means something? |
+| --- | --- | --- |
+| Exempt organizations | The Business Master File: six regional CSVs, one release together | Yes |
+| Revocations | One zip, the automatic revocation list | Yes |
+| Publication 78 | One zip, organizations eligible for deductible gifts | Yes |
+| 990-N e-postcards | One zip, each small organization's latest 990-N | No: a line that drops out was superseded |
+| E-file returns | One zip per batch linked from the IRS's Form 990 series downloads page, from 2019 on, each its own release | No |
+
+The list lives in `src/irs/sources.ts`; each source's parser is in `src/irs/parse.ts`.
+
+IRS data is a **source, not a provider interface** (ADR 0008). Nothing about it goes through the outbox: the job reads public files, and the facts reach the database only through actions.
+
+## How a run flows
+
+```mermaid
+flowchart TD
+  subgraph A["1 · Archive what's new"]
+    L[List releases the IRS publishes now] --> H[HEAD each file: Last-Modified]
+    H -- same as last time --> SKIP[Skip]
+    H -- new or changed --> DL[Download and hash it, keeping nothing]
+    DL --> UP[Download again, streaming into R2<br/>under its SHA-256, hashed as it goes]
+    UP --> REC[recordIrsRelease]
+  end
+  subgraph B["2 · Load what's archived"]
+    O[Archived releases, in load order] --> PV{Part-loaded under<br/>an older parser?}
+    PV -- yes --> PC[Skip: irs.parser_changed, needs a person]
+    PV -- no --> P[Read back from R2 and parse, streaming]
+    P --> LB[loadOrganizationRecords,<br/>one batch of 500 at a time]
+    LB --> FIN[finishIrsRelease]
+    FIN -- shrank over 10% --> FAIL[failIrsRelease]
+    FIN -- ok --> DONE[Release loaded]
+  end
+  REC --> O
+  DONE --> CHK{Master file or Pub 78<br/>over 45 days old, or a<br/>newest release failed?}
+  FAIL --> CHK
+  CHK -- yes --> AL[Done with an alert]
+  CHK -- no --> OK[Done]
+```
+
+### 1. Archive what's new
+
+For each release the IRS publishes, the job asks each file's `Last-Modified` with a `HEAD` request. If every file's date matches the release it already recorded, it skips the release.
+
+Anything new is read **twice**, and never held whole on disk or in memory, because the worker has 512 MB and the largest e-file zip is 3.7 GB. The first read only hashes it. The second streams it into the environment's R2 bucket as a multipart upload in 16 MiB parts, under the key `irs/<source>/<sha256>/<file name>`, hashing again as it goes. The upload completes only if the two hashes match; otherwise it is aborted and nothing is stored. Pollen never overwrites or deletes anything in the bucket, so the archive is the exact bytes the IRS served.
+
+`recordIrsRelease` then records the release: its files' names, URLs, hashes, sizes, dates and archive keys, plus the current **parser version**. Its key is a fingerprint over the hashes and dates, so the same release is never recorded twice. The same bytes posted again on a later date count as a new release, which confirms every fact it repeats.
+
+### 2. Load what's archived
+
+Every release still `archived` is loaded, in **load order**: the master file, revocations, Publication 78 and the e-postcards first, because a lookup reads them, then the e-file returns. Within a source, releases go oldest first, since each is compared with the one before. On a new database, this is why lookups work within about an hour even though the first run takes hours.
+
+<Steps>
+  <Step title="Parse">
+    The job reads the files back from R2 (not from the IRS) and parses them as a stream, one row or one return at a time.
+  </Step>
+  <Step title="Load in batches">
+    Each 500 records go to `loadOrganizationRecords` as a numbered batch, keyed `irs:<release>:<batch>`. A record is never edited: a new fact adds a record, and a fact the nonprofit already has only moves that record's `seen_through` on. The release counts the batches it has loaded, so a run stopped part way resumes at the next batch.
+  </Step>
+  <Step title="Finish">
+    `finishIrsRelease` records, for the sources where absence means something, that each nonprofit the new listing leaves out is no longer listed. It does this at most 500 at a time, and the job calls it until the release is `loaded`.
+  </Step>
+  <Step title="Or fail a short release">
+    If a whole source's release holds more than 10% fewer records than the last loaded one, `finishIrsRelease` refuses with `irs_release_shrank`, and the job runs `failIrsRelease` instead. A truncated download or a broken parser would otherwise mark most nonprofits no longer listed. The next release is compared with the last loaded one, not the failed one. E-file zips aren't checked: each is its own size.
+  </Step>
+</Steps>
+
+A release that throws holds back the later releases of **its source only**; the other sources keep loading, and the run fails at the end so it retries in an hour.
+
+### 3. Check the data is fresh
+
+When the load finishes, the job checks what it left behind. If the newest loaded master file or Publication 78 is over 45 days old (or there is none), it ends with the alert `irs_data_stale`. If a whole source's newest release failed, it ends with `irs_release_failed`. Either alert pings the heartbeat's `/fail`, and the job still runs next tomorrow, not in an hour, because the IRS publishes monthly.
+
+## Parser versions
+
+Every release records the `parserVersion` it was archived under (`src/irs/parse.ts`). A change to what any parser produces must bump it, because the archive plus the parser version is what reproduces a release's records.
+
+A release not yet started is loaded with the current parser. A release **part-loaded** under an older parser is skipped with `irs.parser_changed`: resuming would batch the same bytes differently, so it needs a person.
+
+<Info>
+  Not done yet: a release archived under an older parser but loaded with the new one keeps the older value in `parser_version` (POL-223).
+</Info>
+
+## Where it runs today
+
+The job runs only where the worker has all four `POLLEN_ARCHIVE_*` settings. Staging's worker has had them since 2026-12-05, with its own `pollen-irs-staging` bucket. Prod's `pollen-irs-prod` bucket exists but its worker has no settings yet, so prod loads nothing. Demo has no bucket; its data is sample data.
+
+The first run on a database archives about 80 files, about 29 GB, almost all e-file returns, and takes hours. Since the worker runs one job at a time, the other jobs wait behind it. A deploy stops it between batches, and the next worker picks it up.
+
+## What this means for your work
+
+- Never edit an organization record. A changed fact is a new record; an unchanged one moves `seen_through`.
+- Change a parser, bump `parserVersion`. Check for releases part-loaded under the old one before you deploy.
+- Read IRS facts only from organization records, never from the files or the archive, and never delete from the bucket.
+- When adding a source, decide whether its absence means something (`listings` in `src/actions/irs.ts`) and whether it's published whole (`wholeSources`), and give it a place in `loadOrder`.
+- Log only an error's name from this job: a message can quote what was read.
+
+## The full detail
+
+- [Runbooks: IRS records](/reference/runbooks/irs-records): the archive settings, the progress query and what to do when a run fails.
+- [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox): IRS data is a source loaded by a job, with exact bytes, hash, release date and parser version.
+- [Glossary: Verifying](/reference/glossary/verifying): organization record and lookup.
+- [Scheduled jobs](/engineering/jobs/overview): the runner, leases, outcomes and heartbeats.
+- `src/irs/load.ts`, `src/actions/irs.ts`, and `test/irs/` in the pollen repo.
