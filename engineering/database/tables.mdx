@@ -162,6 +162,7 @@ Every call to a provider that an action asked for, written in the action's own t
 | `lease_until` | `timestamptz`, nullable | Until when the worker that claimed it holds it. |
 | `last_reason` | `text`, nullable | Why the last attempt was unavailable: a code, never the provider's text. |
 | `queued_at` | `timestamptz`, not null, default `now()` | When the action wrote it. |
+| `first_attempt_at` | `timestamptz`, nullable | When the worker first claimed it (or, for an effect that already had attempts, its queue time). Providers that deduplicate for a limited time use it to stop retrying inside the window. |
 | `settled_at` | `timestamptz`, nullable | When it was answered, declined or dead-lettered. |
 
 **Owner:** `shared` across sponsor, nonprofit and person, and `stamped`, as on the action log. A party only reads the effects its own actions queued; only Pollen (the worker, and the provider actions that settle an effect) changes one.

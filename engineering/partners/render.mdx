@@ -36,7 +36,7 @@ Rolling back is a deploy of an earlier green commit through the same workflow. I
 
 During a deploy, Render starts the new worker before it stops the old one. In a test they overlapped for about 76 seconds. So nothing in the worker may assume it runs alone: it claims each effect with `FOR UPDATE SKIP LOCKED` under a lease, and on SIGTERM it finishes the effect in hand and claims nothing more.
 
-Today only the fake Email provider has an adapter, so on staging and demo the worker sends test emails through the fake, and nothing leaves Render. Prod has no live adapter yet, so its worker logs `worker.unserved` at start and leaves every effect pending. See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
+Today only the Email provider has adapters: the fake, and Resend. On staging and demo the worker uses the fake by default, so nothing leaves Render. Prod's worker sends through Resend only once `POLLEN_RESEND_API_KEY` and `POLLEN_RESEND_FROM` are set; until then it logs `worker.unserved` at start and leaves every effect pending (see [Environments](/engineering/practices/environments)). See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
 
 ## Settings and secrets
 

@@ -64,7 +64,7 @@ There is no read for the `outbox` or `inbox` tables yet, so start from Render's 
 - **Backing off.** An `outbox.unavailable` line gives the attempt and the `reason` code. The next try waits 30 seconds, doubling to an hour.
 - **Leased.** A worker that died holding it keeps it until its 60-second lease ends; then another claims it, and the effect id stops a second send.
 
-**An effect `dead`** was unavailable 8 times, or its answer couldn't be recorded 8 times (`answer_not_recorded`). The `outbox.dead` line and `last_reason` say which. Nothing pages on it yet.
+**An effect `dead`** was unavailable 8 times, or its answer couldn't be recorded 8 times (`answer_not_recorded`). The `outbox.dead` line and `last_reason` say which. A Resend send still in doubt at the end of its 24-hour window is `dead` with `send_outcome_unknown`: look the effect id up in Resend and settle that send before making another. Nothing pages on it yet.
 
 **A declined test email** with `test_email_recipient_missing` means the worker has no `POLLEN_TEST_EMAIL_RECIPIENT`.
 
