@@ -36,10 +36,12 @@ These rules look across every sponsor, but see only counts or yes/no answers, ne
 
 ## Sanctions and standing
 
-Each nonprofit and each person acting for it is checked against sanctions lists, through Plaid Monitor. The nonprofit's standing comes from **organization records**: dated facts from the IRS files, state registries and sanctions lists, planned to be refreshed nightly. Before every release, the release gate requires sanctions and standing to be freshly checked. A nonprofit whose tax-exempt status is revoked is stopped by the gate after the next refresh.
+The nonprofit is screened when a sponsor looks it up, before any invitation goes out. The person acting for it is screened once their identity check passes. Both checks cover the two U.S. Treasury OFAC lists and run through OpenSanctions, in a hosted trial ([ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions)). A clear nonprofit result under 30 days old, for the same EIN and the same facts, is reused for a claim.
+
+Any possible match goes to an operator before anything moves on. Only an operator's finding, backed by evidence from the list, can confirm a prohibited match, and a confirmed match stops the flow. A provider's score alone never does. An incomplete search stays pending and is retried. Only a complete search of both lists with no candidates counts as clear. The nonprofit's standing comes from **organization records**: dated facts from the IRS files, state registries and sanctions lists, planned to be refreshed nightly. Before every release, the release gate requires sanctions and standing to be freshly checked. A nonprofit whose tax-exempt status is revoked is stopped by the gate after the next refresh.
 
 <Info>
-  Not written down yet: how fresh a sanctions or standing check must be at release. The release gate's interface will set it.
+  Not written down yet: how fresh a sanctions or standing check must be at release. The release gate's interface will set it. The OpenSanctions screening is a trial: it stays out of production until Pollen approves its calibration and the operator process for reviewing matches.
 </Info>
 
 ## At payment time
@@ -77,8 +79,8 @@ This is why Pollen strongly prompts every nonprofit to name a second admin.
 
 ## The full detail
 
-- [Glossary: Verifying](/reference/glossary/verifying): evidence, mailed code and organization record.
-- [Glossary: Money](/reference/glossary/money): release gate, hold, new-account limit and transfer destination.
+- [Glossary: Verifying](/reference/glossary/index#verifying): evidence, mailed code and organization record.
+- [Glossary: Money](/reference/glossary/index#money): release gate, hold, new-account limit and transfer destination.
 - [ADR 0010](/reference/decisions/0010-the-claim-account-is-evidence-money-leaves-only-to-transfer-destinations): bank-change control and transfer destinations.
 - [ADR 0011](/reference/decisions/0011-the-release-gate-runs-once-in-the-action-that-sends-the-payment): the release gate.
 - [ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties): how cross-sponsor rules see only counts.
