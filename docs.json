@@ -154,6 +154,13 @@
             ]
           },
           {
+            "group": "Jobs",
+            "pages": [
+              "engineering/jobs/overview",
+              "engineering/jobs/irs"
+            ]
+          },
+          {
             "group": "Database",
             "pages": [
               "engineering/database/overview",
