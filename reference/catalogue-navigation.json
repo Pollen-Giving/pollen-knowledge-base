@@ -1,0 +1,7 @@
+{
+  "group": "Catalogue",
+  "pages": [
+    "reference/catalogue/internal-catalogue",
+    "reference/catalogue/lifecycles"
+  ]
+}

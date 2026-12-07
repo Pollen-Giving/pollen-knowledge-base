@@ -1,0 +1,34 @@
+---
+title: "0031: Developers read the public API on a gated developer site; staff read the catalogue in the handbook"
+---
+
+<Note>
+  Synced from [`docs/adr/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+_Scope: the MVP, with a later part in POL-99 (Customer API). Amends [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) (where the docs live) and [ADR 0021](/reference/decisions/0021-the-public-api-is-versioned-by-path-and-breaks-only-in-a-new-version) (the changelog and the generated docs)._
+
+Nobody, inside Pollen or at a sponsor, could browse what the API offers (POL-205). Two audiences need two different things. Pollen staff need every action and read, including how KYN decides, which is exactly what someone slipping a fake nonprofit through would want to know. A sponsor's developers need only the public API, and how to call it. So each audience gets its own site, and neither site ever holds the other's content. The **internal catalogue** is generated into the handbook, which stays Pollen-only. The public API is documented on the **developer site**, `developers.pollengiving.com`, a separate Mintlify project that goes up in the MVP as a preview, gated to staff until a sponsor is let in.
+
+## Considered options
+
+- **One Mintlify site with per-group pages** (staff see everything, sponsors see the public pages). Needs Mintlify Enterprise for groups, and one missing `groups:` line, or a JSON file anyone signed in can download, shows the internal catalogue to a sponsor.
+- **An internal OpenAPI document with a viewer on `admin.`.** A second rendered surface to secure, for engineers who already get the contract through `import type` ([ADR 0030](/reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party)).
+- **Docs served by `api.` itself.** `api.` takes bearer keys only, ignores cookies and allows no browser calls ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)), so it can't host a signed-in site.
+- **A public developer site, like Stripe's.** Cheapest, but we want only developers with access reading a surface that is still a preview.
+- **The developer site in the sponsor app, behind its sign-in.** No vendor, but a second docs stack beside Mintlify.
+- **Waiting for POL-99's named sponsor before any docs.** The first sponsor's engineers would arrive to nothing, and the conventions (keys, errors, versioning) would be written in a hurry.
+- **Two sites: the handbook for staff, a gated developer site for the public API, the developer site up now (chosen).**
+
+## Consequences
+
+- **The internal catalogue** is generated Markdown in `pollen`: every action and read, who may run it, approval, step-up, needs a person, params, answer and refusal codes, from the Zod schemas. A staleness test keeps it current, and `scripts/sync-handbook.ts` copies it into the handbook's Engineering tab. There is no internal OpenAPI document and no catalogue viewer on `admin.`.
+- **The handbook is Pollen-only**, under Mintlify Private. No sponsor content goes there, and no sponsor is ever a member of Pollen's Mintlify organization.
+- **The developer site** holds only what is public. Its source is `developers/` in `pollen`, deployed by Mintlify from that folder, so the code, the OpenAPI snapshot and the pages change in one pull request. Its host is DNS-only in Cloudflare, like `handbook.`; Mintlify runs its own edge.
+- **Who may read it:** Pollen staff, and the members of a sponsor that an operator has switched on for the API. Access follows the sponsor, so it ends when the sponsor is switched off or the member removed.
+- **The gate is staged.** In the MVP the site is Mintlify Private, so only staff read it. Before the first sponsor is switched on (POL-99), it moves to Mintlify's JWT sign-in, with Pollen's own sign-in vouching for the reader. That needs Mintlify Enterprise, paid for only once a sponsor needs it. No sponsor is let in before the switch.
+- **One public read in the MVP: `whoami`**, which answers the key's sponsor, role and environment. It gives getting started a real first call and `docs/api/v1.json` a real entry. Everything else stays internal until POL-99's named sponsor chooses the v1 surface. `/v1/` is still served nowhere until `api.` opens ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)).
+- **The first version** is marked as a preview, since `api.` isn't open and no keys are issued: getting started, an overview, authentication ([ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys)), environments (`pollen_test_` against demo, `pollen_live_` against prod), versioning and change rules ([ADR 0021](/reference/decisions/0021-the-public-api-is-versioned-by-path-and-breaks-only-in-a-new-version)), errors, rate limits, the API reference and a changelog. Getting started describes the real steps; `pollen_test_` keys against demo come with POL-99.
+- **Generated, with staleness tests:** the API reference (from `docs/api/v1.json`), the refusal codes table and the rate-limit numbers (from their constants). **Written by hand:** the rest, each page naming in a comment the ADR it restates, so a change to that ADR shows which page to update.
+- **The changelog is written by hand and enforced.** `developers/changelog.mdx` gets a dated entry per public change, and the snapshot check ([ADR 0021](/reference/decisions/0021-the-public-api-is-versioned-by-path-and-breaks-only-in-a-new-version)) fails when `docs/api/v1.json` changes without a changelog edit in the same commit.
+- **No "try it" playground, ever.** Mintlify's playground calls the API from the reader's browser, which `api.` refuses, and its proxy would mean pasting a live key into a third-party page. Each endpoint shows `curl`, TypeScript and Python examples instead.
