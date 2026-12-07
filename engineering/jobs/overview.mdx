@@ -60,7 +60,7 @@ Each job has a row in the `jobs` table saying when it next runs (`next_run_at`),
 | --- | --- | --- | --- |
 | `done` | It ran to the end and found nothing wrong. | Its interval later. | Pinged. |
 | Done with an alert | It ran to the end, but what it found needs a person, such as stale IRS data or a dead effect. The alert code goes in `last_reason`. | Its interval later: running sooner would find the same thing. | `/fail` pinged. |
-| `failed` | It threw. Only the error's name is kept, never its message, which can quote what was read. | Its retry later, an hour unless the job says otherwise. | `/fail` pinged. |
+| `failed` | It threw. Only the error's name is kept in `last_reason`, never its message, which can quote what was read. The worker's `jobs.failed` log line adds the file and line that threw (`at`) and, for an error inside Node, its code (`cause`). | Its retry later, an hour unless the job says otherwise. | `/fail` pinged. |
 | `stopped` | It saw the signal (a deploy's SIGTERM) and stopped early. | Now, so the next worker resumes it at once. | Nothing. |
 
 ## Heartbeats

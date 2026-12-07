@@ -63,7 +63,7 @@ Every release still `archived` is loaded, in **load order**: the master file, re
     The job reads the files back from R2 (not from the IRS) and parses them as a stream, one row or one return at a time.
   </Step>
   <Step title="Load in batches">
-    Each 500 records go to `loadOrganizationRecords` as a numbered batch, keyed `irs:<release>:<batch>`. A record is never edited: a new fact adds a record, and a fact the nonprofit already has only moves that record's `seen_through` on. The release counts the batches it has loaded, so a run stopped part way resumes at the next batch.
+    Each 500 records go to `loadOrganizationRecords` as a numbered batch, keyed `irs:<release>:<batch>`. A record is never edited: a new fact adds a record, and a fact the nonprofit already has only moves that record's `seen_through` on. It only moves forward: an older e-file zip that loads after a newer one never moves it back. The release counts the batches it has loaded, so a run stopped part way resumes at the next batch.
   </Step>
   <Step title="Finish">
     `finishIrsRelease` records, for the sources where absence means something, that each nonprofit the new listing leaves out is no longer listed. It does this at most 500 at a time, and the job calls it until the release is `loaded`.
@@ -74,6 +74,8 @@ Every release still `archived` is loaded, in **load order**: the master file, re
 </Steps>
 
 A release that throws holds back the later releases of **its source only**; the other sources keep loading, and the run fails at the end so it retries in an hour.
+
+The worker's `irs.load_failed` line names the source and release, and `at` gives the file and line under `src/` that threw. For an error thrown inside Node, where no line is ours, `cause` gives its code instead (`UND_ERR_SOCKET` means a download dropped). Neither ever includes the error's message.
 
 ### 3. Check the data is fresh
 
