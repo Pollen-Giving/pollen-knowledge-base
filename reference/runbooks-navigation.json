@@ -3,6 +3,7 @@
   "pages": [
     "reference/runbooks/index",
     "reference/runbooks/deploys",
+    "reference/runbooks/resend-invitation-emails",
     "reference/runbooks/restoring-the-database",
     "reference/runbooks/reaching-the-database-by-hand-break-glass",
     "reference/runbooks/turning-on-the-shield",
@@ -11,12 +12,14 @@
     "reference/runbooks/debugging-through-cloudflare",
     "reference/runbooks/asking-for-an-action-on-staging",
     "reference/runbooks/sending-a-test-email",
+    "reference/runbooks/landing-page-sign-ups",
     "reference/runbooks/the-staff-host",
     "reference/runbooks/protected-data-keys",
     "reference/runbooks/irs-records",
     "reference/runbooks/uploaded-irs-letters",
     "reference/runbooks/bank-accounts-and-mailed-codes",
     "reference/runbooks/lookups-and-invitations",
+    "reference/runbooks/scheduled-job-alerts",
     "reference/runbooks/paging"
   ]
 }

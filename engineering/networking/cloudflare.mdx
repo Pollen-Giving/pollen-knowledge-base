@@ -28,14 +28,14 @@ flowchart LR
   C["Browser, API client or provider"] --> CF["Cloudflare: floods, managed rules, bots, per-IP ceiling"]
   CF -- "adds the secret header" --> R["Render custom domain"]
   R --> A["API: checks the header, then who is asking"]
-  X["Anyone trying onrender.com"] -. "forbidden, except /health" .-> R
+  X["Anyone trying onrender.com"] -. "no answer: address is off" .-> R
 ```
 
 ## Two locks against going around it
 
 A shield is useless if someone can reach the service behind it directly. ADR 0020 adds two locks:
 
-1. **The `onrender.com` address is turned off** on every Render service (`renderSubdomainPolicy: disabled`), so it answers only at its custom domains. Better Stack checks `/health` on the custom domains.
+1. **The `onrender.com` address is turned off** on every Render service (`renderSubdomainPolicy: disabled`), so it answers only at its custom domains. It went off on 2026-12-03, once Better Stack checked `/health` on the custom domains. (Turning it off before then took the monitors down on 2026-12-02.)
 2. **A secret header.** Cloudflare adds the environment's secret, in the `pollen-origin-secret` header, to every request it passes on, and the app refuses any request without it. This covers someone who reaches Render's edge directly with the right host name. The secret is a Render secret (`POLLEN_ORIGIN_SECRET`), rotated like any other.
 
 The check answers `403` with the body `forbidden` and compares in constant time. It skips only `/health`, which Render's own health check calls and which never passes through Cloudflare. A deployed API refuses to start without the secret, which must be at least 32 characters. The worker takes no requests, so it needs none.
@@ -67,7 +67,7 @@ Cloudflare Pro, at about $25 a month per domain.
 
 ## Setting it up and debugging it
 
-Cloudflare's own settings live in its dashboard, not in the repo. [Turning on the shield](/reference/runbooks/turning-on-the-shield) gives the order: copy the zone, move the nameservers, make a secret per environment, add each API host as a proxied CNAME with SSL/TLS on Full (strict), add a transform rule per environment that sets the header on that environment's hosts, then merge the check. The order matters, because the check must deploy only after Cloudflare is in front. The runbook turns on the Cloudflare Managed Ruleset and a per-IP rate limit (more than 600 requests a minute gets a 429 for a minute), and leaves Super Bot Fight Mode off, since it challenges sponsors' servers.
+Cloudflare's own settings live in its dashboard, not in the repo. [Turning on the shield](/reference/runbooks/turning-on-the-shield) gives the order: copy the zone, move the nameservers, make a secret per environment, add each environment's hosts (its `domains` in `render.yaml`) as proxied CNAMEs to that environment's API with SSL/TLS on Full (strict), add a transform rule per environment that sets the header on that environment's hosts, then merge the check. The order matters, because the check must deploy only after Cloudflare is in front. The runbook turns on the Cloudflare Managed Ruleset and a per-IP rate limit (more than 600 requests a minute gets a 429 for a minute), and leaves Super Bot Fight Mode off, since it challenges sponsors' servers.
 
 When a request fails, first work out which side of Cloudflare it failed on. [Debugging through Cloudflare](/reference/runbooks/debugging-through-cloudflare) reads each error:
 
@@ -84,7 +84,7 @@ Every response carries a `cf-ray` header you can search in Cloudflare's Security
 ## What's built today
 
 <Note>
-  Checked against the code and `render.yaml` on 2026-12-02. Built: the origin check in `src/api/app.ts`, the start-up rule in `src/environment.ts`, and `render.yaml`, which gives each API its custom domain and declares `POLLEN_ORIGIN_SECRET`. Each `onrender.com` address is turned off (`renderSubdomainPolicy: disabled`). Not built: the `api.` service and the staff hosts. The Cloudflare account, DNS records and transform rules are dashboard settings, so the sources can't confirm they are in place.
+  Checked against the code, `render.yaml` and the runbook on 2026-12-03. Built: the origin check in `src/api/app.ts`, the start-up rule in `src/environment.ts`, and `render.yaml`, which gives each API its custom domains and declares `POLLEN_ORIGIN_SECRET`. Each `onrender.com` address is off (`renderSubdomainPolicy: disabled`), and Better Stack checks `/health` on the custom domains. Not built: the `api.` service and the staff hosts. The Cloudflare account, DNS records and transform rules are dashboard settings, so the sources can't confirm they are in place.
 </Note>
 
 <Info>

@@ -86,7 +86,9 @@ The landing page is part of the Dashboard: it is what a signed-out visitor sees 
 
 The runbook's "Moving `www` and the apex" has the DNS steps and the rollback: put the two Vercel records back, DNS only. The move was made on 2026-12-02.
 
-Prod's `sponsor.` and `nonprofit.` stay on Vercel, as DNS-only records, until POL-148 moves them, so no prod host acts for a party yet. On staging and demo the party hosts answer, but signing in there still gets a 401, because their fake WorkOS issues no sign-in codes. What the Vercel hosts serve isn't written down.
+Prod's `sponsor.` and `nonprofit.` stay on Vercel, as DNS-only records, until POL-148 moves them, so no prod host acts for a party yet. On staging and demo the party hosts answer, but signing in there still gets a 401, because their fake WorkOS issues no sign-in codes. What the Vercel hosts serve isn't written down. `demo.` used to be on Vercel too: since 2026-12-04 it is the demo API's host, which replaces the old Vercel demo (ADR 0020).
+
+Each customer host acts for one party (ADR 0030, POL-212). The API's `POLLEN_SPONSOR_HOST` and `POLLEN_NONPROFIT_HOST` name its sponsor and nonprofit hosts, such as `sponsor-staging.pollengiving.com` and `nonprofit-staging.pollengiving.com`. They are plain values in `render.yaml`, not secrets, and a deployed API won't start without them. Every other host the API answers on (`www.`, `staging.`, `demo.`) acts for no party: it serves the landing page and neither reads nor starts a session. Session cookies are host-only: never give one a `Domain`.
 
 Pollen plans to move off Vercel entirely: the hosts still there move to Render behind Cloudflare, so the whole public surface runs on one host and one shield. When a host moves, its DNS record changes from a Vercel target to the Render service behind Cloudflare, following the safe order on [Domains and DNS](/engineering/networking/domains-and-dns).
 
@@ -110,6 +112,7 @@ Pollen plans to move off Vercel entirely: the hosts still there move to Render b
 - [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine): two hosts and two services on one engine.
 - [ADR 0015](/reference/decisions/0015-the-database-is-reached-only-through-a-private-link): the Private Link.
 - [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox) and [ADR 0002](/reference/decisions/0002-actions-run-serializable-and-never-call-providers): the outbox and inbox.
+- [ADR 0030](/reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party): a host per party, and no `app.`.
 - [ADR 0027](/reference/decisions/0027-the-dashboard-serves-the-landing-page-at-www): the landing page at `www.`.
 - [Glossary: Outside providers](/reference/glossary/index#outside-providers) and [Changing anything](/reference/glossary/index#changing-anything): provider, outbox, inbox, dashboard, public API and landing page.
 - [Engineering rules](/reference/engineering/agents): the hosting row of the stack table.
