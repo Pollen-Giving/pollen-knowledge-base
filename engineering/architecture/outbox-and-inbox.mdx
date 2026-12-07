@@ -3,7 +3,7 @@ title: "Outbox and inbox"
 description: "How Pollen talks to providers without calling them inside an action."
 ---
 
-Pollen depends on outside providers: the bank that holds Pollen accounts, identity checks, bank data, print-and-mail, sanctions screening and email. Every exchange with them takes one of two paths. Pollen asks through the **outbox**, and providers speak to Pollen through the **inbox**. Nothing a provider says changes Pollen except through an action, and nothing in a request handler or an action waits on a provider, with one exception so far: signing in. A second, for Plaid webhooks, is decided but not built.
+Pollen depends on outside providers: the bank that holds Pollen accounts, identity checks, bank data, print-and-mail, sanctions screening and email. Every exchange with them takes one of two paths. Pollen asks through the **outbox**, and providers speak to Pollen through the **inbox**. Nothing a provider says changes Pollen except through an action, and nothing in a request handler or an action waits on a provider, with two exceptions so far: signing in, and the landing page's sign-up. A third, for Plaid webhooks, is decided but not built.
 
 ## Why not just call the provider
 
@@ -48,9 +48,13 @@ The worker turns each event into an action keyed `inbox:<provider>:<event id>`. 
   **The code and ADR 0008 disagree.** The ADR says a webhook is "saved raw". The code saves only the stripped event, never the raw body, so the inbox holds no personal data, as the glossary requires.
 </Note>
 
-## The one exception: signing in
+## The exceptions: signing in and the landing page's sign-up
 
-A person signing in is waiting for their session, so they can't wait on the outbox. `POST /sign-in` (`src/api/sessions.ts`) calls the Sign-in provider interface to verify the code from WorkOS's sign-in, then runs the `signIn` action, which stays pure. It writes nothing unless WorkOS verified the code. Failed sign-ins arrive later as WorkOS events through the inbox. A guard test keeps every other route and every action from calling a provider (ADR 0008, amended by POL-69).
+A person signing in is waiting for their session, so they can't wait on the outbox. `POST /sign-in` (`src/api/sessions.ts`) calls the Sign-in provider interface to verify the code from WorkOS's sign-in, then runs the `signIn` action, which stays pure. It writes nothing unless WorkOS verified the code. Failed sign-ins arrive later as WorkOS events through the inbox.
+
+The landing page's sign-up is the other route that calls out while the visitor waits. `POST /interest` (`src/api/interest.ts`) saves the visitor's email and details to the team's Airtable list. A visitor isn't a party and runs no action, so there is no action to write an effect, and keeping their address in Pollen's database only to hand it on would store personal data Pollen doesn't need. If Airtable doesn't answer, the route answers 503 and the page offers an email to the team. The route imports only the sign-up list's interface (`src/providers/signUps/signUps.ts`).
+
+A guard test keeps every other route and every action from calling a provider (ADR 0008, amended by POL-69 and by the landing page's sign-up).
 
 ## Fakes, the contract suite and the guard
 
@@ -66,7 +70,7 @@ A dead effect or dead inbox event is not silent: a dead letters check in the wor
 
 Not every effect goes to a vendor. The DNS check and the officer and address checks are effects the worker answers itself (`dns` and `internal`). A claimant's sealed IRS letter reaches Pollen's own documents bucket through `POST /uploads/irsLetter` before `uploadIrsLetter` runs, because the bytes can't ride in an action's params ([ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)). That bucket is Pollen's own storage, not a provider interface.
 
-A second exception, besides signing in, is decided but not built. Plaid signs its webhooks with a rotating key that comes from an authenticated Plaid call, so the inbox may make that read-only call before accepting a Plaid event. It caches the key for at most 60 seconds, and answers 503 if it can't fetch it, so Plaid retries (ADR 0008, amended by ADR 0029). See [Plaid](/engineering/partners/plaid).
+A third exception, besides signing in and the sign-up, is decided but not built. Plaid signs its webhooks with a rotating key that comes from an authenticated Plaid call, so the inbox may make that read-only call before accepting a Plaid event. It caches the key for at most 60 seconds, and answers 503 if it can't fetch it, so Plaid retries (ADR 0008, amended by ADR 0029). See [Plaid](/engineering/partners/plaid).
 
 <Info>
   Still planned: any live or sandbox adapter; contract suites run against vendor sandboxes nightly and at prod approval; and provider reads such as `prepareRelease`, which asks for the facts the release gate needs (the balance must be under 15 minutes old).

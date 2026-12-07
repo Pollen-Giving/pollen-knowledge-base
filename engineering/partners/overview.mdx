@@ -25,6 +25,7 @@ Pollen relies on outside companies to do what it can't do itself: hold bank acco
 | Resend | Sends Pollen's email: the `email` provider interface, including sign-in codes and invitations from WorkOS | Chosen; not wired up yet | None yet |
 | Lob | Prints and posts mailed codes to a nonprofit's address on record: the `mail` provider interface | Under evaluation | None yet |
 | OpenSanctions | Screens nonprofits and the people acting for them against the two U.S. Treasury OFAC lists, as a hosted trial: the `sanctions` provider interface | Chosen for the trial (ADR 0029, POL-217); not wired up yet | None yet |
+| Airtable | Holds the team's list of landing-page sign-ups, saved by `POST /interest` while the visitor waits (not through the outbox) | In use (ADR 0008 and 0027); [the runbook](/reference/runbooks/landing-page-sign-ups) | [Outbox and inbox](/engineering/architecture/outbox-and-inbox#the-exceptions-signing-in-and-the-landing-pages-sign-up) |
 | Greptile | Reviews every pull request on the pollen repo and posts its findings | In use | [Code review](/engineering/practices/code-review#how-we-use-greptile) |
 
 <Info>

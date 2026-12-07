@@ -82,7 +82,7 @@ A provider's webhook arrives at `POST /inbox/<provider>` on the API. The route c
 
 ## The landing page and the other Vercel hosts
 
-The landing page is part of the Dashboard: it is what a signed-out visitor sees at `/`. It is plain files in `site/`, served as they are by the customer door (`src/api/landing.ts`), with no build step. Prod's `render.yaml` lists `www.pollengiving.com`, and staging and demo show the page at `staging.` and `demo.` first. The apex redirects to `www.` with a 308 at Cloudflare. The sign-up form opens an email to Paul, Cyprien and Arjun, because nothing stores sign-ups yet (ADR 0027).
+The landing page is part of the Dashboard: it is what a signed-out visitor sees at `/`. It is plain files in `site/`, served as they are by the customer door (`src/api/landing.ts`), with no build step. Prod's `render.yaml` lists `www.pollengiving.com`, and staging and demo show the page at `staging.` and `demo.` first. The apex redirects to `www.` with a 308 at Cloudflare. The sign-up form posts to `POST /interest`, which adds the visitor to the team's Airtable list rather than Pollen's database. If Airtable doesn't answer, the page offers an email to the team; without JavaScript, the form still opens an email to Paul, Cyprien and Arjun (ADR 0027).
 
 The runbook's "Moving `www` and the apex" has the DNS steps and the rollback: put the two Vercel records back, DNS only. The move was made on 2026-12-02.
 
