@@ -103,6 +103,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`remindInvitation`](#remindinvitation) | sponsor admin, grants | no | no | no | `remindInvitation` |
 | [`recordInvitationDelivery`](#recordinvitationdelivery) | provider | no | no | no | internal |
 | [`recordInvitationsClaimed`](#recordinvitationsclaimed) | provider | no | no | no | internal |
+| [`startInvitationRecheck`](#startinvitationrecheck) | provider | no | no | no | internal |
 | [`markInvitationStalled`](#markinvitationstalled) | job | no | no | no | internal |
 | [`approve`](#approve) | operator | no | yes | yes | internal |
 | [`decline`](#decline) | operator | no | no | yes | internal |
@@ -138,6 +139,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`lookup`](#lookup) | no | `lookup` |
 | [`stalledInvitations`](#stalledinvitations) | no | internal |
 | [`lookupsToReconcile`](#lookupstoreconcile) | no | internal |
+| [`sanctionsScreening`](#sanctionsscreening) | no | internal |
 
 ## The engine's own refusals
 
@@ -1257,10 +1259,13 @@ Answer:
 ```
 {
   claimId: string (uuid)
+} | {
+  status: "checking"
+  message: string
 }
 ```
 
-Refuses: `claim_in_progress`, `no_such_nonprofit`, `not_invited`, and the engine's own refusals.
+Refuses: `claim_in_progress`, `no_such_nonprofit`, `nonprofit_check_outstanding`, `not_invited`, and the engine's own refusals.
 
 ### reportUnexpectedClaim
 
@@ -1441,7 +1446,7 @@ Refuses: `no_such_claim`, `no_such_nonprofit`, `no_verified_identity`, and the e
 
 ### recordScreening
 
-Records a sanctions provider's answer to a screening: clear, unclear (a name-only alert) or a match.
+Records a screening answer. A complete OFAC trial clears on zero candidates, and flags every returned candidate.
 
 Params:
 
@@ -1463,6 +1468,75 @@ Params:
       list: string
       matchedOn: ("name" | "dateOfBirth" | "address")[]
     }[]
+    trial?: {
+      subject: "person" | "organization"
+      algorithm: "logic-v2"
+      sourceIndexes: unknown[]
+      candidates: {
+        id: string
+        score: number
+        sources: {
+          dataset: "us_ofac_sdn" | "us_ofac_cons"
+          complete: boolean
+          records: {
+            id: string
+            matchedOn: ("name" | "dateOfBirth" | "address")[]
+            conflictingOn?: ("name" | "dateOfBirth" | "address")[]
+            missingOn?: ("name" | "dateOfBirth" | "address")[]
+          }[]
+          designations: {
+            id: string
+            programIds: string[]
+          }[]
+        }[]
+      }[]
+      policy: "ofac-candidate-trial-v3"
+      threshold: 0.7
+      cutoff: 0.7
+      searchedDatasets: unknown[]
+      matchPage: {
+        complete: boolean
+        returned: integer
+        total: {
+          value: integer
+          relation: "eq" | "gte"
+        }
+        belowReviewScore: integer
+      }
+    } | {
+      subject: "person" | "organization"
+      algorithm: "logic-v2"
+      sourceIndexes: unknown[]
+      candidates: {
+        id: string
+        score: number
+        sources: {
+          dataset: "us_ofac_sdn" | "us_ofac_cons"
+          complete: boolean
+          records: {
+            id: string
+            matchedOn: ("name" | "dateOfBirth" | "address")[]
+            conflictingOn?: ("name" | "dateOfBirth" | "address")[]
+            missingOn?: ("name" | "dateOfBirth" | "address")[]
+          }[]
+          designations: {
+            id: string
+            programIds: string[]
+          }[]
+        }[]
+      }[]
+      policy: "ofac-candidate-trial-v2"
+      threshold: 0.7
+      matchPage: {
+        complete: boolean
+        returned: integer
+        total: {
+          value: integer
+          relation: "eq" | "gte"
+        }
+      }
+    }
+    organizationFingerprint?: string
   }
 }
 ```
@@ -1477,7 +1551,7 @@ Answer:
 }
 ```
 
-Refuses: `no_such_screening`, `screening_already_recorded`, `screening_without_result`, and the engine's own refusals.
+Refuses: `no_such_screening`, `not_allowed`, `screening_already_recorded`, `screening_subject_mismatch`, `screening_without_result`, and the engine's own refusals.
 
 ### recordIrsRelease
 
@@ -2579,6 +2653,18 @@ Params:
 {
   lookupId: string (uuid)
   outcome: "eligible" | "not eligible"
+  sanctionsFinding?: "cleared" | "prohibited"
+  candidateReviews?: {
+    candidateId: string
+    sourceReference: string
+    rationale: string
+  }[]
+  sanctionsEvidence?: {
+    candidateId: string
+    dataset: "us_ofac_sdn" | "us_ofac_cons"
+    designationId: string
+    sourceRecordId: string
+  }
   sentence: string
 }
 ```
@@ -2592,7 +2678,7 @@ Answer:
 }
 ```
 
-Refuses: `lookup_not_unclear`, `no_such_lookup`, and the engine's own refusals.
+Refuses: `conflicting_finding`, `invalid_candidate_review`, `lookup_not_unclear`, `no_such_lookup`, `sanctions_evidence_required`, `sanctions_unresolved`, `screening_finding_required`, `screening_not_flagged`, and the engine's own refusals.
 
 ### sendInvitation
 
@@ -2625,7 +2711,7 @@ Answer:
 }
 ```
 
-Refuses: `already_in_progress`, `eligibility_checking`, `eligibility_unclear`, `no_address`, `no_invitation_method`, `no_such_lookup`, `not_eligible`, and the engine's own refusals.
+Refuses: `already_in_progress`, `eligibility_checking`, `eligibility_unclear`, `no_address`, `no_invitation_method`, `no_such_lookup`, `not_eligible`, `organization_screening_required`, and the engine's own refusals.
 
 ### remindInvitation
 
@@ -2658,7 +2744,7 @@ Answer:
 }
 ```
 
-Refuses: `invitation_claimed`, `no_address`, `no_invitation_method`, `no_such_invitation`, `reminded_recently`, and the engine's own refusals.
+Refuses: `invitation_claimed`, `no_address`, `no_invitation_method`, `no_such_invitation`, `organization_screening_required`, `reminded_recently`, and the engine's own refusals.
 
 ### recordInvitationDelivery
 
@@ -2725,6 +2811,38 @@ Answer:
 ```
 
 Refuses: `no_such_claim`, and the engine's own refusals.
+
+### startInvitationRecheck
+
+Refreshes missing organization clearance for an open invitation.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  queued: boolean
+}
+```
+
+Refuses: only with the engine's own refusals.
 
 ### markInvitationStalled
 
@@ -3516,3 +3634,130 @@ Answer:
 ```
 
 Refuses: `no_such_lookup`, and the engine's own refusals.
+
+### sanctionsScreening
+
+The operator's screening result and OFAC trial candidates for adjudication.
+
+Params:
+
+```
+{
+  id: string (uuid)
+} | {
+  lookupId: string (uuid)
+} | {
+  nonprofitId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  nonprofitId: string (uuid)
+  claimId: string (uuid) | null
+  subject: "organization" | "person"
+  state: string
+  outcome: "clear" | "unclear" | "match" | null
+  alerts: unknown
+  trial: ({
+    subject: "person" | "organization"
+    algorithm: "logic-v2"
+    sourceIndexes: unknown[]
+    candidates: {
+      id: string
+      score: number
+      sources: {
+        dataset: "us_ofac_sdn" | "us_ofac_cons"
+        complete: boolean
+        records: {
+          id: string
+          matchedOn: ("name" | "dateOfBirth" | "address")[]
+          conflictingOn?: ("name" | "dateOfBirth" | "address")[]
+          missingOn?: ("name" | "dateOfBirth" | "address")[]
+        }[]
+        designations: {
+          id: string
+          programIds: string[]
+        }[]
+      }[]
+    }[]
+    policy: "ofac-candidate-trial-v3"
+    threshold: 0.7
+    cutoff: 0.7
+    searchedDatasets: unknown[]
+    matchPage: {
+      complete: boolean
+      returned: integer
+      total: {
+        value: integer
+        relation: "eq" | "gte"
+      }
+      belowReviewScore: integer
+    }
+  } | {
+    subject: "person" | "organization"
+    algorithm: "logic-v2"
+    sourceIndexes: unknown[]
+    candidates: {
+      id: string
+      score: number
+      sources: {
+        dataset: "us_ofac_sdn" | "us_ofac_cons"
+        complete: boolean
+        records: {
+          id: string
+          matchedOn: ("name" | "dateOfBirth" | "address")[]
+          conflictingOn?: ("name" | "dateOfBirth" | "address")[]
+          missingOn?: ("name" | "dateOfBirth" | "address")[]
+        }[]
+        designations: {
+          id: string
+          programIds: string[]
+        }[]
+      }[]
+    }[]
+    policy: "ofac-candidate-trial-v2"
+    threshold: 0.7
+    matchPage: {
+      complete: boolean
+      returned: integer
+      total: {
+        value: integer
+        relation: "eq" | "gte"
+      }
+    }
+  }) | null
+  finding: {
+    outcome: "cleared" | "prohibited"
+    by: string
+    at: string (date-time)
+    candidateReviews?: {
+      candidateId: string
+      sourceReference: string
+      rationale: string
+    }[]
+    reviewedCandidates?: string[]
+    evidence?: {
+      candidateId: string
+      dataset: "us_ofac_sdn" | "us_ofac_cons"
+      designationId: string
+      sourceRecordId: string
+      authority: "US Treasury OFAC"
+      programIds: string[]
+      matchedOn: ("name" | "dateOfBirth" | "address")[]
+      matchedRelease: null
+      observedSourceVersion: string | null
+    }
+  } | null
+  declinedReason: string | null
+  screenedAt: string (date-time) | null
+  deliveryState: string | null
+  attempts: integer | null
+  lastReason: string | null
+}
+```
+
+Refuses: `no_such_screening`, and the engine's own refusals.
