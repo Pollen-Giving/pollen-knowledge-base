@@ -7,27 +7,38 @@ An operator is a member of Pollen staff. Pollen staff have exactly one role, ope
 
 ## What operators do
 
-**Gather evidence in Review.** A claim lands in Review when its evidence is incomplete or unclear. An operator records more: an independent confirmation of an officer, corroboration of where a bank account came from, a redeemed mailed code, or their own finding or check of the evidence. Then the rules decide again. The mail route needs one operator and an exception route needs two. See [Review](/product/trust-and-safety/review).
+In the MVP, operators work in the staff console and through the actions in the [internal catalogue](/reference/catalogue/internal-catalogue).
 
-**Carry out money actions, always with a second operator.** These include lifting a Pollen hold, matching a deposit by hand, resuming or closing a Pollen account, and changing a sponsor's rail. For the pilot, voiding a payment not yet sent is planned too, with no refunds. One operator proposes and a different one approves. See [Two-person approvals](/product/trust-and-safety/two-person-approvals).
+**Set up sponsors.** An operator adds a sponsor (`addSponsor`), invites its first member (`inviteFirstMember`), and turns its API access on or off (`setSponsorApiAccess`). See [Sponsors](/product/parties/sponsors#how-a-sponsor-starts).
 
-**Approve new admins.** A new admin on a sponsor's or nonprofit's team counts only once an operator approves.
+**Settle unclear lookups.** A lookup with a possible sanctions match, missing or conflicting records, or a state listing is Unclear. An operator works out the entity and its status and records Eligible or Not eligible, with a sentence the sponsor sees (`reconcileOrganization`). They follow up on stalled invitations too, though only the sponsor sends a reminder.
 
-**Fix accounts.** When a person has no other admin to reset their sign-in factors, two operators do it after confirming who they are. For the pilot, operations also plans to run several procedures by hand, such as setting up routing for fiscal sponsors.
+**Gather evidence in Review.** A claim lands in Review when its evidence is incomplete or unclear. An operator records a finding at the step that needs one (`addOperatorEvidence`): a sanctions candidate reviewed, another officer's confirmation, corroboration of a domain, a bank account or an address, a flag investigated, an objection looked into, or their final check of the evidence. The mail route needs one operator's check and any exception two. Then the rules decide again. Operators never enter a mailed code: only the claimant redeems it. See [Review](/product/trust-and-safety/review).
 
-**Settle cases.** A case is something a person must look at and settle, such as an unmatched deposit, a return or a fraud flag. Each case says whether Pollen or the sponsor must act. A case about unusual activity reported to the bank is seen only by Pollen staff.
+**Approve with a second operator.** Some claim actions take two operators through one Approval: confirming an adverse finding, corroborating state standing, confirming a replacement address and activating a successor claim. So does resetting a staff member's passkeys. See [Two-person approvals](/product/trust-and-safety/two-person-approvals).
+
+**Revoke an API key.** An operator can revoke any single key at once, or turn a sponsor's API access off, which stops all its keys.
+
+Decided, not built:
+
+- **Approving new admins.** The glossary says a new admin on a sponsor's or nonprofit's team counts only once an operator approves. Today a new admin counts as soon as they join.
+- **Resetting a member's factors.** ADR 0016 has two operators reset a member who has no other admin, after confirming who they are. Today only another admin on the same team can.
+- **Money actions, always with a second operator,** come with Payments: lifting a Pollen hold, matching a deposit by hand, resuming or closing a Pollen account, and voiding a payment not yet sent.
+- **Cases about claims.** A Case is something a person must look at and settle. The only kind built is an unused API key, which a daily job opens for the sponsor ([ADR 0034](/reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key)). Cases for a claim in Review, an unmatched deposit or a return come later.
 
 ## What operators never do
 
 | Never | Why |
 | --- | --- |
 | Set a lane | The rules read only evidence, so every decision can be explained and rerun. Operators add evidence and the rules decide. |
-| Act alone on money | Every money action and account fix needs a second operator's approval. |
+| Act alone on money | Every money action will need a second operator's approval. |
 | Be a member | Operators can't release a sponsor's batch or act on a nonprofit's team. Release is two of the sponsor's own people. |
 
 ## Signing in and being recorded
 
-Operators sign in apart from sponsors and nonprofits, on a separate admin host. They sign in with Google, limited to Pollen's own domain, and then with a passkey registered with Pollen. They use that passkey again for every money action and factor reset they approve or carry out. Taking over an operator's Google account isn't enough to get in. See [Sign-in](/engineering/security/auth).
+Operators sign in apart from sponsors and nonprofits, on a separate staff host. In production they sign in with Google, limited to Pollen's own domain, then with a passkey registered with Pollen; becoming staff takes a one-time enrolment code. Their step-up, for actions that need one, is the passkey again. Taking over an operator's Google account isn't enough to get in. Production has no staff host yet.
+
+On staging (`admin-staging.pollengiving.com`), staff sign in with their Pollen Google account alone: anyone at Pollen is an operator from their first sign-in, with no code and no passkey, and a step-up is a fresh Google sign-in. See [The staff host](/reference/runbooks/the-staff-host) and [Sign-in](/engineering/security/auth).
 
 Operators can see across sponsors and nonprofits. Every action goes in the action log, and every read of protected data goes in the access log.
 
@@ -39,7 +50,7 @@ Operators can see across sponsors and nonprofits. Every action goes in the actio
 
 - Pollen staff have one role: operator. Never call them reviewers, analysts or admins.
 - Operators add evidence in Review. They never set a lane.
-- Every money action and account fix takes two different operators.
+- Some claim actions, and every money action once Payments ships, take two different operators.
 - An operator is never a member, so an operator can never release a sponsor's batch.
 
 ## The full detail

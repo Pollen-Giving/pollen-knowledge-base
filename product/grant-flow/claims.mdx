@@ -3,15 +3,15 @@ title: "Claims"
 description: "How a person claims a nonprofit, the evidence behind a claim, and the life of a claim."
 ---
 
-A claim is a person's request to act for a nonprofit in Pollen and to receive its grants into a Pollen account. It is backed by evidence about three things: the person, the nonprofit, and the nonprofit's external account (a bank account outside Pollen). The claim is where Pollen settles who speaks for a nonprofit, so every grant to that nonprofit depends on it.
+A claim is a person's request to act for a nonprofit in Pollen and to receive its grants into a Pollen account. It is backed by evidence about three things: the person, the nonprofit, and the nonprofit's external account (a bank account outside Pollen). The claim is where Pollen settles who speaks for a nonprofit, so every grant to that nonprofit will depend on it. In the MVP a claim ends at its lane: no Pollen account opens and no money moves ([ADR 0025](/reference/decisions/0025-the-mvp-ships-kyn-and-the-money-model-stays-decided)).
 
 ## Who makes a claim, and what backs it
 
-Any person can make a claim for a nonprofit, usually after the nonprofit receives a sponsor's [invitation](/product/grant-flow/invitations). The person who makes it is the claimant. Pollen records evidence on the claim, such as a check of the person's identity and a match showing the bank account is the nonprofit's. [Verification](/product/grant-flow/verification) lists every kind.
+In the MVP a person can claim a nonprofit only after a sponsor has [invited](/product/grant-flow/invitations) it; claims without an invitation wait for POL-110. The person who makes it is the claimant. Pollen records evidence on the claim, such as a check of the person's identity and a match showing the bank account is the nonprofit's. [Verification](/product/grant-flow/verification) lists every kind.
 
 Evidence is never edited. The KYN rules read it and put the claim in a lane: Verified, Review or Blocked. New facts become new evidence, and the rules decide again.
 
-A claim's external account is evidence that the nonprofit is real and the claimant can act for it. In the MVP that is all it is: no money moves, and it becomes a transfer destination only when Payments ships. Where money may leave the Pollen account to is a separate thing, a transfer destination. The claim's verified external account becomes the first one automatically; a later bank change adds another under a change hold and doesn't touch the claim.
+A claim's external account is evidence that the nonprofit is real and the claimant can act for it. In the MVP that is all it is. Where money may leave a Pollen account to is a separate thing, a transfer destination, which comes with Payments. Making the claim's account the first transfer destination will be its own recorded step, never implied by the KYN connection ([ADR 0025](/reference/decisions/0025-the-mvp-ships-kyn-and-the-money-model-stays-decided)).
 
 ## Claim states
 
@@ -31,9 +31,9 @@ A claim is active while it is open and its latest decision is not Blocked. A Ver
 
 A worker checks hourly for claims that are 14 days old with no finished person check. It withdraws each one and makes the invitations the claim used up available again. The claimant is told the claim expired, and each inviting sponsor sees its own invitation is available again. Nothing is resent unless the sponsor chooses to. A finished person check, a Blocked finding or an outstanding objection stops the expiry, and waiting for bank evidence, mail or operator approval after the person check starts no new clock.
 
-<Info>
-  Not written down yet: who can withdraw a claim by choice.
-</Info>
+### Withdrawing a claim
+
+The claimant can withdraw their own open claim (`withdrawClaim`). A Verified or Blocked claim can't be withdrawn this way (`succession_required`): it changes hands only through succession, below.
 
 ## One nonprofit, one active claim
 
@@ -45,11 +45,7 @@ A worker checks hourly for claims that are 14 days old with no finished person c
 
 An invitation, even a forwarded one, only gives someone directions for starting. It gives no access to an existing claim and is no evidence that the person is an officer.
 
-The MVP feature list also plans two checks across claims: one bank account per nonprofit (a second nonprofit claiming a registered account is Blocked, unless operations has set up a parent-account or fiscal-sponsor arrangement), and a flag on one person behind several unrelated nonprofits. Each Verified nonprofit gets one Pollen account, which the nonprofit owns, if the bank agrees to open it.
-
-<Info>
-  Not written down yet: how the bank-account and one-person-several-nonprofits checks decide.
-</Info>
+Pollen also checks across claims: one person behind several unrelated nonprofits, or the same bank account used for another nonprofit, raises a flag that operators investigate (flow steps 31 and 32). A flag holds the claim in Review; it doesn't block it. An account already verified for another nonprofit can back this claim only if two operators find a shared parent or chapter account. With a Stripe-connected account, Pollen can't yet run that reuse check, so the claim stays in Review. See [Verification](/product/grant-flow/verification#the-bank-account-reuse-check-with-stripe) and [Fraud signals](/product/trust-and-safety/fraud-signals).
 
 ### Recovering a Blocked claim or handing off a Verified one
 
@@ -61,6 +57,10 @@ A Blocked decision is final for that claim, and opening another invitation can't
 The predecessor's evidence, decisions and action log are kept, and the incoming person never gets access to the predecessor's private claim. A successor request never creates a second active claim.
 
 ## The claimant becomes the control person
+
+<Note>
+  Not in the MVP. This section is decided and comes with Payments: no Pollen account opens and no Social Security number is collected in the MVP.
+</Note>
 
 The bank holds one person responsible for each Pollen account: the control person. That is always the claimant on the nonprofit's Verified claim. When a later claim supersedes it, the bank is told the new claimant.
 
@@ -74,7 +74,7 @@ The control person's verified identity (name, date of birth and home address) is
 - A nonprofit has one active claim. A new officer replaces a Blocked or Verified claim only through a successor request and two operators.
 - A claim with no finished person check is withdrawn after 14 days.
 - A bank change never supersedes a claim; only a new person vouching for the nonprofit does.
-- The claimant on the Verified claim is always the control person the bank holds responsible.
+- Once Payments ships, the claimant on the Verified claim is the control person the bank holds responsible.
 
 ## The full detail
 

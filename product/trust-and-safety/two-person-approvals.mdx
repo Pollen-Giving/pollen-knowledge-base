@@ -7,14 +7,30 @@ Some actions in Pollen are too risky for one person to take alone: releasing mon
 
 ## Which actions take two people
 
-| Action                                                                  | Who proposes                | Who approves                       |
-| ----------------------------------------------------------------------- | --------------------------- | ---------------------------------- |
-| Releasing a batch                                                       | One of the sponsor's people | A different one of the sponsor's people |
-| Adding a transfer destination (a new bank account money can leave to)   | A nonprofit admin           | A second nonprofit admin           |
-| Operators' money actions: lifting a Pollen hold, matching a deposit by hand, resuming or closing a Pollen account, voiding a payment not yet sent | An operator                 | A second operator                  |
-| Account fixes: resetting the sign-in factors of a person who has no other admin, or of a staff member who lost both passkeys | An operator                 | A second operator                  |
+Built in the MVP, each proposed by one operator and approved by a different one:
 
-A new admin on a sponsor's or nonprofit's team also counts only once an operator approves.
+| Action | What it does |
+| --- | --- |
+| `corroborateStateStanding` | Records the nonprofit's current standing in its state registry, when no current feed is available. |
+| `confirmAdverseEvidence` | Confirms a specific adverse finding on a claim (impersonation, fabricated evidence, no officer authority, or insisting on an unrelated account), which the rules turn into Blocked. |
+| `confirmReplacementAddress` | Corroborates the nonprofit's current address after a misdirected mailed-code letter. |
+| `activateSuccessor` | Supersedes a Blocked or Verified claim with its successor, after reviewing the current evidence. |
+| `resetStaffPasskeys` | Resets a staff member who lost both passkeys. |
+| `setSponsorRail` | Changes how a sponsor's payments will be sent. |
+
+The [internal catalogue](/reference/catalogue/internal-catalogue) is the full list: its "Two-person" column names who approves each action.
+
+Decided, and coming with Payments:
+
+| Action | Who proposes | Who approves |
+| --- | --- | --- |
+| Releasing a batch | One of the sponsor's people | A different one of the sponsor's people |
+| Adding a transfer destination | A nonprofit admin | A second nonprofit admin |
+| Operators' money actions: lifting a Pollen hold, matching a deposit by hand, resuming or closing a Pollen account, voiding a payment not yet sent | An operator | A second operator |
+
+Decided, not built: two operators resetting the factors of a member who has no other admin, or who is also active on another party. Today only another admin on the same team resets a member's factors (`resetMemberFactors`), alone, with a step-up.
+
+The glossary also says a new admin on a sponsor's or nonprofit's team counts only once an operator approves. That is decided but not built: today a new admin counts as soon as they join.
 
 For a release, the person who uploaded the batch can't approve it. A sponsor's own system, using an API key, can never release a batch alone: release always needs a person's approval.
 
@@ -40,7 +56,7 @@ Pollen uses a single mechanism, an **Approval**, for every two-person action ([A
 
 "Waiting for a second approver" belongs to the Approval, not to the batch or the hold. Both the proposal and the approval go in the audit log, each with its person, so an auditor sees both people on every two-person action.
 
-Approving needs a fresh second factor. A sponsor's member confirms one when approving a batch. Staff confirm their passkey for every money action and factor reset they approve or carry out.
+Approving needs a fresh step-up. An operator's step-up is a passkey in production; on staging, where staff sign in with Google alone, it is a fresh Google sign-in ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey), amended by POL-259). A sponsor's member will confirm their second factor when approving a batch.
 
 ## Why one mechanism
 
@@ -48,16 +64,16 @@ Earlier, each kind of object carried its own pair of "prepared by" and "approved
 
 ## What is not an approval
 
-- **Operators' check of a claim's evidence.** The mail route needs one operator and an exception route two, but each check is evidence the KYN rules read. Operators never set lanes, so there is nothing to approve. See [Review](/product/trust-and-safety/review).
+- **Operators' findings and checks on a claim** (`addOperatorEvidence`). The mail route needs one operator and an exception step two different ones, but each finding is evidence the KYN rules read, recorded by each operator on their own. Operators never set lanes, so there is nothing to approve. The four claim actions in the first table above are different: each one is a single change that two operators approve. See [Review](/product/trust-and-safety/review).
 - **Code review and production deploys.** Engineering has its own approvals, which have nothing to do with this. See [Code review](/engineering/practices/code-review).
 
 ## What to remember
 
 - The proposer can never approve their own action.
-- Every release takes two of the sponsor's people, and the uploader can't approve.
-- Every operator money action and account fix takes two operators.
+- Once Payments ships, every release takes two of the sponsor's people, and the uploader can't approve.
+- In the MVP, two operators approve state standing, adverse findings, a replacement address, a successor claim and a staff passkey reset.
 - Checks run again at approval, so an approved action can still be refused.
-- An operator's check of a claim's evidence is evidence, not an approval.
+- An operator's finding or check of a claim's evidence is evidence, not an approval.
 
 ## The full detail
 
