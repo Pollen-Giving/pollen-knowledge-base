@@ -32,6 +32,12 @@ Migrations run as each API service's Render pre-deploy command, never from CI. N
 
 Rolling back is a deploy of an earlier green commit, through the same **deploy-production** workflow. A migration that already ran is not undone by a rollback.
 
+## A changed setting needs a deploy
+
+A setting changed through Render's env-var API doesn't deploy, so it reaches the service only on its next deploy. A restart keeps the old settings. On 2026-12-05 a restart of staging's worker kept them and it went on crash-looping, and a deploy of the same commit picked up the new ones.
+
+To apply a setting now, deploy the commit that is already live. On staging, use Manual Deploy in Render (or `POST /v1/services/<id>/deploys`). On prod, go only through **deploy-production** with the live commit's SHA, so its deployer and commit checks still run.
+
 <Info>
   Not written down yet: when to deploy prod (a schedule or freeze), how a deploy is announced, and what to check after one beyond `/health`.
 </Info>
@@ -41,6 +47,7 @@ Rolling back is a deploy of an earlier green commit, through the same **deploy-p
 - Expect your change on staging once it lands on `main` and goes green on `ci` and `gitleaks`. Check it there.
 - Don't start deploys from Render. Its auto-deploy is off in `render.yaml`, and the workflows choose what goes live.
 - If you aren't a production deployer, ask a production deployer (today, Arjun) to run **deploy-production**.
+- After changing a setting in Render, deploy the live commit; a restart won't apply it. On prod, that deploy goes through **deploy-production** with the live SHA.
 - Never edit a committed migration. Fix forward, and remember a rollback leaves migrations in place.
 - Every environment keeps its own rules, such as demo using only fake providers. They live in `src/environment.ts`.
 
