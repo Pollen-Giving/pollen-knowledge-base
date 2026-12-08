@@ -46,7 +46,7 @@ Each job has a row in the `jobs` table saying when it next runs (`next_run_at`),
     A worker claims a due job with one `UPDATE … WHERE next_run_at <= now AND lease is free`. Only one worker can win it. Render's deploys overlap two workers for a moment, and this is what keeps them from running the same job twice.
   </Step>
   <Step title="Hold the lease">
-    The lease lasts 5 minutes and is renewed every third of that while the job runs. A worker that dies stops renewing, and the job is free again within 5 minutes.
+    The lease lasts 5 minutes and is renewed every third of that while the job runs. A worker that dies stops renewing, and the job is free again within 5 minutes. If a renewal fails, the worker logs `jobs.lease_not_renewed` with the error's name and its code (never its message) and keeps running. No alert fires. One miss is harmless, but misses for over 5 minutes let the lease lapse, and another worker may then start the same job while this one still runs.
   </Step>
   <Step title="Run">
     The job gets an abort signal and the start time of its last run that ran to the end (`last_done_started_at`), so it can scan from there without skipping anything a failed run missed. It asks for actions as `job:<name>`.
