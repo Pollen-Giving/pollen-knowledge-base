@@ -16,7 +16,7 @@ Admins manage keys on **Developers**, once Pollen has turned on the sponsor's AP
     </Frame>
   </Step>
   <Step title="Create key">
-    A name, an expiry, Live or Test, and Read only or Read and request. One admin does it, confirming with their second step.
+    A name, a role (viewer only reads; grants also looks nonprofits up and invites them) and, optionally, the IP addresses it may call from. One admin does it, confirming with their second step. The design also shows an expiry and a Live or Test choice; neither is built (see below).
 
     <Frame>
       <img src="/images/sponsor-app/create-key.png" alt="Create key" />
@@ -28,7 +28,7 @@ Admins manage keys on **Developers**, once Pollen has turned on the sponsor's AP
     </Frame>
   </Step>
   <Step title="Rotate">
-    The old key keeps working for up to 7 days, or stops right away.
+    The new key has the same name, role and IP list. The old one keeps working for 7 days; to stop it sooner, revoke it.
 
     <Frame>
       <img src="/images/sponsor-app/rotate-key.png" alt="Rotate key" />
@@ -45,6 +45,10 @@ Admins manage keys on **Developers**, once Pollen has turned on the sponsor's AP
 
 <Note>
   Until an operator turns on the sponsor's API access, Developers says Pollen hasn't turned it on, and **Create key** and **Rotate** are off. **Revoke** still works. The design doesn't show this notice yet. Rules: [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys)
+</Note>
+
+<Note>
+  **What's built differs from the design.** A key has **no expiry**: a key unused for 90 days opens a Case for the sponsor instead, and the daily job closes it once the key is used, rotated or revoked ([ADR 0034](/reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key)). Nothing tells the sponsor about the Case yet; Developers shows each key's last use. There is **no Live or Test choice**: a key works only in the environment that issued it, `pollen_live_` in production and `pollen_test_` on staging.
 </Note>
 
 The whole API flow: [Using the public API](/product/public-api/ways-in)

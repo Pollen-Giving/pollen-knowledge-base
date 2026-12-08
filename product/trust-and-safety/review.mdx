@@ -11,11 +11,11 @@ description: "The lane for claims with incomplete or unclear evidence, and how o
   <Step title="The rules send a claim to Review">
     At least one check needs a person to act at its exception step, and none found confirmed fraud. For example, two recent-change signals at once, or account history the rules can't confirm. The decision says what evidence would clear it.
   </Step>
-  <Step title="A case opens">
-    A claim in Review is a **case**: something a person must look at and settle. Each case says whether Pollen or the sponsor must act.
+  <Step title="It waits for operators">
+    The claim waits at the step that needs a person, and operators see it there. A claim in Review doesn't open a Case: the only kind of Case built so far is an unused API key ([ADR 0034](/reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key)).
   </Step>
   <Step title="An operator gathers evidence">
-    The operator finds facts outside the claim and records each one as an operator's finding. Evidence is never edited once recorded.
+    The operator finds facts outside the claim and records each one as an operator's finding at that step (`addOperatorEvidence`). Evidence is never edited once recorded: an operator corrects their own finding with an amendment.
   </Step>
   <Step title="The rules decide again">
     The new evidence goes into a new decision. It may give Verified, Blocked, or Review again if something is still unclear.
@@ -26,14 +26,27 @@ description: "The lane for claims with incomplete or unclear evidence, and how o
 
 Operators add evidence. They never set a lane, and there is no "approve" button for a claim. The evidence an operator can record includes:
 
-- an independent confirmation of the nonprofit's officer
-- corroboration of where the bank account came from
-- a redeemed mailed code
-- their own check of the evidence
+- their review of a possible sanctions match, or of a screening that couldn't complete
+- another current officer's confirmation of the claimant's role
+- their check of an IRS letter against the IRS's own records
+- corroboration of the nonprofit's email when it has no domain or a mismatched one
+- the bank's confirmation of who owns the account
+- their investigation of a fraud flag, including a shared parent or chapter account
+- corroboration of a qualified mailing address
+- what they found when someone entered the objection code
+- their final check, ticking each piece of evidence they checked
+
+An operator never enters or records a mailed code: only the claimant redeems it, in their own session.
+
+To end a claim, two operators confirm a specific adverse finding together (`confirmAdverseEvidence`): impersonation, fabricated evidence, no officer authority, or insisting on an unrelated account. That one is a two-person approval, and the rules then give Blocked.
 
 The mail route needs one operator and an exception route needs two; that count is a check in the rules version. Each check is evidence the rules read. It is not a two-person approval, because there is no action for a second person to approve (see [Two-person approvals](/product/trust-and-safety/two-person-approvals)).
 
-The default is that nothing moves. Until the rules give Verified, the claim stays in Review, and the release gate pays only Verified nonprofits. In the pilot there is no daily cap on how many claims one operator works.
+The default is that nothing moves. Until the rules give Verified, the claim stays in Review. In the pilot there is no daily cap on how many claims one operator works.
+
+<Warning>
+  A claim whose bank account came through Stripe Financial Connections stays in Review even after the mailed code, because Pollen can't yet check whether that account is verified for another nonprofit, and an operator can't waive the check. See [Verification](/product/grant-flow/verification#the-bank-account-reuse-check-with-stripe).
+</Warning>
 
 The nonprofit never sees an outcome framed as a rejection. That holds for Blocked too.
 

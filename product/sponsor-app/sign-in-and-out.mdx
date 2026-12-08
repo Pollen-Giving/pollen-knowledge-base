@@ -13,7 +13,7 @@ Every sign-in has two steps, and lasts 12 hours.
 
 <Steps>
   <Step title="Email and password">
-    Google or Microsoft can stand in for the password. A passkey covers both steps.
+    Google or Microsoft can stand in for the password. The design also shows passkeys, which aren't built.
 
     <Frame>
       <img src="/images/sponsor-app/sign-in.png" alt="Sign in" />
@@ -30,7 +30,7 @@ Every sign-in has two steps, and lasts 12 hours.
 
 <Steps>
   <Step title="Email me a link">
-    They still need their second step afterwards.
+    They still need their second step afterwards. Not built yet: until it is, a password is set or reset in WorkOS, or through Pollen support.
 
     <Frame>
       <img src="/images/sponsor-app/forgot-password.png" alt="Reset your password" />
@@ -38,11 +38,11 @@ Every sign-in has two steps, and lasts 12 hours.
   </Step>
 </Steps>
 
-## Lost phone or passkey
+## Lost authenticator
 
 <Steps>
   <Step title="Get a new second step">
-    Another admin on their team resets it. If there's no other admin, Pollen calls the person who signed the contract, and two operators approve ([Reset a sign-in](/product/staff-console/sponsor-accounts#reset-a-sign-in)).
+    Another admin on their team resets it (`resetMemberFactors`), and they add a new authenticator at their next sign-in. If there's no other admin, ADR 0016 has Pollen call the person who signed the contract and two operators reset them; that isn't built yet ([Reset a sign-in](/product/staff-console/sponsor-accounts#reset-a-sign-in)).
 
     <Frame>
       <img src="/images/sponsor-app/lost-second-step.png" alt="Get a new second step" />
@@ -63,5 +63,5 @@ Every sign-in has two steps, and lasts 12 hours.
 </Steps>
 
 <Note>
-  Built today: [ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey), which has no passwords. The design adds them; the ADR isn't amended yet. Staging signs in with Google and an authenticator.
+  Built today, as [ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey) was amended on 2026-12-08: the first step is Google, Microsoft, or an email and password, which WorkOS checks. The second step is always an authenticator app's code. Passkeys and text messages are not built.
 </Note>

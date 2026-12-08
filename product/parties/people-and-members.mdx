@@ -16,12 +16,12 @@ Pollen staff are people too, but they are operators, never members. See [Operato
 | | Sponsor | Nonprofit |
 | --- | --- | --- |
 | Roles | Admin, grants member, viewer | Admin, finance member, viewer |
-| Needs two people | Releasing a batch; issuing a grants API key | Adding a transfer destination |
+| Needs two people | Releasing a batch, once Payments ships | Adding a transfer destination, once Payments ships |
 
 The rules that hold on both sides:
 
-- **A new admin counts only once an operator approves.**
-- Adding or removing a member, or changing a role, asks for a fresh second factor.
+- **A new admin counts only once an operator approves.** Decided in the glossary, not built: today a new admin counts as soon as they join.
+- Adding or removing a member, changing a role, or resetting someone's factors asks for a fresh second factor (a step-up, good for five minutes).
 - A team always keeps at least one active admin: the last one can't be removed or made a grants member or viewer.
 - Removing a member takes effect at once: their very next request is refused, even if they are still signed in.
 - In a two-person action, the person who proposes can never be the one who approves.
@@ -43,14 +43,14 @@ Pollen never joins someone to a team just because an email address matches. The 
 An admin can change a member's role, or remove a member, at any time. Removing someone who hasn't joined yet cancels their place before they ever sign in. A person who belongs to several teams sees all of them after signing in, and chooses which one to act for.
 
 <Note>
-  **Built so far:** inviting, joining, changing roles and removing, for sponsor teams, run by a sponsor's admins. Still to come: nonprofit teams, the fresh second factor these steps ask for, an operator's approval for a new admin, and the screens themselves.
+  **Built so far:** for sponsor teams, an operator inviting the first member (`inviteFirstMember`), then the sponsor's admins inviting, changing roles, removing and resetting factors, each with a step-up. Still to come: nonprofit teams, an operator's approval for a new admin, and the team screens.
 </Note>
 
 ## Signing in
 
-Members sign in through WorkOS, an outside sign-in provider. There are no passwords. The first factor is an email code, Google or Microsoft, or a passkey. The second is a passkey, an authenticator app or SMS (US numbers only). A passkey counts as both. Some actions, such as approving a batch or changing a role, ask for the second factor again. A sponsor whose IT team wants single sign-on can have it set up for that sponsor.
+Members sign in through WorkOS, an outside sign-in provider. The first factor is Google, Microsoft, or an email and password, which WorkOS checks. The second is an authenticator app's code, asked for on every sign-in. Some actions, such as changing a role or issuing an API key, ask for the code again (a step-up). A person can't yet set or reset their own password in Pollen: until they can, that happens in WorkOS or through Pollen support. ADR 0016 also plans passkeys, SMS and single sign-on per sponsor; none is built yet.
 
-If a member loses their factors, any other admin on the same team can reset them. A person with no other admin contacts Pollen support, and two operators reset them after confirming who they are. Operators sign in a different way. See [Sign-in](/engineering/security/auth).
+If a member loses their authenticator, another admin on the same team resets their factors (`resetMemberFactors`), and they enrol a new one at their next sign-in. No one resets their own, and a team can't reset someone who is also active on another party. ADR 0016 says such a person, or one with no other admin, contacts Pollen support and two operators reset them; that reset isn't built yet. Operators sign in a different way. See [Sign-in](/engineering/security/auth).
 
 ## API clients
 
@@ -60,13 +60,15 @@ Large sponsors want to send grants from their own systems. Such a system acts fo
 - It carries one role, grants or viewer, never admin.
 - Keys work only once an operator turns on the sponsor's API access. Then one admin issues a key of either role, confirming with their second factor. Turning access off stops every key of the sponsor at once.
 - Any admin, or an operator, can revoke a single key alone, at once.
+- A key has no expiry. A key unused for 90 days opens a Case for the sponsor instead, which closes once the key is used, rotated or revoked ([ADR 0034](/reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key)).
+- In the MVP a grants key can only look nonprofits up and invite them.
 - A stolen key still can't move money alone. Releasing a batch always needs a person, and the engine refuses it for an API client.
 
 ## What to remember
 
 - Person: one human. Member: that person's place on one team, with a role. Never say user or seat.
 - Sponsor roles are admin, grants member and viewer. Nonprofit roles are admin, finance member and viewer.
-- A new admin counts only once an operator approves.
+- A new admin counts only once an operator approves: decided, not built.
 - A team always keeps at least one active admin.
 - A member joins only when WorkOS confirms the invited person signed in, never by matching an email.
 - An operator is never a member.

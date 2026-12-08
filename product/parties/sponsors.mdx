@@ -5,14 +5,28 @@ description: "Donor-advised funds and foundations that send grants through Polle
 
 A sponsor is a grantmaker that sends grants through Pollen: a donor-advised fund or a foundation. The sponsor decides which nonprofit gets how much, and Pollen makes sure the nonprofit is real before any money moves. Every grant starts with a sponsor.
 
-## What a sponsor does in Pollen
+## How a sponsor starts
+
+Pollen adds every sponsor by hand. Each step is an operator's action in the [internal catalogue](/reference/catalogue/internal-catalogue):
+
+1. **Add the sponsor** (`addSponsor`), with its name and its rail. Nothing about any nonprofit happens yet.
+2. **Invite its first member** (`inviteFirstMember`), with a role. Pollen emails them a member invitation, and they join when they first sign in. Once the sponsor has an active admin, only its own admins invite.
+3. **Turn on API access**, if the sponsor wants its systems to call Pollen (`setSponsorApiAccess`, with a step-up). It starts off for every new sponsor. See [Using the public API](/product/public-api/ways-in).
+
+Runbook: [Asking for an action on staging](/reference/runbooks/asking-for-an-action-on-staging).
+
+## What a sponsor does in the MVP
+
+A sponsor's admins and grants members look nonprofits up by EIN and invite the eligible ones to claim themselves, one letter or one email each. They follow each nonprofit's progress to Verified, Review or Blocked. See [Invitations](/product/grant-flow/invitations). No money moves in the MVP.
+
+## What a sponsor will do once Payments ships
 
 <Steps>
   <Step title="Uploads a batch">
     Each accepted line of the upload is one grant. The whole upload is one batch, which moves no money by itself.
   </Step>
   <Step title="Invites nonprofits that aren't ready">
-    If a nonprofit isn't verified yet, the sponsor can email it an invitation to claim itself in Pollen.
+    If a nonprofit isn't verified yet, the sponsor can invite it, by one letter or one email, to claim itself in Pollen.
   </Step>
   <Step title="Releases the batch">
     One of the sponsor's people proposes, and a different one approves. Every grant must pass the release gate, and the sponsor's balance must cover the grants that pass.
@@ -26,7 +40,7 @@ Pollen never holds sponsor money, so a sponsor has a grant history, not a balanc
 
 ## Members and roles
 
-A sponsor's team has three roles: admins, grants members and viewers. A new admin counts only once an operator approves. A sponsor's own system can also act for it as an API client. See [People and members](/product/parties/people-and-members), and [Using the public API](/product/public-api/ways-in) for how its keys are issued and used.
+A sponsor's team has three roles: admins, grants members and viewers. The glossary says a new admin counts only once an operator approves; that is decided but not built. A sponsor's own system can also act for it as an API client. See [People and members](/product/parties/people-and-members), and [Using the public API](/product/public-api/ways-in) for how its keys are issued and used.
 
 <Info>
   Not written down yet: exactly what grants members and viewers may each do, and which roles may propose or approve a release.

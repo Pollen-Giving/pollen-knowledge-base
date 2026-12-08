@@ -7,7 +7,7 @@ description: "How a sponsor connects its systems to Pollen, and how we run the s
   Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). The developer site and staff console screens are proposed.
 </Info>
 
-A sponsor's systems call Pollen with an API key. With it they can look up nonprofits, follow their progress and request verification. They can't move money or change who has access.
+A sponsor's systems call Pollen with an API key. With it they can look nonprofits up (`lookUpNonprofit`, `lookup`), invite them and remind them (`sendInvitation`, `remindInvitation`), and check who they are (`whoami`). Looking up and inviting need a grants key; a viewer key only reads. They can't move money or change who has access.
 
 ## Sponsor experience
 
@@ -29,7 +29,7 @@ Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a
     </Frame>
   </Step>
   <Step title="They create a key">
-    They name it, choose Live or Test, and choose Read only or Read and request. One admin is enough, confirming with their second step.
+    They name it and choose its role: viewer to read, or grants to also look nonprofits up and invite them. One admin is enough, confirming with their second step. A key has no expiry and works only in the environment that issued it, so production issues only `pollen_live_` keys. The design's expiry and Live or Test choice aren't built ([API keys](/product/sponsor-app/api-keys)).
 
     <Frame>
       <img src="/images/sponsor-app/create-key.png" alt="Create key" />
@@ -50,7 +50,7 @@ Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a
     </Frame>
   </Step>
   <Step title="The developer makes a first call">
-    Getting started has them make a test key and call `whoami`. The answer names their sponsor, so they know the key works.
+    Getting started has them call `whoami`. The answer names their sponsor, so they know the key works. Test keys come only from staging, the developer sandbox ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)).
 
     <Frame>
       <img src="/images/developer-site/getting-started.png" alt="Getting started: make a test key, then call whoami" />
@@ -76,7 +76,9 @@ Production isn't open yet, so no sponsor can get a key. We run the flow on stagi
     Open `https://sponsor-staging.pollengiving.com/` and sign in with your `@pollengiving.com` email on the Cloudflare page. Then sign in as a test sponsor: ask engineering for its Google login and authenticator. Staging still has the old sign-in screen.
   </Step>
   <Step title="Make sure API access is on">
-    Test sponsors that already had a key were switched on when this shipped. For a new one, an operator turns it on. On staging that's the stubbed operator, until the staff console exists: ask engineering, or see [Asking for an action on staging](/reference/runbooks/asking-for-an-action-on-staging).
+    Test sponsors that already had a key were switched on when this shipped. For a new one, an operator turns it on in the staff console at `https://admin-staging.pollengiving.com`: open the sponsor and flip **API access**. On staging, staff sign in with their Pollen Google account alone, and the step-up is a fresh Google sign-in. Production keeps Google, a one-time enrolment code and a passkey ([The staff host](/reference/runbooks/the-staff-host)).
+
+    Engineering can also do it with the stubbed operator, which stays on the staging API ([Asking for an action on staging](/reference/runbooks/asking-for-an-action-on-staging)):
 
     ```bash
     curl -X POST https://staging.pollengiving.com/actions/setSponsorApiAccess \
@@ -88,7 +90,7 @@ Production isn't open yet, so no sponsor can get a key. We run the flow on stagi
     If it's already on, the answer is `api_access_unchanged`. If it's off, **Create key** refuses with `api_access_not_enabled`.
   </Step>
   <Step title="Create a test key">
-    **Developers** ▸ **Create key** ▸ **Test**. It starts `pollen_test_`.
+    **Developers** ▸ **Create key**. Every key staging issues starts `pollen_test_`.
   </Step>
   <Step title="Call the API">
     In Terminal, with your key:
@@ -101,7 +103,7 @@ Production isn't open yet, so no sponsor can get a key. We run the flow on stagi
     The answer names the test sponsor.
   </Step>
   <Step title="Check it in the staff console">
-    The key shows in the sponsor's account history.
+    The sponsor's page in the staff console lists its API keys, each with **Revoke**. The screen below is the design; the built console is simpler.
 
     <Frame>
       <img src="/images/staff-console/sponsor-account.png" alt="Northfield's account, with a test key in its history" />

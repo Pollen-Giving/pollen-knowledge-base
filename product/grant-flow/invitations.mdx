@@ -1,57 +1,75 @@
 ---
 title: "Invitations"
-description: "How a sponsor asks a nonprofit to claim itself in Pollen, and how the sponsor tracks the answer."
+description: "How a sponsor looks a nonprofit up, invites it to claim itself in Pollen, and follows the answer."
 ---
 
-An invitation is a sponsor's email asking a nonprofit to claim itself in Pollen so its grants can be paid. Pollen already knows every US nonprofit by its EIN, whether or not anyone has claimed it, so a sponsor can put any nonprofit on a grant. But Pollen pays a nonprofit only once it is Verified. The invitation is how a sponsor closes that gap: it brings someone from the nonprofit into Pollen to make a claim.
+An invitation is a sponsor's request that a nonprofit claim itself in Pollen. Pollen already knows every US nonprofit by its EIN, whether or not anyone there has heard of Pollen. The invitation is how a sponsor brings someone from the nonprofit in to make a claim. In the MVP every invitation starts from a lookup of one nonprofit. There are no batches or uploads yet.
 
-## When a sponsor invites
+The exact steps are 3 to 17 of the flow, [KYN from a sponsor's lookup](/reference/flows/kyn-from-sponsor-lookup).
 
-A sponsor uploads a batch of grants. The MVP feature list plans for each grant to show its nonprofit's readiness: its lane, and whether it can be paid. Any nonprofit that isn't Verified yet can be sent an invitation from there. The readiness a sponsor sees comes from the same release gate that runs at release, used without changing anything, so the two can't disagree.
+## The lookup comes first
 
-**Example.** A donor-advised fund uploads 40 grants. 35 go to nonprofits that are already Verified. The other five have never been claimed in Pollen. The fund's grants member sends each of the five an invitation, then watches its progress while the 35 ready grants move toward release.
+A sponsor admin or grants member looks a nonprofit up by EIN (`lookUpNonprofit`). A lookup contacts nobody, and it is never a claim or evidence.
 
-## Reminders and tracking
+1. **Already under way?** If the nonprofit is already Verified, or an invitation or claim is already in progress from any sponsor, the sponsor sees that, and no second invitation goes out. It never learns which other sponsor started it.
+2. **The checks.** Pollen matches the EIN to the IRS record and checks federal exemption, classification and revocations. It screens the nonprofit against both OFAC lists, reusing a clearance under 30 days old for the same facts. It also checks state standing.
+3. **The answer.** Eligible, Not eligible or Unclear, each reason with its source and date, plus the nonprofit's address and officers' names and titles from its latest return. A confirmed IRS revocation, a classification other than 501(c)(3), or a confirmed prohibited sanctions match gives Not eligible. Private foundations under 501(c)(3) are eligible.
+4. **Unclear goes to an operator.** A possible sanctions match, missing or conflicting records, or a state listing holds the lookup as Unclear. An operator works it out and records Eligible or Not eligible with a sentence the sponsor sees (`reconcileOrganization`). An unclear record alone never makes a nonprofit Not eligible.
 
-The MVP feature list plans for invitations and reminders by email, tracked per nonprofit. Every invitation and every reminder is logged, and the sponsor can see how far each nonprofit has got.
+Not eligible ends there: the sponsor sees the reasons, and no one at the nonprofit is contacted.
 
-What a sponsor can see stops at its own grants. Once a sponsor has looked a nonprofit up, it sees that nonprofit's lane, reasons and each check's result, but not its route. It never sees the nonprofit's bank account or ledger, protected data, or which sponsor's evidence a check used.
+Runbook: [Lookups and invitations](/reference/runbooks/lookups-and-invitations).
 
-An invitation is marked stalled 14 days after its latest send with no claim. Nothing is resent on its own: the sponsor can remind, which starts the 14 days again. This clock is separate from the 14-day limit on an unfinished person check once a claim exists. If that claim expires, the invitations it used up become available again, and each sponsor sees its own. Pollen reaches the nonprofit again only if the sponsor chooses to.
+## Sending the invitation
 
-<Info>
-  Not written down yet: what the email says, and which progress steps the sponsor sees.
-</Info>
+For an eligible nonprofit, an admin or grants member chooses **one contact and one channel** (`sendInvitation`):
 
-## What happens if the nonprofit doesn't respond
+- **A letter** to one postal address. The sponsor sees the address on record and can correct it. The letter explains Pollen and how to claim, carries no code, and is never evidence.
+- **An email** to one address for its contact at the nonprofit. The contact needn't be an officer. Officers' emails wait for a source (POL-100).
 
-An invitation doesn't hold up anyone else's grants. The grants to Verified nonprofits can still be released. For the rest, the MVP feature list plans two things:
+Never both. Pollen checks the nonprofit's clearance and eligibility again before it sends. It refuses the invitation when:
 
-- Lines that won't be paid through Pollen (the nonprofit isn't Verified, the grant is held, or it is over the new-account limit) can be exported back to the sponsor for its current way of paying. Every line is either paid through Pollen or in that export: nothing is dropped.
-- An unverified nonprofit still not ready by the release date the sponsor agreed with Pollen becomes a decision waiting on the sponsor.
+| Refusal | Why |
+| --- | --- |
+| `not_eligible` | The lookup found the nonprofit Not eligible. |
+| `eligibility_unclear` | The lookup is Unclear and waiting for an operator. |
+| `eligibility_checking` | The lookup's checks are still running. |
+| `organization_screening_required` | The nonprofit's sanctions clearance is missing or stale. |
+| `already_in_progress` | An invitation or claim for this nonprofit is already under way. |
+| `no_address`, `no_invitation_method` | No postal address for a letter, or no channel chosen. |
+
+Sending and reminding also count against a rate limit. See [Invitation limits and alerts](/reference/runbooks/invitation-limits-and-alerts).
+
+## When no one claims it
+
+Pollen waits 14 days from the latest send. If no one has opened a claim by then, a daily job marks the invitation stalled (`markInvitationStalled`). The sponsor sees it on its lookup, and operators see every stalled invitation. **Nothing is emailed or resent automatically.**
+
+The sponsor decides whether to try again (`remindInvitation`), the same way or another. Pollen reruns the eligibility and sanctions checks first, and the 14 days start again. A reminder must wait 72 hours after the last send. If the sponsor doesn't try again, the invitation stays open, so a claim that comes in later still counts.
 
 ## What the nonprofit experiences
 
-The invitation reaches the nonprofit by letter, by email to the sponsor's own contact there, or both, as the sponsor chooses. Officers' emails wait for a source (POL-100). A person at the nonprofit follows it into Pollen and makes a claim. The sponsor picks one contact and one channel per invitation: one email to one address, or one letter to one postal destination. The first signed-in person opens the claim and uses up the nonprofit's outstanding invitations; a colleague who tries afterwards is told to coordinate within the nonprofit. The invitation gives directions, not access to an existing claim. The MVP feature list plans an onboarding flow that saves progress as they go. Connecting the nonprofit's bank is the fast track, planned to take about five minutes. If that isn't possible, the slow path uses a mailed code, and the flow says up front how long the code takes to arrive. Whatever the result, it is explained in plain language, and no result is ever shown as a rejection. See [Claims](/product/grant-flow/claims) and [Verification](/product/grant-flow/verification).
+A person at the nonprofit follows the letter or email and signs in to Pollen. The first signed-in person at an invited nonprofit opens its one active claim, across all sponsors, and uses up the outstanding invitations. A colleague who tries afterwards is told, neutrally, to coordinate within the nonprofit, and can alert an operator if they don't recognise the claim. An invitation, even a forwarded one, gives directions, not access, and proves nothing about who is an officer. See [Claims](/product/grant-flow/claims).
 
-An invitation to claim a nonprofit is not the same as a team sign-in invitation, which adds a person as a member of a team that already exists. Both are emails Pollen sends, but only the first is an invitation in Pollen's glossary sense.
+If the claimant's person check isn't finished 14 days after the claim opened, the claim expires and the invitations it used up become available again. Each sponsor sees its own. Pollen reaches the nonprofit again only if the sponsor chooses to.
+
+A nonprofit can't claim itself without an invitation in the MVP (`not_invited`). Claims without an invitation wait for POL-110.
+
+An invitation to claim a nonprofit is not a member invitation, which adds a person to a team that already exists.
 
 ## What to remember
 
-- An invitation goes to one contact by one channel, and gives no access to a claim.
-- An invitation comes from a sponsor and goes to a nonprofit that isn't Verified yet. Its job is to start a claim.
-- An invitation proves nothing. Verification still runs in full on the claim that follows.
-- Every invitation and reminder is logged, and the sponsor can follow each nonprofit's progress.
-- A sponsor sees a nonprofit's lane, reasons and each check's result (never its route) once it has looked that nonprofit up.
-- Grants to nonprofits that don't become Verified are never dropped: they go back to the sponsor or become a sponsor decision.
+- Every invitation starts from a lookup. Not eligible or Unclear means no invitation.
+- One contact, one channel: one letter or one email, never both.
+- An invitation proves nothing and gives no access to a claim.
+- A stalled invitation is never resent on its own. The sponsor chooses to remind.
+- One nonprofit has one active claim, whichever sponsors invited it.
 
 ## The full detail
 
-- [Glossary: Verifying](/reference/glossary/index#verifying): invitation, claim, lane.
-- [Glossary: Parties](/reference/glossary/index#parties): sponsor, nonprofit, member.
-- [ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties): what a sponsor can and can't see about a nonprofit.
-- [ADR 0011](/reference/decisions/0011-the-release-gate-runs-once-in-the-action-that-sends-the-payment): why readiness and the release gate always agree.
+- [KYN from a sponsor's lookup](/reference/flows/kyn-from-sponsor-lookup): steps 3 to 19.
+- [Internal catalogue](/reference/catalogue/internal-catalogue): `lookUpNonprofit`, `reconcileOrganization`, `sendInvitation`, `remindInvitation` and `markInvitationStalled`, with every refusal.
+- [Glossary: Verifying](/reference/glossary/index#verifying): lookup, invitation, member invitation, claim.
 - [ADR 0028](/reference/decisions/0028-one-active-kyn-claim-per-nonprofit-across-sponsors): one contact per invitation, one active claim.
-- [Claims](/product/grant-flow/claims) and [Verification](/product/grant-flow/verification): what happens after the nonprofit accepts.
-- [Sponsors](/product/parties/sponsors) and [Nonprofits](/product/parties/nonprofits).
-- The MVP feature list (pollen-mvp-features sheet, rows F-B3, F-B4, F-B6, F-D1, F-E5).
+- [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions): OFAC screening before invitation.
+- [ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties): what a sponsor can and can't see about a nonprofit.
+- [Claims](/product/grant-flow/claims) and [Verification](/product/grant-flow/verification): what happens after someone at the nonprofit signs in.

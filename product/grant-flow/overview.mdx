@@ -5,7 +5,50 @@ description: "The life of a grant, end to end: invitation, claim, verification, 
 
 A grant starts when a sponsor (a donor-advised fund or a foundation) decides to give a nonprofit a sum, usually because a donor asked. It ends when that money sits in the nonprofit's own Pollen account, matched to the payment that carried it and checked against the bank. Everything in between exists to answer one question before any money moves: are this nonprofit, the person acting for it, and its bank account real? This page walks the whole path once. Each step links to a page with more detail. The MVP is the first part of this path: a sponsor looks a nonprofit up and invites it, someone claims it, and the claim ends in a lane. No money moves in the MVP. The steps from the Pollen account onward are decided in their ADRs and come with Payments ([ADR 0025](/reference/decisions/0025-the-mvp-ships-kyn-and-the-money-model-stays-decided)).
 
-## The path, step by step
+## The MVP path
+
+The MVP starts from a single nonprofit, not a batch: a sponsor looks it up by EIN, invites it if it's eligible, and someone at the nonprofit claims it. The exact steps are in the flow, [KYN from a sponsor's lookup](/reference/flows/kyn-from-sponsor-lookup).
+
+```mermaid
+flowchart TD
+    S[Pollen adds the sponsor and invites its first member] --> A[Sponsor looks a nonprofit up by EIN]
+    A --> B{Eligible?}
+    B -- Unclear --> R[An operator reconciles the records]
+    R --> B
+    B -- Not eligible --> X[Nobody is contacted]
+    B -- Already Verified or in progress --> P[Sponsor sees its progress]
+    B -- Eligible --> C[Sponsor sends one letter or one email]
+    C --> D[A person at the nonprofit opens the claim]
+    D --> E[Person check, screening, officer role, domain, bank account, mailed code]
+    E --> F{The rules decide a lane}
+    F -- Review --> G[Operators and the claimant add evidence]
+    G --> F
+    F --> V[Verified or Blocked]
+```
+
+<Steps>
+  <Step title="Pollen sets up the sponsor">
+    An operator adds the sponsor and invites its first member. After that the sponsor's own admins invite their team. See [Sponsors](/product/parties/sponsors#how-a-sponsor-starts).
+  </Step>
+  <Step title="The sponsor looks the nonprofit up">
+    Pollen checks the IRS record, both OFAC sanctions lists and state standing before anyone is contacted. The answer is Eligible, Not eligible or Unclear, and an operator settles Unclear. See [Invitations](/product/grant-flow/invitations).
+  </Step>
+  <Step title="The sponsor invites it">
+    One contact, by one letter or one email. If no one claims it in 14 days, the invitation is marked stalled and the sponsor decides whether to try again.
+  </Step>
+  <Step title="A person claims the nonprofit">
+    The first signed-in person at an invited nonprofit opens its one active claim, across all sponsors. See [Claims](/product/grant-flow/claims).
+  </Step>
+  <Step title="Verification puts the claim in a lane">
+    Pollen records evidence about the person, the nonprofit and its bank account, and every MVP claim takes the mail route. The KYN rules read the evidence and decide a lane: Verified, Review or Blocked. See [Verification](/product/grant-flow/verification).
+  </Step>
+</Steps>
+
+## The full path, once Payments ships
+
+<Note>
+  Everything below the claim's lane is decided but not built: batches, Pollen accounts, releases and payments come with Payments ([ADR 0025](/reference/decisions/0025-the-mvp-ships-kyn-and-the-money-model-stays-decided)).
+</Note>
 
 ```mermaid
 flowchart TD
@@ -32,7 +75,7 @@ flowchart TD
     The sponsor uploads a file of grants. Each accepted line is one grant, and the grants uploaded together form a batch. The sponsor sees, for each grant, whether its nonprofit is ready to be paid. See [The money](/product/grant-flow/the-money).
   </Step>
   <Step title="Unverified nonprofits get an invitation">
-    For any nonprofit not yet Verified, the sponsor can send an invitation: an email asking it to claim itself in Pollen so its grants can be paid. See [Invitations](/product/grant-flow/invitations).
+    For any nonprofit not yet Verified, the sponsor can send an invitation, by one letter or one email, asking it to claim itself in Pollen so its grants can be paid. See [Invitations](/product/grant-flow/invitations).
   </Step>
   <Step title="A person claims the nonprofit">
     Someone at the nonprofit makes a claim: a request to act for it in Pollen and to receive its grants into a Pollen account. See [Claims](/product/grant-flow/claims).
@@ -69,14 +112,15 @@ Grants, batches, payments and deposits are four views of the same money. Only a 
 
 | Party | Their part |
 | --- | --- |
-| Sponsor | Uploads grants, invites nonprofits, releases batches with two people, settles decisions waiting on it. |
+| Sponsor | In the MVP, looks nonprofits up and invites them. Later, uploads grants, releases batches with two people, and settles decisions waiting on it. |
 | Nonprofit | A person claims it, supplies evidence, and receives grants into its own Pollen account. |
-| Operator (Pollen staff) | Gathers evidence on claims in Review, works cases, and carries out money actions, always with a second operator's approval. |
+| Operator (Pollen staff) | Sets up sponsors, settles unclear lookups and gathers evidence on claims in Review. Later, carries out money actions, always with a second operator's approval. |
 | The rules | Decide every claim's lane from evidence. The release gate decides whether each grant can go. |
 
 ## What to remember
 
-- No money moves until the nonprofit is Verified, its Pollen account is open, and the grant passes the release gate.
+- The MVP ends at the claim's lane. No money moves in it.
+- Once Payments ships, no money moves until the nonprofit is Verified, its Pollen account is open, and the grant passes the release gate.
 - People add evidence; the rules decide the lane. Nobody, including an operator, sets a lane by hand.
 - A batch is released by two different people at the sponsor, never one.
 - One payment per nonprofit per batch. Grants and batches move no money themselves.
