@@ -1228,13 +1228,14 @@ Refuses: `no_such_session`, `no_such_sign_in`, `passkey_not_verified`, and the e
 
 ### signInStaffWithGoogle
 
-Where staff sign in with Google alone (staging only, POL-259): after Google verifies a Pollen Workspace account, starts a staff session, making the account an operator on its first sign-in. Someone removed from staff stays out.
+Where staff sign in with Google alone (staging only, POL-259): after Google verifies a Pollen Workspace account, whose ID token carries a sign-in nonce Pollen issued to this browser, starts a staff session, making the account an operator on its first sign-in. Each nonce signs in once, so a replayed token is refused. Someone removed from staff stays out.
 
 Params:
 
 ```
 {
   sessionTokenHash: string
+  nonceHash: string
 }
 ```
 
@@ -1249,7 +1250,7 @@ Answer:
 }
 ```
 
-Refuses: `not_staff`, and the engine's own refusals.
+Refuses: `no_such_sign_in`, `not_staff`, and the engine's own refusals.
 
 ### finishStaffGoogleStepUp
 
