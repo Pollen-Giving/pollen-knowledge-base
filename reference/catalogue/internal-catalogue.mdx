@@ -34,6 +34,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`stepUp`](#stepup) | person | no | no | yes | internal |
 | [`revokeSession`](#revokesession) | provider | no | no | no | internal |
 | [`inviteFirstMember`](#invitefirstmember) | operator | no | yes | yes | internal |
+| [`inviteSponsorMember`](#invitesponsormember) | operator | no | yes | yes | internal |
 | [`resendMemberInvitation`](#resendmemberinvitation) | operator | no | yes | yes | internal |
 | [`inviteMember`](#invitemember) | sponsor admin | no | yes | yes | internal |
 | [`recordMemberInvitation`](#recordmemberinvitation) | provider | no | no | no | internal |
@@ -687,7 +688,7 @@ Refuses: `not_yet_session_started`, `session_ended`, and the engine's own refusa
 
 ### inviteFirstMember
 
-An operator invites the first person to a sponsor that has no admin yet, with a role. WorkOS invites them and Pollen emails them; they join when they sign in. Once the sponsor has an admin, only its admins invite.
+An operator invites the first person to a sponsor that has no admin yet, with a role. WorkOS invites them and Pollen emails them; they join when they sign in. Once the sponsor has an admin, it refuses: inviteSponsorMember adds people from then on.
 
 Params:
 
@@ -708,6 +709,30 @@ Answer:
 ```
 
 Refuses: `already_invited`, `no_such_sponsor`, `sponsor_has_admin`, and the engine's own refusals.
+
+### inviteSponsorMember
+
+An operator invites a person to a sponsor's team with a role, admins included, whether or not the sponsor has an admin. WorkOS invites them and Pollen emails them; they join when they sign in.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+  email: string (email)
+  role: "admin" | "grants" | "viewer"
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+}
+```
+
+Refuses: `already_invited`, `no_such_sponsor`, and the engine's own refusals.
 
 ### resendMemberInvitation
 
@@ -3674,7 +3699,7 @@ Answer:
 ```
 {
   id: string (uuid)
-  action: "addSponsor" | "setSponsorRail" | "setSponsorApiAccess" | "inviteFirstMember" | "inviteMember" | "resendMemberInvitation" | "changeMemberRole" | "removeMember" | "resetMemberFactors" | "issueApiKey" | "rotateApiKey" | "revokeApiKey"
+  action: "addSponsor" | "setSponsorRail" | "setSponsorApiAccess" | "inviteFirstMember" | "inviteSponsorMember" | "inviteMember" | "resendMemberInvitation" | "changeMemberRole" | "removeMember" | "resetMemberFactors" | "issueApiKey" | "rotateApiKey" | "revokeApiKey"
   at: string (date-time)
   operatorName: string | null
   byOperator: boolean
