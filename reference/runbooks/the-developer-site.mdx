@@ -1,0 +1,30 @@
+---
+title: "The developer site"
+---
+
+<Note>
+  Synced from [`docs/runbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#the-developer-site) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+The developer site ([ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify)) is a custom domain of each environment's API: `developers-staging.pollengiving.com` on `pollen-api-staging`. `POLLEN_DEVELOPERS_HOST` names it in `render.yaml`, and the API won't start with it unless `POLLEN_SPONSOR_HOST` is set too. Prod has no developer host yet: `developers.pollengiving.com` is not set up.
+
+Nobody signs in on it (POL-232). A browser without a reader session is sent to `sponsor-staging.`'s `/handoff`. If it's signed in there as an active member of any sponsor, it comes straight back with a single-use code and lands on the page it asked for. If not, it gets the sponsor sign-in, with a note that staff should use the staff console, and then comes back. The reader session lasts 8 hours at most. It ends at its next request once the sponsor session ends or the member is removed. A person who is only a nonprofit's member gets a 403 from `/handoff`. The staff console's way in, through `admin.`, isn't served yet, because the staff host isn't deployed.
+
+It sits behind Cloudflare like every app host. Its record, the transform rule and the rate limit work as for any host (Adding a host), and it is behind the **Staging** Access application with `staging.`, `sponsor-staging.` and `nonprofit-staging.`. Because both `developers-staging.` and `sponsor-staging.` are behind Access, a reader hands in through Access on each host. Access only redirects while its session lasts, so the reader never sees a page in between. Its `/health` is behind Access too: the "Staging health check" bypass doesn't list it, and no monitor checks it.
+
+**Check from outside**, signed in to Access:
+
+1. Sign in at `https://sponsor-staging.pollengiving.com/sign-in` as an active member of a sponsor.
+2. Open `https://developers-staging.pollengiving.com/errors`. Expect the errors page, after only redirects (`/handoff`, then `/handoff/callback`, then `/errors`).
+3. Sign out on `sponsor-staging.`, then reload the developer site. Expect to be sent to the sponsor sign-in.
+
+**What changed on staging, 2026-12-08 (POL-232), and how to undo it:**
+
+| Where                                                                                        | What                                                                                                                                                    | Undo                                                                                                                                |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Render, `pollen-api-staging` (`srv-dc7dunmk1f9s73dg7vv0`)                                    | Added custom domain `developers-staging.pollengiving.com` (`cdm-dcbo7r3rjlhs73c5c4u0`). The Blueprint adds the same one on merge.                       | `DELETE /v1/services/srv-dc7dunmk1f9s73dg7vv0/custom-domains/developers-staging.pollengiving.com`, and take it out of `render.yaml` |
+| Render, `pollen-api-staging`                                                                 | `POLLEN_DEVELOPERS_HOST=developers-staging.pollengiving.com`, from `render.yaml` when the Blueprint syncs                                               | Take it out of `render.yaml`                                                                                                        |
+| Cloudflare DNS, zone `pollengiving.com`                                                      | **Proxied** CNAME `developers-staging` → `pollen-api-staging.onrender.com` (record `4308458229987542c6c8f2c984b0da29`)                                  | Delete the record                                                                                                                   |
+| Cloudflare transform rule "Origin secret: staging" (`1a3eb1b781d84757a8997a4d6dd3afe0`)      | Host list + `"developers-staging.pollengiving.com"`                                                                                                     | Take the host out                                                                                                                   |
+| Cloudflare rate limit "Per-IP ceiling on the API hosts" (`7144d42c134a4e36b66c1e2c221faec4`) | Host list + `"developers-staging.pollengiving.com"`                                                                                                     | Take the host out                                                                                                                   |
+| Cloudflare Access application "Staging" (`988b87cb-d2ec-4653-989e-da48c844f309`)             | Domains + `developers-staging.pollengiving.com`. Its policy (Pollen staff: emails ending `@pollengiving.com`), session and login methods are unchanged. | Remove the domain from the application                                                                                              |

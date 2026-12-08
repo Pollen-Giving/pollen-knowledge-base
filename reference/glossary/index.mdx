@@ -255,8 +255,12 @@ The secret Pollen issues to a sponsor so its system can act as an API client. It
 _Avoid_: Secret key, credential (as a defined term)
 
 **Developer site**:
-Where developers with access read how to call Pollen's public API: `developers.pollengiving.com`. It holds only what is public. Pollen staff can read it, from `admin.`, and so can every member of a sponsor, from `sponsor.`. While it is a preview, anyone with its address can read it; it is never indexed.
+Where developers with access read how to call Pollen's public API: `developers.pollengiving.com`. It holds only what is public. Pollen staff can read it, from `admin.`, and so can every member of a sponsor, from `sponsor.`, each holding a reader session. It is never indexed.
 _Avoid_: API docs (as a defined term), docs site, portal
+
+**Reader session**:
+The third kind of session, beside customer and staff sessions: it lets a person read the developer site and do nothing else. `sponsor.` or `admin.` hands it over with a single-use code, and it ends when the session it came from ends or, for a sponsor's member, when they are removed. Nobody signs in on the developer site itself.
+_Avoid_: Docs login, developer account
 
 **Internal catalogue**:
 The generated list of every action and read, public or not: who may run it, what it takes and answers, and why it refuses. Pollen staff read it in the handbook; it never appears on the developer site.
