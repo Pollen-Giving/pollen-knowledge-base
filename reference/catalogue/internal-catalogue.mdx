@@ -2786,7 +2786,7 @@ Refuses: `no_such_claim`, and the engine's own refusals.
 
 ### lookUpNonprofit
 
-A sponsor looks a nonprofit up by EIN: eligible, not eligible or unclear, with each reason's source and date, its address and officers, and how far it has got.
+A sponsor looks a nonprofit up by EIN: eligible, not eligible or unclear, with each reason's source and date, its address and officers, and how far it has got. The sanctions screening finishes in the background: until it does, the answer is null (unless the IRS records already say not eligible), so read the lookup with its lookupId until its answer isn't null.
 
 Params:
 
