@@ -1,125 +1,126 @@
 ---
 title: "Using the public API"
-description: "The API flow end to end: the sponsor's admin makes a key, their developer reads the docs and calls Pollen, and Pollen staff see what the sponsor sees."
+description: "How a sponsor connects its systems to Pollen, and how we run the same flow on staging."
 ---
 
 <Info>
-  Screens are designs from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The developer site and staff console are proposed.
+  Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). The developer site and staff console screens are proposed.
 </Info>
 
-A sponsor's systems call Pollen with an API key. They can look nonprofits up, see their progress and request verification. They can't move money or change who has access.
+A sponsor's systems call Pollen with an API key. With it they can look up nonprofits, follow their progress and request verification. They can't move money or change who has access.
 
-## 1. The admin makes a key (sponsor app)
+## Sponsor experience
+
+Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a key, and their developer uses it.
 
 <Steps>
-  <Step title="Sign in">
+  <Step title="The admin signs in">
+    At `sponsor.pollengiving.com`.
+
     <Frame>
       <img src="/images/sponsor-app/sign-in.png" alt="Sponsor sign-in" />
     </Frame>
   </Step>
-  <Step title="Open Developers">
-    Everyone on the team sees the keys. Only admins change them.
+  <Step title="They open Developers">
+    Everyone on the team can see the keys. Only admins can make or change them. Until Pollen turns on API access, the page says so and keys can't be made.
 
     <Frame>
-      <img src="/images/sponsor-app/api-keys.png" alt="The Developers page with four API keys" />
+      <img src="/images/sponsor-app/api-keys.png" alt="The Developers page with a list of API keys" />
     </Frame>
   </Step>
-  <Step title="Create key">
-    Name, Test or Live, and Read only or Read and request.
+  <Step title="They create a key">
+    They name it, choose Live or Test, and choose Read only or Read and request. One admin is enough, confirming with their second step.
 
     <Frame>
-      <img src="/images/sponsor-app/create-key.png" alt="Create key dialog" />
+      <img src="/images/sponsor-app/create-key.png" alt="Create key" />
     </Frame>
   </Step>
-  <Step title="Copy it once">
-    It goes straight into a secrets manager. Pollen never shows it again.
+  <Step title="They copy it">
+    Pollen shows the key once. It goes straight into their secrets manager.
 
     <Frame>
-      <img src="/images/sponsor-app/new-key.png" alt="Your new key, shown once (a made-up key)" />
+      <img src="/images/sponsor-app/new-key.png" alt="The new key, shown once (made up)" />
     </Frame>
   </Step>
-</Steps>
-
-Rotate and revoke: see [API keys](/product/sponsor-app/api-keys).
-
-## 2. The developer builds (developer site)
-
-<Steps>
-  <Step title="Read the docs">
-    From **Read the docs** on Developers. The site has no sign-in of its own: signed out, it sends them to the sponsor sign-in and back.
+  <Step title="Their developer opens the docs">
+    **Read the docs** opens `developers.pollengiving.com`. The docs site has no sign-in of its own: anyone who isn't signed in goes through the sponsor sign-in and comes straight back.
 
     <Frame>
       <img src="/images/developer-site/signed-out.png" alt="Sign in to read the developer docs" />
     </Frame>
   </Step>
-  <Step title="Getting started">
-    A test key and one call, `whoami`, which proves the key works.
+  <Step title="The developer makes a first call">
+    Getting started has them make a test key and call `whoami`. The answer names their sponsor, so they know the key works.
 
     <Frame>
       <img src="/images/developer-site/getting-started.png" alt="Getting started: make a test key, then call whoami" />
     </Frame>
   </Step>
-  <Step title="Reference">
-    Every call, its fields, and every refusal with its reason.
+  <Step title="They build against the reference">
+    Each call has its fields, its refusals and examples. The changelog lists every change.
 
     <Frame>
       <img src="/images/developer-site/reference.png" alt="The whoami reference page" />
     </Frame>
   </Step>
-  <Step title="Changelog">
-    <Frame>
-      <img src="/images/developer-site/changelog.png" alt="The API changelog" />
-    </Frame>
-  </Step>
 </Steps>
 
-## 3. Pollen staff follow along (staff console)
+Their system then calls `api.pollengiving.com` with a `pollen_live_` key. If a key leaks, they rotate or revoke it on Developers ([API keys](/product/sponsor-app/api-keys)). Pollen can also revoke a key, or turn the sponsor's API access off, which stops all its keys at once.
+
+## Pollen experience
+
+Production isn't open yet, so no sponsor can get a key. We run the flow on staging, where every nonprofit is made up.
 
 <Steps>
-  <Step title="See the key on the sponsor's account">
-    Every key made shows in the account history.
+  <Step title="Get into staging">
+    Open `https://sponsor-staging.pollengiving.com/` and sign in with your `@pollengiving.com` email on the Cloudflare page. Then sign in as a test sponsor: ask engineering for its Google login and authenticator. Staging still has the old sign-in screen.
+  </Step>
+  <Step title="Make sure API access is on">
+    Test sponsors that already had a key were switched on when this shipped. For a new one, an operator turns it on. On staging that's the stubbed operator, until the staff console exists: ask engineering, or see [Asking for an action on staging](/reference/runbooks/asking-for-an-action-on-staging).
+
+    ```bash
+    curl -X POST https://staging.pollengiving.com/actions/setSponsorApiAccess \
+      -H "Authorization: Bearer <stubbed operator secret>" \
+      -H "Idempotency-Key: $(uuidgen)" -H "Content-Type: application/json" \
+      -d '{"sponsorId": "<sponsor id>", "enabled": true}'
+    ```
+
+    If it's already on, the answer is `api_access_unchanged`. If it's off, **Create key** refuses with `api_access_not_enabled`.
+  </Step>
+  <Step title="Create a test key">
+    **Developers** ▸ **Create key** ▸ **Test**. It starts `pollen_test_`.
+  </Step>
+  <Step title="Call the API">
+    In Terminal, with your key:
+
+    ```bash
+    curl https://api-staging.pollengiving.com/v1/reads/whoami \
+      -H "Authorization: Bearer pollen_test_..."
+    ```
+
+    The answer names the test sponsor.
+  </Step>
+  <Step title="Check it in the staff console">
+    The key shows in the sponsor's account history.
 
     <Frame>
-      <img src="/images/staff-console/sponsor-account.png" alt="Northfield's account history: Sam Ortiz made test key Fluxx sync, sandbox" />
+      <img src="/images/staff-console/sponsor-account.png" alt="Northfield's account, with a test key in its history" />
     </Frame>
   </Step>
   <Step title="Read the docs as the sponsor sees them">
+    Staff open the docs from the staff console. Until that's built, open them through the test sponsor's **Read the docs**.
+
     <Frame>
       <img src="/images/developer-site/from-staff-console.png" alt="The developer site with a Reading as Pollen staff bar" />
     </Frame>
   </Step>
+  <Step title="Revoke the key">
+    On Developers, when you're done. An operator can revoke any single key too, and turning API access off (`"enabled": false`) stops all of a sponsor's keys at once. They answer `no_such_api_key`, the same as a revoked key.
+  </Step>
 </Steps>
 
-## Where things are
-
-|                    | Test                                  | Live                          |
-| ------------------ | ------------------------------------- | ----------------------------- |
-| Keys made at       | `sponsor-staging.pollengiving.com`    | `sponsor.pollengiving.com`    |
-| Docs               | `developers-staging.pollengiving.com` | `developers.pollengiving.com` |
-| Calls go to        | `api-staging.pollengiving.com`        | `api.pollengiving.com`        |
-| Keys start with    | `pollen_test_`                        | `pollen_live_`                |
-| Data               | Made up                               | Real                          |
-| Open to            | Pollen staff only                     | **Not open yet**              |
-
-<Warning>
-  No sponsor can get a key today. You can demo it on staging, but ask engineering before promising a date.
-</Warning>
-
-## Try it on staging
-
-You need a `@pollengiving.com` email and a test sponsor's login (ask engineering). Staging still signs in with Google and an authenticator, not the new screens.
-
-1. Open `https://sponsor-staging.pollengiving.com/` and pass the Cloudflare sign-in.
-2. Sign in as the test sponsor, then **Developers** ▸ **Create key** ▸ **Test**.
-3. In Terminal:
-
-   ```bash
-   curl https://api-staging.pollengiving.com/v1/reads/whoami \
-     -H "Authorization: Bearer pollen_test_..."
-   ```
-
-4. Revoke the key when you're done.
+Ask engineering before promising a sponsor a date for production.
 
 ## Rules
 
-[API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [Opening `api.`](/reference/runbooks/opening-api) · [Invitation limits](/reference/runbooks/invitation-limits-and-alerts)
+[API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [`setSponsorApiAccess`](/reference/catalogue/internal-catalogue#setsponsorapiaccess) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [Two environments](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo) · [Opening `api.`](/reference/runbooks/opening-api)

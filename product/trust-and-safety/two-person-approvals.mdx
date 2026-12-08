@@ -10,7 +10,6 @@ Some actions in Pollen are too risky for one person to take alone: releasing mon
 | Action                                                                  | Who proposes                | Who approves                       |
 | ----------------------------------------------------------------------- | --------------------------- | ---------------------------------- |
 | Releasing a batch                                                       | One of the sponsor's people | A different one of the sponsor's people |
-| Issuing a sponsor API key that can upload grants                        | A sponsor admin             | A second sponsor admin             |
 | Adding a transfer destination (a new bank account money can leave to)   | A nonprofit admin           | A second nonprofit admin           |
 | Operators' money actions: lifting a Pollen hold, matching a deposit by hand, resuming or closing a Pollen account, voiding a payment not yet sent | An operator                 | A second operator                  |
 | Account fixes: resetting the sign-in factors of a person who has no other admin, or of a staff member who lost both passkeys | An operator                 | A second operator                  |
@@ -67,7 +66,7 @@ Earlier, each kind of object carried its own pair of "prepared by" and "approved
 - [ADR 0009](/reference/decisions/0009-two-person-actions-go-through-one-approval): the Approval and its rules.
 - [ADR 0010](/reference/decisions/0010-the-claim-account-is-evidence-money-leaves-only-to-transfer-destinations): approving a new transfer destination.
 - [ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey): fresh second factors and factor resets.
-- [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys): issuing API keys.
+- [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys): why issuing an API key takes one admin, once Pollen has turned on the sponsor's API access.
 - [The action pattern](/engineering/architecture/action-pattern): how actions run, for engineers.
 - [Audit log](/engineering/security/audit-log): where both people are recorded.
 - The MVP feature list (pollen-mvp-features sheet, rows F-B5, F-G2, M-C1).
