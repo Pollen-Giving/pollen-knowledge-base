@@ -100,6 +100,8 @@ stepUp: true,
 
 **Staff sessions (planned).** Staff get their own session cookie on a separate admin host. A WorkOS token is never proof that a second factor happened: each step-up will be Pollen's own action, recorded against the session.
 
+**Reader sessions (planned, ADR 0032).** The developer site at `developers.` is a third kind of session beside customer and staff sessions. Nobody signs in there: `sponsor.` (or `admin.`, for staff) hands a signed-in person a single-use code, valid for about a minute and stored only as a hash, and `developers.` redeems it into a reader session that can only read the site. Only a person with at least one active sponsor member, or staff, is eligible, checked at issue and on every request. Staff still sign in only on `admin.`, and customers only on `sponsor.`. Not built; the handoff is POL-232.
+
 **API keys (planned).** A key is 32 random bytes, prefixed `pollen_live_` or `pollen_test_`, and shown once. Pollen stores only its SHA-256 and its last four characters, so nothing outside Pollen sits in the request path. The action log names the API client by key id and label.
 
 **Audit.** A successful sign-in is the `signIn` action, in the same request that creates the session. A failed one is a refused `signIn` from WorkOS's event; a bad code in the request writes nothing. Issuing and revoking keys will be actions too.
