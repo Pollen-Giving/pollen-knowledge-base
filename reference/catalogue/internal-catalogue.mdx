@@ -120,11 +120,13 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`myHandoffTasks`](#myhandofftasks) | no | internal |
 | [`handoffOfficerTask`](#handoffofficertask) | yes | internal |
 | [`sponsor`](#sponsor) | no | internal |
+| [`sponsors`](#sponsors) | no | internal |
 | [`whoami`](#whoami) | no | `whoami` |
 | [`testEmail`](#testemail) | no | internal |
 | [`teamMembers`](#teammembers) | no | internal |
 | [`memberships`](#memberships) | no | internal |
 | [`apiKeys`](#apikeys) | no | internal |
+| [`sponsorApiKeys`](#sponsorapikeys) | no | internal |
 | [`openCases`](#opencases) | no | internal |
 | [`myActiveClaim`](#myactiveclaim) | no | internal |
 | [`myClaimExpiry`](#myclaimexpiry) | no | internal |
@@ -3003,6 +3005,30 @@ Answer:
 
 Refuses: `no_such_sponsor`, and the engine's own refusals.
 
+### sponsors
+
+Every sponsor you may see, by name: its name, its rail, whether Pollen has turned on its API access, and when it was added.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  name: string
+  rail: "pull" | "push"
+  apiAccess: boolean
+  addedAt: string (date-time)
+}[]
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
 ### whoami
 
 Who you are asking as: the sponsor you act for, your role there, and whether this is the live environment or a test one.
@@ -3109,6 +3135,40 @@ Params:
 
 ```
 {}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  label: string
+  role: "grants" | "viewer"
+  environment: "live" | "test"
+  lastFour: string
+  allowlist: string[]
+  state: string
+  issuedByMemberId: string (uuid)
+  issuedAt: string (date-time)
+  replacesId: string (uuid) | null
+  retiresAt: string (date-time) | null
+  revokedAt: string (date-time) | null
+  lastUsedAt: string (date-time) | null
+}[]
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### sponsorApiKeys
+
+One sponsor's API keys, newest first, answered as `apiKeys` answers them. For operators, who act for no sponsor.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+}
 ```
 
 Answer:
