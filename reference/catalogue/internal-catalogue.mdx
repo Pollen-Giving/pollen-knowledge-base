@@ -137,6 +137,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`apiKeys`](#apikeys) | no | internal |
 | [`apiRequests`](#apirequests) | no | internal |
 | [`sponsorApiKeys`](#sponsorapikeys) | no | internal |
+| [`sponsorMembers`](#sponsormembers) | no | internal |
 | [`openCases`](#opencases) | no | internal |
 | [`myActiveClaim`](#myactiveclaim) | no | internal |
 | [`myClaimExpiry`](#myclaimexpiry) | no | internal |
@@ -3563,6 +3564,33 @@ Answer:
   retiresAt: string (date-time) | null
   revokedAt: string (date-time) | null
   lastUsedAt: string (date-time) | null
+}[]
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### sponsorMembers
+
+One sponsor's members, oldest invitation first: their roles and states, and an invitee's address until they join. For operators, who act for no team.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  role: "admin" | "grants" | "viewer"
+  state: string
+  email: string | null
+  invitedAt: string (date-time)
+  joinedAt: string (date-time) | null
 }[]
 ```
 
