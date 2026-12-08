@@ -38,6 +38,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`inviteMember`](#invitemember) | sponsor admin | no | yes | yes | internal |
 | [`recordMemberInvitation`](#recordmemberinvitation) | provider | no | no | no | internal |
 | [`recordMemberInvitationEmail`](#recordmemberinvitationemail) | provider | no | no | no | internal |
+| [`recordMemberInvitationEmailEvent`](#recordmemberinvitationemailevent) | provider | no | no | no | internal |
 | [`recordMemberJoined`](#recordmemberjoined) | provider | no | no | no | internal |
 | [`changeMemberRole`](#changememberrole) | sponsor admin | no | yes | yes | internal |
 | [`removeMember`](#removemember) | sponsor admin | no | yes | yes | internal |
@@ -571,6 +572,7 @@ Params:
   outcome: "verified"
   workosSessionId: string
   tokenHash: string
+  onSponsorHost?: boolean
 } | {
   outcome: "failed"
   workosUserId?: string
@@ -584,6 +586,7 @@ Answer:
   personId: string (uuid)
   sessionId: string (uuid)
   expiresAt: string (date-time)
+  joined: string (uuid)[]
 }
 ```
 
@@ -728,7 +731,7 @@ Refuses: `invitation_pending`, `member_not_invited`, `no_such_member`, and the e
 
 ### inviteMember
 
-A sponsor admin invites an email address to the team with a role. WorkOS invites it and Pollen emails it; the member joins when they sign in.
+A sponsor admin invites an email address to the team with a role. WorkOS invites it, or finds the user it already is, and Pollen emails it; the member joins when they sign in.
 
 Params:
 
@@ -751,7 +754,7 @@ Refuses: `already_invited`, and the engine's own refusals.
 
 ### recordMemberInvitation
 
-Records WorkOS's answer to a member's invitation, and queues Pollen's invitation email. A declined invitation removes the member. An address WorkOS already has a user for joins as that person at once.
+Records WorkOS's answer to a member's invitation, and queues Pollen's invitation email. A declined invitation removes the member. An address WorkOS already has a user for stays invited, linked to that user, until they sign in on the sponsor host.
 
 Params:
 
@@ -777,7 +780,6 @@ Answer:
 {
   memberId: string (uuid)
   invited: boolean
-  joined: boolean
 }
 ```
 
@@ -811,6 +813,30 @@ Answer:
 {
   memberId: string (uuid)
   emailed: boolean
+}
+```
+
+Refuses: `no_such_member`, and the engine's own refusals.
+
+### recordMemberInvitationEmailEvent
+
+Records the Email provider's event about a member's invitation email: delivered or bounced.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  event: "delivered" | "bounced"
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+  recorded: boolean
 }
 ```
 
@@ -3392,7 +3418,7 @@ Refuses: `no_such_test_email`, and the engine's own refusals.
 
 ### teamMembers
 
-The members of the team you act for: their roles and states, and an invitee's address until they join.
+The members of the team you act for: their roles and states, an invitee's address and how their invitation email stands until they join, and when each joined.
 
 Params:
 
@@ -3408,6 +3434,7 @@ Answer:
   role: "admin" | "grants" | "viewer"
   state: string
   email: string | null
+  invitationEmail: "queued" | "sent" | "delivered" | "bounced" | "refused" | null
   joinedAt: string (date-time) | null
 }[]
 ```
@@ -3571,7 +3598,7 @@ Refuses: `no_such_sponsor`, and the engine's own refusals.
 
 ### sponsorMembers
 
-One sponsor's members, oldest invitation first: their roles and states, and an invitee's address until they join. For operators, who act for no team.
+One sponsor's members, oldest invitation first: their roles and states, an invitee's address and how their invitation email stands until they join, and when each joined. For operators, who act for no team.
 
 Params:
 
@@ -3589,6 +3616,7 @@ Answer:
   role: "admin" | "grants" | "viewer"
   state: string
   email: string | null
+  invitationEmail: "queued" | "sent" | "delivered" | "bounced" | "refused" | null
   invitedAt: string (date-time)
   joinedAt: string (date-time) | null
 }[]
