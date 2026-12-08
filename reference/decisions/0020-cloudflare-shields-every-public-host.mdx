@@ -12,6 +12,8 @@ _Amended by POL-208: on 2026-12-04 staging moved from `app-staging.pollengiving.
 
 _Amended by [ADR 0030](/reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party): the hosts are now `www.`, `sponsor.`, `nonprofit.` and `admin.` in prod, with `staging.`/`demo.` and `sponsor-`, `nonprofit-` and `admin-` names for staging and demo. There is no `app.`._
 
+_Amended by [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify): `developers.` and `developers-staging.` are proxied by Cloudflare like the other app hosts, not DNS-only as [ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook) had them._
+
 A public API host is a bigger target than a dashboard used by a few known sponsors ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)). Rather than add a shield at API launch, with a DNS cutover under live traffic, we put Cloudflare in front of every public host from the first deploy: the dashboard (`app.`), the staff admin host, and `api.` when it exists. Render already runs on Cloudflare and supports a Cloudflare-proxied custom domain in front of a service, so this adds a vendor but not a new network path.
 
 ## Considered options

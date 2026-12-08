@@ -8,6 +8,8 @@ title: "0030: The Dashboard is a React app built from ui-kit, on a host per part
 
 _Scope: the MVP. Amends [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) (no `app.`), [ADR 0020](/reference/decisions/0020-cloudflare-shields-every-public-host) (the hosts) and [ADR 0027](/reference/decisions/0027-the-dashboard-serves-the-landing-page-at-www) (`www.` serves only the landing page)._
 
+_Amended by [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify): `pollen-web-*` also serves the developer site at `developers.` and `developers-staging.`, from a third entry in the `web/` build whose content chunks only that host serves._
+
 The Dashboard's signed-in screens had no stack (POL-155). Pollen's components already exist as `@pollen/react-ui`, a React library in `Pollen-Giving/ui-kit` (owned by Cyprien), built from the Sponsor and nonprofit mock-ups. Its components are controlled and interactive (date picker, drawer, data table, command palette), so they need React in the browser. We use it as it is. The signed-in screens are a React single-page app, written in `.tsx` and built by Vite, served as static files by the same service that serves the actions they call. Each party gets its own host: sponsors at `sponsor.`, nonprofits at `nonprofit.`, staff at `admin.`. The landing page stays plain files at `www.`. The server stays TypeScript that Node runs as it is; only the browser code has a build step.
 
 ## Considered options
