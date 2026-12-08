@@ -9,6 +9,10 @@ description: "How a sponsor's first admin goes from Pollen's email to a working 
 
 Pollen adds the sponsor, then emails its first admin a member invitation. Setup takes about two minutes.
 
+<Info>
+  A new sponsor has no member, so Pollen's operator invites its first person. Once the sponsor has an active admin, only its admins invite. Before anyone joins, the operator may invite again, for a wrong address. On staging, Pollen's email provider is a fake, so no email arrives: the person goes straight to `https://sponsor-staging.pollengiving.com/sign-in` and signs in with Google as the invited address. Steps: [A new sponsor's first admin](/reference/runbooks/asking-for-an-action-on-staging#a-new-sponsors-first-admin).
+</Info>
+
 <Steps>
   <Step title="Open the email">
     The link works once, only for their address, and expires after 7 days.
