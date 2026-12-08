@@ -16,7 +16,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`closeSuccessionReview`](#closesuccessionreview) | operator | no | yes | yes | internal |
 | [`beginSuccessionReview`](#beginsuccessionreview) | operator | no | yes | yes | internal |
 | [`assignHandoffOfficer`](#assignhandoffofficer) | operator | no | yes | yes | internal |
-| [`attestToHandoff`](#attesttohandoff) | person | no | no | yes | internal |
+| [`attestToHandoff`](#attesttohandoff) | person | no | yes | yes | internal |
 | [`activateSuccessor`](#activatesuccessor) | operator | operator | yes | yes | internal |
 | [`reviewSuccessionEvidence`](#reviewsuccessionevidence) | operator | no | yes | yes | internal |
 | [`decideClaim`](#decideclaim) | job; operator | no | no | no | internal |
@@ -29,6 +29,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`recordTestEmailDelivery`](#recordtestemaildelivery) | provider | no | no | no | internal |
 | [`signIn`](#signin) | signing in; provider | no | no | no | internal |
 | [`signOut`](#signout) | person; operator | no | no | yes | internal |
+| [`stepUp`](#stepup) | person | no | no | yes | internal |
 | [`revokeSession`](#revokesession) | provider | no | no | no | internal |
 | [`inviteMember`](#invitemember) | sponsor admin | no | yes | yes | internal |
 | [`recordMemberInvitation`](#recordmemberinvitation) | provider | no | no | no | internal |
@@ -36,11 +37,16 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`recordMemberJoined`](#recordmemberjoined) | provider | no | no | no | internal |
 | [`changeMemberRole`](#changememberrole) | sponsor admin | no | yes | yes | internal |
 | [`removeMember`](#removemember) | sponsor admin | no | yes | yes | internal |
+| [`resetMemberFactors`](#resetmemberfactors) | sponsor admin | no | yes | yes | internal |
+| [`recordFactorReset`](#recordfactorreset) | provider | no | no | no | internal |
 | [`startStaffSignIn`](#startstaffsignin) | staff signing in | no | no | yes | internal |
 | [`finishStaffSignIn`](#finishstaffsignin) | staff signing in | no | no | yes | internal |
 | [`startStaffPasskey`](#startstaffpasskey) | operator | no | yes | yes | internal |
 | [`finishStaffPasskey`](#finishstaffpasskey) | operator | no | yes | yes | internal |
+| [`startStaffStepUp`](#startstaffstepup) | operator | no | no | yes | internal |
+| [`finishStaffStepUp`](#finishstaffstepup) | operator | no | no | yes | internal |
 | [`removeStaff`](#removestaff) | operator | no | yes | yes | internal |
+| [`resetStaffPasskeys`](#resetstaffpasskeys) | operator | operator | yes | yes | internal |
 | [`enrolFirstOperator`](#enrolfirstoperator) | job | no | no | no | internal |
 | [`openClaim`](#openclaim) | person | no | no | yes | internal |
 | [`reportUnexpectedClaim`](#reportunexpectedclaim) | person | no | no | yes | internal |
@@ -67,14 +73,14 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`uploadIrsLetter`](#uploadirsletter) | person | no | no | yes | internal |
 | [`reencryptDocument`](#reencryptdocument) | job | no | no | no | internal |
 | [`addOperatorEvidence`](#addoperatorevidence) | operator | no | yes | yes | internal |
-| [`connectBankAccount`](#connectbankaccount) | person | no | no | yes | internal |
+| [`connectBankAccount`](#connectbankaccount) | person | no | yes | yes | internal |
 | [`recordBankConnection`](#recordbankconnection) | provider | no | no | no | internal |
 | [`recordBankOwnership`](#recordbankownership) | provider | no | no | no | internal |
 | [`recordAccountHistory`](#recordaccounthistory) | provider | no | no | no | internal |
 | [`recordBankHistoryReady`](#recordbankhistoryready) | provider | no | no | no | internal |
 | [`recordBankConnectionExpired`](#recordbankconnectionexpired) | provider | no | no | no | internal |
 | [`reencryptBankConnection`](#reencryptbankconnection) | job | no | no | no | internal |
-| [`issueMailedCode`](#issuemailedcode) | operator | no | no | yes | internal |
+| [`issueMailedCode`](#issuemailedcode) | operator | no | yes | yes | internal |
 | [`reissueMailedCode`](#reissuemailedcode) | person; operator | no | no | yes | internal |
 | [`redeemMailedCode`](#redeemmailedcode) | person | no | no | yes | internal |
 | [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
@@ -136,6 +142,8 @@ Besides its own codes, any action or read can be refused by the engine itself.
 | `wrong_party_host` | A person asked for a team on the other party's host ([ADR 0030](/reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party)). Actions and reads. |
 | `not_allowed` | The asker isn't one of those who may run the action. |
 | `idempotency_key_reused` | The idempotency key was already used for the action with other params. |
+| `step_up_required` | The action needs a step-up, and the session has none from the last five minutes ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)). Answered with 401. |
+| `rate_limited` | The action is rate limited, and the asker or their IP is over the limit (POL-79). Answered with 429. |
 
 ## What each action does
 
@@ -554,6 +562,31 @@ Answer:
 
 Refuses: `no_such_session`, `session_ended`, and the engine's own refusals.
 
+### stepUp
+
+Records that the person just confirmed one of their second factors with WorkOS, in this session: for five minutes, it may run actions that need a step-up. A wrong code is a refusal.
+
+Params:
+
+```
+{
+  outcome: "verified"
+  workosUserId: string
+} | {
+  outcome: "failed"
+}
+```
+
+Answer:
+
+```
+{
+  steppedUpAt: string (date-time)
+}
+```
+
+Refuses: `no_such_session`, `session_ended`, `step_up_failed`, and the engine's own refusals.
+
 ### revokeSession
 
 Ends the Pollen session WorkOS revoked, so it stops working at once.
@@ -735,9 +768,65 @@ Answer:
 
 Refuses: `last_admin`, `member_removed`, `no_such_member`, and the engine's own refusals.
 
+### resetMemberFactors
+
+Another admin on the team resets a member's second factors, after they lost them ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)): WorkOS removes every factor, and the member enrols a new one when they next sign in. No one resets their own, and a team resets no one who is also active on another party: Pollen's staff do.
+
+Params:
+
+```
+{
+  memberId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+  effectId: string (uuid)
+}
+```
+
+Refuses: `member_elsewhere`, `member_not_active`, `no_such_member`, `own_factors`, and the engine's own refusals.
+
+### recordFactorReset
+
+Records WorkOS's answer to resetting a member's factors. Once their factors are gone, so are their sessions: whoever held a signed-in device they lost is signed out.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+  reset: boolean
+}
+```
+
+Refuses: `no_such_member`, and the engine's own refusals.
+
 ### startStaffSignIn
 
-After Google verifies a Pollen Workspace account, issues the passkey challenge: to sign in, or, with a valid enrolment code for that address, to enrol.
+After Google verifies a Pollen Workspace account, issues the passkey challenge: to sign in, or, with a valid enrolment code for that address (or, after a reset, for that staff member), to enrol a passkey.
 
 Params:
 
@@ -791,7 +880,7 @@ Answer:
 }
 ```
 
-Refuses: `no_such_sign_in`, `passkey_not_verified`, and the engine's own refusals.
+Refuses: `no_such_sign_in`, `passkey_limit`, `passkey_not_verified`, and the engine's own refusals.
 
 ### startStaffPasskey
 
@@ -844,6 +933,57 @@ Answer:
 
 Refuses: `no_such_sign_in`, `passkey_limit`, `passkey_not_verified`, and the engine's own refusals.
 
+### startStaffStepUp
+
+A signed-in operator asks to confirm it's them with their passkey ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)): issues the challenge.
+
+Params:
+
+```
+{
+  challenge: string
+  tokenHash: string
+}
+```
+
+Answer:
+
+```
+{
+  credentialIds: string[]
+}
+```
+
+Refuses: `not_staff`, and the engine's own refusals.
+
+### finishStaffStepUp
+
+Checks an operator's passkey answer to their step-up challenge, and records the step-up against their staff session: for five minutes it may run actions that need one.
+
+Params:
+
+```
+{
+  tokenHash: string
+  response: {
+    id: string
+    [key: string]: unknown
+  }
+  origin: string (uri)
+  rpId: string
+}
+```
+
+Answer:
+
+```
+{
+  steppedUpAt: string (date-time)
+}
+```
+
+Refuses: `no_such_session`, `no_such_sign_in`, `passkey_not_verified`, and the engine's own refusals.
+
 ### removeStaff
 
 An operator removes someone from Pollen staff when they leave or change role: their staff sessions end at once, and Google and their passkeys no longer sign them in. The last operator can't be removed.
@@ -866,6 +1006,32 @@ Answer:
 ```
 
 Refuses: `last_operator`, `no_such_staff`, and the engine's own refusals.
+
+### resetStaffPasskeys
+
+Two other operators reset a staff member who lost both passkeys ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)): their passkeys stop working and their staff sessions end. The proposer hands them a one-time code; with it, after signing in with their own Google account, they register a new passkey.
+
+Params:
+
+```
+{
+  personId: string (uuid)
+  codeHash: string
+}
+```
+
+Answer:
+
+```
+{
+  personId: string (uuid)
+  passkeysRemoved: integer
+  sessionsEnded: integer
+  codeExpiresAt: string (date-time)
+}
+```
+
+Refuses: `code_in_use`, `no_such_staff`, `own_reset`, and the engine's own refusals.
 
 ### enrolFirstOperator
 
@@ -1190,6 +1356,7 @@ Answer:
   batch: integer
   added: integer
   confirmed: integer
+  superseded: integer
 }
 ```
 
@@ -2429,7 +2596,7 @@ Answer:
 }
 ```
 
-Refuses: `approval_decided`, `no_such_approval`, `not_an_approver`, `proposer_cannot_approve`, and the engine's own refusals.
+Refuses: `approval_decided`, `approver_is_subject`, `no_such_approval`, `not_an_approver`, `proposer_cannot_approve`, and the engine's own refusals.
 
 ### decline
 
@@ -2452,7 +2619,7 @@ Answer:
 }
 ```
 
-Refuses: `approval_decided`, `no_such_approval`, `not_an_approver`, and the engine's own refusals.
+Refuses: `approval_decided`, `decliner_is_subject`, `no_such_approval`, `not_an_approver`, and the engine's own refusals.
 
 ## What each read answers
 
