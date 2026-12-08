@@ -53,6 +53,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`finishStaffPasskey`](#finishstaffpasskey) | operator | no | yes | yes | internal |
 | [`startStaffStepUp`](#startstaffstepup) | operator | no | no | yes | internal |
 | [`finishStaffStepUp`](#finishstaffstepup) | operator | no | no | yes | internal |
+| [`signInStaffWithGoogle`](#signinstaffwithgoogle) | staff signing in | no | no | yes | internal |
+| [`finishStaffGoogleStepUp`](#finishstaffgooglestepup) | operator | no | no | yes | internal |
 | [`removeStaff`](#removestaff) | operator | no | yes | yes | internal |
 | [`resetStaffPasskeys`](#resetstaffpasskeys) | operator | operator | yes | yes | internal |
 | [`enrolFirstOperator`](#enrolfirstoperator) | job | no | no | no | internal |
@@ -1199,6 +1201,55 @@ Answer:
 ```
 
 Refuses: `no_such_session`, `no_such_sign_in`, `passkey_not_verified`, and the engine's own refusals.
+
+### signInStaffWithGoogle
+
+Where staff sign in with Google alone (staging only, POL-259): after Google verifies a Pollen Workspace account, starts a staff session, making the account an operator on its first sign-in. Someone removed from staff stays out.
+
+Params:
+
+```
+{
+  sessionTokenHash: string
+}
+```
+
+Answer:
+
+```
+{
+  personId: string (uuid)
+  sessionId: string (uuid)
+  enrolled: boolean
+  expiresAt: string (date-time)
+}
+```
+
+Refuses: `not_staff`, and the engine's own refusals.
+
+### finishStaffGoogleStepUp
+
+Where staff sign in with Google alone (staging only, POL-259): checks that a fresh Google sign-in answered the operator's step-up challenge (its ID token carries the challenge as its nonce, and names the operator's own Google account), and records the step-up against their staff session.
+
+Params:
+
+```
+{
+  tokenHash: string
+  googleSubject: string
+  nonce?: string
+}
+```
+
+Answer:
+
+```
+{
+  steppedUpAt: string (date-time)
+}
+```
+
+Refuses: `google_not_verified`, `no_such_session`, `no_such_sign_in`, and the engine's own refusals.
 
 ### removeStaff
 

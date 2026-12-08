@@ -8,7 +8,7 @@ title: "The staff host"
 
 Operators sign in on each environment's staff service (`pollen-staff-<environment>`), never on the customer API (POL-72): Google with Pollen's Workspace account, then a passkey registered with Pollen. It is the same image with `POLLEN_DOOR=staff`, its own host and its own cookie. A customer session never works there, nor a staff session on the customer host.
 
-Staging has one since POL-257: `pollen-staff-staging` at `https://admin-staging.pollengiving.com`. Prod has none yet: `admin.` has a Cloudflare Access application ("Staff dashboard") but no DNS record or service.
+Staging has one since POL-257: `pollen-staff-staging` at `https://admin-staging.pollengiving.com`. Since POL-259 its staff sign in with Google alone (below). Prod has none yet: `admin.` has a Cloudflare Access application ("Staff dashboard") but no DNS record or service.
 
 Setting one up:
 
@@ -21,6 +21,8 @@ Setting one up:
 7. **Check from outside:** `/health` answers `ok`; `https://<host>/staff/sign-in/config` answers 200 with the Google client id, not 403 (the secrets match) nor 503 (Google is live); then sign in, add a test sponsor, and turn on its API access (a passkey prompt).
 
 Each operator may register a second passkey once signed in. With the fake Google (local, and any staff service without `POLLEN_GOOGLE_PROVIDER`), `GET /staff/sign-in/config` answers 503 and the sign-in page says staff sign-in is unavailable. The stubbed operator secret stays on the customer API in local and staging; retiring it is POL-95's.
+
+**Google alone, on staging (POL-259).** `render.yaml` sets `POLLEN_STAFF_SIGN_IN=google-only` on `pollen-staff-staging` only. There, any verified account in Pollen's Workspace domain becomes an operator the first time it signs in with Google: no enrolment code, no `enrol.ts`, no passkey. Someone removed from staff stays out. A step-up (turning on a sponsor's API access, removing staff) asks the operator to sign in with Google again: Pollen issues a nonce, and the new ID token must carry it and name the operator's own account. Prod refuses to start with the setting ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey) as amended), and its staff keep Google, a code and a passkey. To turn it off on staging, take the setting out of `render.yaml`; operators made with Google alone then need a passkey, through a reset by two operators.
 
 Signed in, an operator sees the staff console (POL-95), cut to setting up a sponsor's API access: the sponsors by name with a search, **Add a sponsor**, and a sponsor's page with its **API access** switch (a passkey step-up; turning it off asks to confirm first, since every key of the sponsor stops at once) and its API keys, each with **Revoke**.
 
