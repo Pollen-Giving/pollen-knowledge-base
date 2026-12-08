@@ -100,12 +100,12 @@ stepUp: true,
 
 **Staff sessions (planned).** Staff get their own session cookie on a separate admin host. A WorkOS token is never proof that a second factor happened: each step-up will be Pollen's own action, recorded against the session.
 
-**API keys (planned).** A key is 32 random bytes, prefixed `pollen_live_` or `pollen_test_`, and shown once. Pollen stores only its SHA-256 and its last four characters, so nothing outside Pollen sits in the request path. The action log names the API client by key id and label.
+**API keys.** A key is 32 random bytes, prefixed `pollen_live_` or `pollen_test_`, and shown once, to the person who issued it or proposed it. Pollen stores only its SHA-256 and its last four characters, so nothing outside Pollen sits in the request path. The action log names the API client by key id and label.
 
 **Audit.** A successful sign-in is the `signIn` action, in the same request that creates the session. A failed one is a refused `signIn` from WorkOS's event; a bad code in the request writes nothing. Issuing and revoking keys will be actions too.
 
 <Note>
-  **What exists today.** Built: `POST /sign-in` and `POST /sign-out`, the `people`, `sessions` and `sponsor_members` tables, the session cookie checked on every request, the same-origin check, the `Pollen-Member` header, every actor kind above, `mayRun` with sponsor roles, `needsAPerson`, the member actions, WorkOS's events through the inbox, and the stubbed operator on local and staging. The Sign-in interface has only Pollen's fake so far: deployed, the fake issues no codes, so `/sign-in` answers 401 on staging and demo, and prod, with no live adapter, answers 503. Not built: the live WorkOS adapter, staff sign-in (POL-72), step-up enforcement (POL-79), nonprofit members, factors and factor resets, Approvals, and API keys.
+  **What exists today.** Built: `POST /sign-in` and `POST /sign-out`, the `people`, `sessions` and `sponsor_members` tables, the session cookie checked on every request, the same-origin check, the `Pollen-Member` header, every actor kind above, `mayRun` with sponsor roles, `needsAPerson`, the member actions, WorkOS's events through the inbox, and the stubbed operator on local and staging. The Sign-in interface has only Pollen's fake so far: deployed, the fake issues no codes, so `/sign-in` answers 401 on staging and demo, and prod, with no live adapter, answers 503. Not built: the live WorkOS adapter, staff sign-in (POL-72), step-up enforcement (POL-79), nonprofit members, and factors and factor resets. Approvals and API keys are in the code, including the two-admin grants key (`issueGrantsKey`, `rotateGrantsKey`).
 </Note>
 
 ## What this means for your work

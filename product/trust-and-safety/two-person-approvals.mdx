@@ -17,6 +17,10 @@ Some actions in Pollen are too risky for one person to take alone: releasing mon
 
 A new admin on a sponsor's or nonprofit's team also counts only once an operator approves.
 
+A two-person action is proposed and approved by operators alone, or by one sponsor's members alone, never a mix. A sponsor member's Approval names that sponsor, so only that sponsor and Pollen can see it. Another sponsor's admin can't find it, and an operator, who can see it, isn't allowed to approve it ([ADR 0009](/reference/decisions/0009-two-person-actions-go-through-one-approval)).
+
+A grants key is made when it is proposed. The proposer, and no one else, sees its secret then, once. The Approval keeps only the key's id, hash, last four characters and environment, and the approver never sees the secret. The key is written, and works, only once a second admin approves. If the Approval is declined or withdrawn, the key never exists. Rotating a grants key works the same way, and a rotation approved after its old key was revoked or rotated is refused ([ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys)). Revoking a key stays one admin, alone, at once.
+
 For a release, the person who uploaded the batch can't approve it. A sponsor's own system, using an API key, can never release a batch alone: release always needs a person's approval.
 
 <Info>
@@ -56,6 +60,7 @@ Earlier, each kind of object carried its own pair of "prepared by" and "approved
 
 - The proposer can never approve their own action.
 - Every release takes two of the sponsor's people, and the uploader can't approve.
+- A sponsor's Approval is proposed and approved by that sponsor's members only.
 - Every operator money action and account fix takes two operators.
 - Checks run again at approval, so an approved action can still be refused.
 - An operator's check of a claim's evidence is evidence, not an approval.
