@@ -20,6 +20,8 @@ Anything that moves money or changes who has access always needs a person on Pol
 
 There are limits on how many invitations a sponsor can send in an hour and in a day, so a mistake can't flood nonprofits with mail. If a sponsor needs more, they ask us.
 
+Each key also has a per-minute budget, one for lookups and one for actions such as inviting. A grants key gets 300 lookups and 60 actions a minute; a viewer key gets 300 lookups and 30 actions. A call over budget is refused with `rate_limited` and a `Retry-After` header saying when to try again, and it doesn't count against the budget. Every answer also says how much is left, in the `RateLimit-Policy` and `RateLimit` headers. The developer site lists these numbers.
+
 ## API keys, in plain terms
 
 A sponsor's system proves who it is with an **API key**: a long secret, like a password that belongs to the system rather than a person.

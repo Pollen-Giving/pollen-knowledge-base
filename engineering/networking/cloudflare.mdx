@@ -73,11 +73,11 @@ When a request fails, first work out which side of Cloudflare it failed on. [Deb
 
 | What the caller sees | Whose problem |
 | --- | --- |
-| A Cloudflare-branded page, or `429` from the rate limit | Cloudflare's rules |
+| A Cloudflare-branded page, or `429` from the rate limit with no JSON `code` | Cloudflare's rules |
 | `520`, `521`, `522`, `524` | Render isn't answering |
 | `525`, `526` | TLS between Cloudflare and Render |
 | `403` with the body `forbidden` | The app's origin check: the secret doesn't match |
-| A JSON refusal with a `code` | The app itself |
+| A JSON refusal with a `code`, including `429` with `rate_limited` (a key's own budget) | The app itself |
 
 Every response carries a `cf-ray` header you can search in Cloudflare's Security events.
 
