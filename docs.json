@@ -106,6 +106,12 @@
             "$ref": "./reference/flows-navigation.json"
           },
           {
+            "group": "Public API",
+            "pages": [
+              "product/public-api/ways-in"
+            ]
+          },
+          {
             "group": "Trust & safety",
             "pages": [
               "product/trust-and-safety/kyn-rules",
