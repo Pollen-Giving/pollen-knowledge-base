@@ -39,6 +39,9 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`removeMember`](#removemember) | sponsor admin | no | yes | yes | internal |
 | [`resetMemberFactors`](#resetmemberfactors) | sponsor admin | no | yes | yes | internal |
 | [`recordFactorReset`](#recordfactorreset) | provider | no | no | no | internal |
+| [`issueApiKey`](#issueapikey) | sponsor admin | no | yes | yes | internal |
+| [`rotateApiKey`](#rotateapikey) | sponsor admin | no | yes | yes | internal |
+| [`revokeApiKey`](#revokeapikey) | sponsor admin | no | no | yes | internal |
 | [`startStaffSignIn`](#startstaffsignin) | staff signing in | no | no | yes | internal |
 | [`finishStaffSignIn`](#finishstaffsignin) | staff signing in | no | no | yes | internal |
 | [`startStaffPasskey`](#startstaffpasskey) | operator | no | yes | yes | internal |
@@ -117,6 +120,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`testEmail`](#testemail) | no | internal |
 | [`teamMembers`](#teammembers) | no | internal |
 | [`memberships`](#memberships) | no | internal |
+| [`apiKeys`](#apikeys) | no | internal |
 | [`myActiveClaim`](#myactiveclaim) | no | internal |
 | [`myClaimExpiry`](#myclaimexpiry) | no | internal |
 | [`unexpectedClaimReports`](#unexpectedclaimreports) | no | internal |
@@ -136,7 +140,7 @@ Besides its own codes, any action or read can be refused by the engine itself.
 | --- | --- |
 | `invalid_params` | The params don't fit the schema. Actions and reads. |
 | `needs_a_person` | The action needs a person, and an API client, job or provider asked. Actions only. |
-| `no_such_api_key` | An API client asked: no keys are issued yet ([ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys)). |
+| `no_such_api_key` | An API client asked with a key that is unknown, revoked, past its rotation overlap, or for the other environment ([ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys)). Actions and reads. |
 | `not_staff` | A person asked as an operator, and isn't one. |
 | `not_a_member` | A person asked for a team they aren't an active member of. Actions and reads. |
 | `wrong_party_host` | A person asked for a team on the other party's host ([ADR 0030](/reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party)). Actions and reads. |
@@ -823,6 +827,86 @@ Answer:
 ```
 
 Refuses: `no_such_member`, and the engine's own refusals.
+
+### issueApiKey
+
+A sponsor admin issues an API key with a label and an optional IP allowlist. The secret is in this answer only: Pollen keeps its hash and last four characters. A grants key takes two admins, and isn't issued here yet.
+
+Params:
+
+```
+{
+  label: string
+  role: "grants" | "viewer"
+  allowlist?: string[]
+}
+```
+
+Answer:
+
+```
+{
+  keyId: string (uuid)
+  secret: string
+  lastFour: string
+  label: string
+  role: "grants" | "viewer"
+  environment: "live" | "test"
+}
+```
+
+Refuses: `grants_key_needs_two_admins`, and the engine's own refusals.
+
+### rotateApiKey
+
+A sponsor admin rotates an API key: a new key with the same role, label and allowlist is issued, its secret in this answer only, and the old key keeps working for 7 days.
+
+Params:
+
+```
+{
+  keyId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  keyId: string (uuid)
+  secret: string
+  lastFour: string
+  label: string
+  role: "grants" | "viewer"
+  environment: "live" | "test"
+  replaces: string (uuid)
+  replacedKeyRetiresAt: string (date-time)
+}
+```
+
+Refuses: `api_key_revoked`, `api_key_rotated`, `no_such_api_key`, and the engine's own refusals.
+
+### revokeApiKey
+
+A sponsor admin revokes an API key, alone and with no second factor. It stops working at once, and so does a rotated key's overlap.
+
+Params:
+
+```
+{
+  keyId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  keyId: string (uuid)
+}
+```
+
+Refuses: `api_key_revoked`, `no_such_api_key`, and the engine's own refusals.
 
 ### startStaffSignIn
 
@@ -2917,6 +3001,38 @@ Answer:
 ```
 
 Refuses: `no_such_member`, and the engine's own refusals.
+
+### apiKeys
+
+The API keys of the sponsor you act for, newest first: label, role, environment, last four characters, allowlist, state, and when each was issued, last used, rotated or revoked.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  label: string
+  role: "grants" | "viewer"
+  environment: "live" | "test"
+  lastFour: string
+  allowlist: string[]
+  state: string
+  issuedByMemberId: string (uuid)
+  issuedAt: string (date-time)
+  replacesId: string (uuid) | null
+  retiresAt: string (date-time) | null
+  revokedAt: string (date-time) | null
+  lastUsedAt: string (date-time) | null
+}[]
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
 
 ### myActiveClaim
 

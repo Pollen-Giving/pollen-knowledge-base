@@ -243,11 +243,11 @@ Who asked for an action: a person (acting as one of their members, as an operato
 _Avoid_: User, principal, caller
 
 **API client**:
-A sponsor's own system acting for that sponsor through Pollen's API, with one role, identified by the API key it presents. Not in the MVP.
+A sponsor's own system acting for that sponsor through Pollen's API, with one role, identified by the API key it presents.
 _Avoid_: Integration, bot, service account
 
 **API key**:
-The secret Pollen issues to a sponsor so its system can act as an API client. It belongs to the sponsor, carries one role (grants or viewer, never admin), and works in one environment only. Not in the MVP.
+The secret Pollen issues to a sponsor so its system can act as an API client. It belongs to the sponsor, carries one role (grants or viewer, never admin), and works in one environment only. Rotating one issues a new key; the old one keeps working for 7 days.
 _Avoid_: Secret key, credential (as a defined term)
 
 **Developer site**:

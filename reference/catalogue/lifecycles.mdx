@@ -6,6 +6,17 @@ title: "Lifecycles"
   Synced from [`docs/generated/lifecycles.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/generated/lifecycles.md) in the pollen repo. `npm run docs:gen` writes it from the code, so change the code there: changes made here are overwritten on the next sync.
 </Note>
 
+## apiKey
+
+```mermaid
+stateDiagram-v2
+  [*] --> active
+  active --> rotated
+  active --> revoked
+  rotated --> revoked
+  revoked --> [*]
+```
+
 ## approval
 
 ```mermaid
