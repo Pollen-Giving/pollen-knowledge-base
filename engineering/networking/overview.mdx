@@ -11,7 +11,7 @@ flowchart TB
   People["People and API clients"]
   Prov["Providers"]
   CF["Cloudflare shield (ADR 0020)"]
-  RD["Render custom domains: staging., sponsor-staging., nonprofit-staging., demo., sponsor-demo., nonprofit-demo., www.; staff admin host and api. planned"]
+  RD["Render custom domains: staging., sponsor-staging., nonprofit-staging., demo., sponsor-demo., nonprofit-demo., www.; api-staging. and api.; staff admin host planned"]
   ORD["onrender.com address (on until monitors move; /health only)"]
   API["API service"]
   W["Worker"]
@@ -37,7 +37,7 @@ flowchart TB
 Solid lines are declared in the repo. Dashed lines are decided, partly built, or refused.
 
 <Note>
-  **What the repo says today vs decided** (checked 2026-12-02). In the repo: the API and the worker for staging, demo and prod, each reaching its database only through its own Private Link; each API's custom domains (staging: `staging.`, `sponsor-staging.` and `nonprofit-staging.`; demo: `demo.`, `sponsor-demo.` and `nonprofit-demo.`; prod: `www.` only, all under `pollengiving.com`), its `onrender.com` address turned off (`renderSubdomainPolicy: disabled`), and the origin-secret check that refuses any request not passed on by Cloudflare. Dashboard settings the repo can't show: Squarespace DNS, the Cloudflare zone and its rules, prod's `sponsor.` and `nonprofit.` on Vercel (planned to move to Render behind Cloudflare, POL-148), and, until the DNS move is made, the apex and `www.`, and the handbook on Mintlify. The outbox and inbox are built, but only the fake Email provider is wired up, and it runs inside the worker, so no provider call leaves Render yet. Decided but not built: `api.` and the staff admin host (ADRs 0019 and 0020), and the developer site at `developers.` (ADR 0031). Whether the Squarespace DNS has been moved to Cloudflare, and which hosts are proxied, is not confirmed by the sources.
+  **What the repo says today vs decided** (checked 2026-12-02). In the repo: the API and the worker for staging, demo and prod, each reaching its database only through its own Private Link; each API's custom domains (staging: `staging.`, `sponsor-staging.` and `nonprofit-staging.`; demo: `demo.`, `sponsor-demo.` and `nonprofit-demo.`; prod: `www.` only, all under `pollengiving.com`), its `onrender.com` address turned off (`renderSubdomainPolicy: disabled`), and the origin-secret check that refuses any request not passed on by Cloudflare. Dashboard settings the repo can't show: Squarespace DNS, the Cloudflare zone and its rules, prod's `sponsor.` and `nonprofit.` on Vercel (planned to move to Render behind Cloudflare, POL-148), and, until the DNS move is made, the apex and `www.`, and the handbook on Mintlify. The outbox and inbox are built, but only the fake Email provider is wired up, and it runs inside the worker, so no provider call leaves Render yet. The public API's hosts, `api-staging.` and `api.`, are declared as custom domains of the staging and prod API (POL-239), but whether their DNS records and Cloudflare rule are in place is not confirmed by the sources. Decided but not built: the staff admin host (ADR 0020), and the developer site at `developers.` (ADR 0031). Whether the Squarespace DNS has been moved to Cloudflare, and which hosts are proxied, is not confirmed by the sources.
 </Note>
 
 ## DNS: Squarespace
@@ -46,7 +46,7 @@ Solid lines are declared in the repo. Dashed lines are decided, partly built, or
 
 ## The shield: Cloudflare
 
-ADR 0020 puts Cloudflare in front of every public host that reaches Render, from the first deploy. Each environment's API answers at its own hosts: staging at `staging.`, `sponsor-staging.` and `nonprofit-staging.`, demo at `demo.`, `sponsor-demo.` and `nonprofit-demo.`, and prod at `www.pollengiving.com` (ADR 0030; there is no `app.`). Each customer host acts for one party. The staff hosts (`admin.` and so on) come with POL-95, and `api.` later. Cloudflare handles floods, managed firewall rules and bots. The app still decides who is calling. On prod, `www.` serves the landing page, and the apex redirects there (ADR 0027). See [The Cloudflare shield](/engineering/networking/cloudflare).
+ADR 0020 puts Cloudflare in front of every public host that reaches Render, from the first deploy. Each environment's API answers at its own hosts: staging at `staging.`, `sponsor-staging.` and `nonprofit-staging.`, demo at `demo.`, `sponsor-demo.` and `nonprofit-demo.`, and prod at `www.pollengiving.com` (ADR 0030; there is no `app.`). Each customer host acts for one party. The public API answers at `api-staging.` and `api.` (see below), and the staff hosts (`admin.` and so on) come with POL-95. Cloudflare handles floods, managed firewall rules and bots. The app still decides who is calling. On prod, `www.` serves the landing page, and the apex redirects there (ADR 0027). See [The Cloudflare shield](/engineering/networking/cloudflare).
 
 ## The front door: a Render custom domain
 
@@ -54,7 +54,7 @@ Behind Cloudflare, each host is a custom domain on a Render service. Two locks s
 
 ## The API service
 
-`pollen-api-<env>` runs `node src/api/main.ts` on Hono, in Render's Virginia region. It serves `/health`, `POST /actions/<name>`, `GET /reads/<name>` and `POST /inbox/<provider>`. ADR 0019 adds a second service from the same image for the public API, on `api.`, so a flood of API calls can't slow the dashboard. That service doesn't exist yet, and `/v1/` isn't mounted anywhere. See [Render](/engineering/partners/render).
+`pollen-api-<env>` runs `node src/api/main.ts` on Hono, in Render's Virginia region. It serves `/health`, `POST /actions/<name>`, `GET /reads/<name>` and `POST /inbox/<provider>`. The public API's host, `api-staging.` or `api.`, is a custom domain of this same service for now (ADR 0019, as amended by POL-239). The API hands every request on that host to the public API, which serves only `/health` and `/v1/`, and only to bearer API keys; no other host serves `/v1/`. ADR 0019 still plans a second service from the same image, `pollen-public-api-<env>`, for when a flood of API calls could slow the screens or `api.` needs pausing alone. It doesn't exist yet. See [Render](/engineering/partners/render).
 
 ## The worker
 
@@ -115,7 +115,7 @@ Pollen plans to move off Vercel entirely: the hosts still there move to Render b
 ## The full detail
 
 - [ADR 0020](/reference/decisions/0020-cloudflare-shields-every-public-host): Cloudflare in front of every public host.
-- [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine): two hosts and two services on one engine.
+- [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine): two hosts on one engine, and two services when API traffic calls for it.
 - [ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook): the developer site for the public API, the internal catalogue in the handbook.
 - [ADR 0015](/reference/decisions/0015-the-database-is-reached-only-through-a-private-link): the Private Link.
 - [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox) and [ADR 0002](/reference/decisions/0002-actions-run-serializable-and-never-call-providers): the outbox and inbox.

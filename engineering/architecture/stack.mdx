@@ -40,7 +40,7 @@ Zod checks what comes in at runtime. Its schemas are built from the Drizzle colu
 Hono serves HTTP. `src/api/app.ts` serves `/health`, then a route for every action and read in the catalogues: `POST /actions/<name>` and `GET /reads/<name>`. See [The action pattern](/engineering/architecture/action-pattern).
 
 <Note>
-  **What exists today.** Every tool in the table is in use. The API serves `/health`, `POST /actions/addSponsor` and `GET /reads/sponsor`, and the schema has two tables, `sponsors` and `action_log`. The `/v1/` public API and the OpenAPI document are not built yet. Until people sign in, the only asker a deployed app knows is a stubbed operator, by a shared secret (`POLLEN_STUB_OPERATOR_SECRET`) on local and staging; demo and prod answer every action with 401.
+  **What exists today.** Every tool in the table is in use. The API serves `/health`, `POST /actions/addSponsor` and `GET /reads/sponsor`, and the schema has two tables, `sponsors` and `action_log`. The `/v1/` public API is served only on the `api-staging.` and `api.` hosts, to bearer API keys (POL-239). Until people sign in, the only asker a deployed app knows is a stubbed operator, by a shared secret (`POLLEN_STUB_OPERATOR_SECRET`) on local and staging; demo and prod answer every action with 401.
 </Note>
 
 ## Money, tests and hosting

@@ -19,7 +19,7 @@ Render already runs on Cloudflare, and it supports a Cloudflare-proxied custom d
 | `demo.`, `sponsor-demo.`, `nonprofit-demo.` | The demo API, the same three | Declared in `render.yaml` |
 | `www.pollengiving.com` | The prod API, and the landing page | Declared in `render.yaml` |
 | The staff hosts (`admin.` and so on) | Operators' sign-in and screens | With POL-95 |
-| `api.` | The public API, as a second Render service | When the public API exists |
+| `api-staging.`, `api.` | The public API, answered by the same service as the screens for now (ADR 0019, POL-239) | Declared in `render.yaml`; DNS and the Cloudflare rule by hand (the runbook's "Opening `api.`") |
 
 All hosts are under `pollengiving.com`, and there is no `app.` (ADR 0030). The prod API answers `www.` with the landing page, and the apex redirects there (ADR 0027). Prod's `sponsor.` and `nonprofit.` stay on Vercel as DNS-only records until POL-148, so they are not shielded yet. Each environment's transform rule lists that environment's hosts exactly, so a host left out answers `forbidden` to everything but `/health`; the runbook's "Adding a host" has the steps. `www` and the apex moved off Vercel on 2026-12-02: `www` is a proxied record to the prod service, and the apex is proxied only for the redirect. The handbook (on Mintlify) is not part of this decision, and neither is the developer site at `developers.` (ADR 0031), which is DNS only like `handbook.` because Mintlify runs its own edge. The other hosts on Vercel aren't either, but the plan is to move them to Render behind Cloudflare too, which would put every Pollen host behind this shield. See [How traffic flows](/engineering/networking/overview#the-website-and-other-vercel-hosts).
 
@@ -84,7 +84,7 @@ Every response carries a `cf-ray` header you can search in Cloudflare's Security
 ## What's built today
 
 <Note>
-  Checked against the code, `render.yaml` and the runbook on 2026-12-03. Built: the origin check in `src/api/app.ts`, the start-up rule in `src/environment.ts`, and `render.yaml`, which gives each API its custom domains and declares `POLLEN_ORIGIN_SECRET`. Each `onrender.com` address is off (`renderSubdomainPolicy: disabled`), and Better Stack checks `/health` on the custom domains. Not built: the `api.` service and the staff hosts. The Cloudflare account, DNS records and transform rules are dashboard settings, so the sources can't confirm they are in place.
+  Checked against the code, `render.yaml` and the runbook on 2026-12-03. Built: the origin check in `src/api/app.ts`, the start-up rule in `src/environment.ts`, and `render.yaml`, which gives each API its custom domains and declares `POLLEN_ORIGIN_SECRET`. Each `onrender.com` address is off (`renderSubdomainPolicy: disabled`), and Better Stack checks `/health` on the custom domains. `render.yaml` also declares `api-staging.` and `api.` as custom domains of the staging and prod API, and the code hands every request on that host to the public API, which serves only `/health` and `/v1/` to bearer API keys. Not built: a separate service for the public API (it waits until API traffic could slow the screens, or `api.` needs pausing alone) and the staff hosts. The Cloudflare account, DNS records and transform rules are dashboard settings, so the sources can't confirm they are in place.
 </Note>
 
 <Info>
