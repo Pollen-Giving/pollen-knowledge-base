@@ -18,6 +18,8 @@ _Amended by Arjun, 2026-12-08: customers may also sign in with an email and pass
 
 The sheet asks for a second factor on every sign-in (F-F2) and puts single sign-on out of the MVP (O-06), but we intend to onboard national donor-advised funds whose IT teams will require SAML. Tributary built its own passwords, sessions and emailed links, with no second factor. POL-46 compared the providers; this settles the provider part of POL-47. We split sign-in in two. Sponsor and nonprofit members sign in through WorkOS AuthKit, which gives us SAML per sponsor and an Admin Portal their IT teams set up themselves. Pollen staff never touch WorkOS: they sign in with Google, limited to Pollen's Workspace domain, and then with a passkey registered with Pollen, on a separate admin host. A flaw or phishing page on customer sign-in can't produce a staff session, and taking over a staff member's Google account isn't enough to get in.
 
+_Amended by [ADR 0030](/reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party) (POL-172). Pollen runs customer passkeys on its own screens with the relying party ID `pollengiving.com` across the sponsor and nonprofit hosts. WorkOS handles Google, Microsoft, email codes, SAML, TOTP and SMS. Staff passkeys remain specific to the staff host._
+
 ## Considered options
 
 - **Better Auth, a library on our Drizzle and Postgres.** Free, keeps people and sessions in our database, and sends every email through our code. But its SAML plugin needs hardening before production (by default any signed-in user can register a provider, and its redirects aren't checked), there's no admin portal for a sponsor's IT team, and we'd own all the auth security work in the pen test.

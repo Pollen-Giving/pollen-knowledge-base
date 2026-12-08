@@ -30,6 +30,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`recordTestEmailDelivery`](#recordtestemaildelivery) | provider | no | no | no | internal |
 | [`signIn`](#signin) | signing in; provider | no | no | no | internal |
 | [`signOut`](#signout) | person; operator | no | no | yes | internal |
+| [`confirmCustomerStepUp`](#confirmcustomerstepup) | person | no | no | yes | internal |
 | [`stepUp`](#stepup) | person | no | no | yes | internal |
 | [`revokeSession`](#revokesession) | provider | no | no | no | internal |
 | [`inviteFirstMember`](#invitefirstmember) | operator | no | yes | yes | internal |
@@ -56,6 +57,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`resetStaffPasskeys`](#resetstaffpasskeys) | operator | operator | yes | yes | internal |
 | [`enrolFirstOperator`](#enrolfirstoperator) | job | no | no | no | internal |
 | [`openClaim`](#openclaim) | person | no | no | yes | internal |
+| [`authorizePersonCheckHandoff`](#authorizepersoncheckhandoff) | person | no | no | yes | internal |
 | [`reportUnexpectedClaim`](#reportunexpectedclaim) | person | no | no | yes | internal |
 | [`recordPersonCheckStarted`](#recordpersoncheckstarted) | provider | no | no | no | internal |
 | [`recordPersonCheckFinished`](#recordpersoncheckfinished) | provider | no | no | no | internal |
@@ -80,6 +82,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`uploadIrsLetter`](#uploadirsletter) | person | no | no | yes | internal |
 | [`reencryptDocument`](#reencryptdocument) | job | no | no | no | internal |
 | [`addOperatorEvidence`](#addoperatorevidence) | operator | no | yes | yes | internal |
+| [`startStripeBankLink`](#startstripebanklink) | person | no | yes | yes | internal |
+| [`recordStripeBankLink`](#recordstripebanklink) | provider | no | no | no | internal |
 | [`connectBankAccount`](#connectbankaccount) | person | no | yes | yes | internal |
 | [`recordBankConnection`](#recordbankconnection) | provider | no | no | no | internal |
 | [`recordBankOwnership`](#recordbankownership) | provider | no | no | no | internal |
@@ -126,6 +130,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`testEmail`](#testemail) | no | internal |
 | [`teamMembers`](#teammembers) | no | internal |
 | [`memberships`](#memberships) | no | internal |
+| [`claimInvitation`](#claiminvitation) | no | internal |
 | [`apiKeys`](#apikeys) | no | internal |
 | [`sponsorApiKeys`](#sponsorapikeys) | no | internal |
 | [`openCases`](#opencases) | no | internal |
@@ -599,6 +604,30 @@ Answer:
 
 Refuses: `no_such_session`, `session_ended`, and the engine's own refusals.
 
+### confirmCustomerStepUp
+
+Records a fresh second factor on the active customer session that requested it.
+
+Params:
+
+```
+{
+  challengeExpiresAt: string (date-time)
+  attemptHash: string
+  signature: string
+}
+```
+
+Answer:
+
+```
+{
+  verifiedAt: string (date-time)
+}
+```
+
+Refuses: `step_up_expired`, and the engine's own refusals.
+
 ### stepUp
 
 Records that the person just confirmed one of their second factors with WorkOS, in this session: for five minutes, it may run actions that need a step-up. A wrong code is a refusal.
@@ -626,7 +655,7 @@ Refuses: `no_such_session`, `session_ended`, `step_up_failed`, and the engine's 
 
 ### revokeSession
 
-Ends the Pollen session WorkOS revoked, so it stops working at once.
+Ends the Pollen sessions WorkOS revoked, so they stop working at once.
 
 Params:
 
@@ -644,7 +673,7 @@ Answer:
 }
 ```
 
-Refuses: `no_such_session`, `session_ended`, and the engine's own refusals.
+Refuses: `not_yet_session_started`, `session_ended`, and the engine's own refusals.
 
 ### inviteFirstMember
 
@@ -1267,6 +1296,29 @@ Answer:
 
 Refuses: `claim_in_progress`, `no_such_nonprofit`, `nonprofit_check_outstanding`, `not_invited`, and the engine's own refusals.
 
+### authorizePersonCheckHandoff
+
+Records the signed-in claimant's request for their active person-check handoff.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  reference: string
+  personId: string (uuid)
+}
+```
+
+Refuses: `no_such_person_check`, and the engine's own refusals.
+
 ### reportUnexpectedClaim
 
 A colleague who was asked to coordinate can alert an operator without changing the existing claim.
@@ -1331,7 +1383,7 @@ Params:
 ```
 {
   reference: string
-  status: "passed" | "failed"
+  status?: "passed" | "failed"
 }
 ```
 
@@ -1365,7 +1417,7 @@ Params:
     }
   }
   details?: {
-    status: "failed"
+    status: "failed" | "pending"
   } | {
     status: "passed"
     name: string
@@ -2093,9 +2145,61 @@ Answer:
 
 Refuses: `address_only_at_11a`, `amends_not_yours`, `amends_superseded`, `amends_unknown`, `binding_missing`, `binding_only_at_13`, `checks_outstanding`, `claim_decided`, `claim_not_open`, `evidence_changed`, `evidence_not_ticked`, `evidence_ticked_twice`, `no_bank_account`, `no_such_claim`, `no_such_evidence`, `operator_already_found`, `shared_account_in_use`, `shared_parent_only_at_8a`, `ticks_only_at_13`, and the engine's own refusals.
 
+### startStripeBankLink
+
+Consents to reading ownership data from the nonprofit's own account for this claim after a fresh second-factor check.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  consentVersion: "stripe-bank-verification-v1"
+  ownAccountWarned: true
+}
+```
+
+Answer:
+
+```
+{
+  stripeLinkId: string (uuid)
+}
+```
+
+Refuses: `claim_not_open`, `claim_objected`, `no_such_claim`, `stripe_bank_step_up_required`, and the engine's own refusals.
+
+### recordStripeBankLink
+
+Records the encrypted Stripe Financial Connections session for an active claim.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered" | "declined"
+  }
+  details?: {
+    ciphertext: string (base64)
+  }
+}
+```
+
+Answer:
+
+```
+{
+  ready: boolean
+}
+```
+
+Refuses: `no_such_stripe_bank_link`, and the engine's own refusals.
+
 ### connectBankAccount
 
-The claimant connects the exact account grants will go to, through the bank-data provider's flow.
+The claimant connects an exact account through the bank-data provider's flow.
 
 Params:
 
@@ -2105,6 +2209,9 @@ Params:
   publicToken: string
   bankRef: string
   ownAccountWarned: true
+} | {
+  claimId: string (uuid)
+  stripeLinkId: string (uuid)
 }
 ```
 
@@ -2117,7 +2224,7 @@ Answer:
 }
 ```
 
-Refuses: `claim_not_open`, `claim_objected`, `no_such_claim`, and the engine's own refusals.
+Refuses: `claim_not_open`, `claim_objected`, `no_such_claim`, `no_such_stripe_bank_link`, `stripe_bank_link_stale`, and the engine's own refusals.
 
 ### recordBankConnection
 
@@ -2143,8 +2250,15 @@ Params:
     token: string
     keyVersion: integer
     lastFour: string
-    numberIndex: string
     loginSize: integer
+    numberIndex: string
+  } | {
+    connectionId: string
+    token: string
+    keyVersion: integer
+    lastFour: string
+    loginSize: 1
+    stripeAccountAlias: string
   }
 }
 ```
@@ -2159,7 +2273,7 @@ Answer:
 }
 ```
 
-Refuses: `connection_without_result`, `no_such_bank_account`, and the engine's own refusals.
+Refuses: `bank_connection_provider_mismatch`, `connection_without_result`, `no_such_bank_account`, and the engine's own refusals.
 
 ### recordBankOwnership
 
@@ -3244,6 +3358,38 @@ Answer:
 ```
 
 Refuses: `no_such_member`, and the engine's own refusals.
+
+### claimInvitation
+
+Public facts about this nonprofit and the signed-in claimant's own next step.
+
+Params:
+
+```
+{
+  nonprofitId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  organization: {
+    name: string
+    ein: string
+  }
+  claim: {
+    id: string (uuid)
+    lane: "Verified" | "Review" | "Blocked" | null
+    personCheck: "passed" | "failed" | "preparing" | "ready"
+    connected: boolean
+    letter: string | null
+  } | null
+}
+```
+
+Refuses: `no_such_invitation`, and the engine's own refusals.
 
 ### apiKeys
 

@@ -1,0 +1,20 @@
+---
+title: "Stripe Financial Connections on staging"
+---
+
+<Note>
+  Synced from [`docs/runbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#stripe-financial-connections-on-staging) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+Use a Stripe sandbox for the ordinary KYN mail route (POL-214, POL-218). Set
+`POLLEN_BANK_DATA_PROVIDER=sandbox` on the customer API and worker. Set
+`POLLEN_STRIPE_BANK_PUBLISHABLE_KEY` on the API and
+`POLLEN_STRIPE_BANK_DATA_SECRET_KEY` in the worker’s Render secret store.
+Both keys must belong to the same sandbox. The worker creates a Customer and
+a Financial Connections Session, retrieves the session and exact account,
+and refreshes and reads ownership under API version `2026-11-18.endive`.
+The claimant's bank screen requires a fresh WorkOS challenge. Its Stripe.js
+collection is limited to one checking or savings account. A connected account
+can receive the verification letter while ownership is pending. The ordinary
+decision still requires cross-nonprofit reuse evidence. The 180-day shortcut
+is disabled.

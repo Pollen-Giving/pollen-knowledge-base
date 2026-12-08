@@ -8,6 +8,7 @@
     "reference/runbooks/reaching-the-database-by-hand-break-glass",
     "reference/runbooks/turning-on-the-shield",
     "reference/runbooks/workos-sign-in-on-staging",
+    "reference/runbooks/workos-customer-google-sign-in-in-staging",
     "reference/runbooks/opening-api",
     "reference/runbooks/the-developer-site",
     "reference/runbooks/moving-www-and-the-apex",
@@ -26,6 +27,7 @@
     "reference/runbooks/scheduled-job-alerts",
     "reference/runbooks/invitation-limits-and-alerts",
     "reference/runbooks/paging",
-    "reference/runbooks/removing-demo"
+    "reference/runbooks/removing-demo",
+    "reference/runbooks/stripe-financial-connections-on-staging"
   ]
 }

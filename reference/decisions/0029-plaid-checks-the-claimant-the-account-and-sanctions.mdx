@@ -15,12 +15,29 @@ Pollen buys identity checks, bank data, sanctions screening, email and print-and
 ## Decisions
 
 - **Sign-in: unchanged.** WorkOS signs customers in, with their second factor, and staff use Google and a passkey ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)).
-- **Person check: Plaid Identity Verification.** An ID document, a selfie and a liveness check (flow step 20), through a template that requires all three. Pollen checks the template id and version Plaid returns, then fetches Plaid's finished result and binds it to the person and the attempt. A completed hosted flow, a redirect, a callback or a manual override is not a pass. The evidence is the outcome and Plaid's reference; the verified identity it yields is the name and date of birth read from the ID document. Plaid doesn't verify the document's address, so the person check yields no address: the Plaid adapter leaves `VerifiedIdentity.homeAddress` empty.
+- **Original person check (superseded by the Stripe amendment below): Plaid Identity Verification.** An ID document, a selfie and a liveness check (flow step 20), through a template that requires all three. Pollen checks the template id and version Plaid returns, then fetches Plaid's finished result and binds it to the person and the attempt. A completed hosted flow, a redirect, a callback or a manual override is not a pass. The evidence is the outcome and Plaid's reference; the verified identity it yields is the name and date of birth read from the ID document. Plaid doesn't verify the document's address, so the person check yields no address: the Plaid adapter leaves `VerifiedIdentity.homeAddress` empty.
 - **Bank account: Plaid, in a separate Link session.** Auth identifies the exact account the claimant picks (step 28). Plaid's Identity product supplies the account's owner names, compared with the nonprofit's legal name or a verified alias (step 29). Transactions supplies the history the bank returns (step 33). The standard route stays off until POL-106 shows what history comes back; asking for 730 days doesn't establish 12 months. So the MVP takes the mail route.
 - **Sanctions screening: OpenSanctions hosted trial, limited to OFAC (POL-217).** Screen the legal nonprofit during sponsor lookup, before invitation (step 7). During the claim, reuse a current nonprofit clearance and screen the verified claimant (step 21). Query the U.S. Treasury's Specially Designated Nationals and Blocked Persons List and Consolidated Non-SDN List. Pollen's rules decide from the screening evidence and operator findings. [OFAC Sanctions List Service](https://ofac.treasury.gov/sanctions-list-service)
 - **Email: Resend.** Sign-in codes, invitations, domain-verification links (step 25) and updates. A delivered email is never evidence.
 - **Mail: Lob.** It checks the postal address and sends invitation letters and mailed-code letters. Lob's deliverability and tracking, and an address a sponsor typed, don't make an address qualified.
 - **Public records.** The IRS's own releases are the source of federal status and filings, kept as organization records with their retrieval date too. ProPublica can help find a nonprofit but decides nothing. The California Attorney General's "may not operate" list surfaces state listings for an operator (steps 7–9); its silence proves nothing about good standing, or about other states (POL-107). Candid is not used in the MVP.
+
+## Amendment to step 20 — Stripe Identity (POL-213)
+
+Pollen requires document verification, a matching selfie and liveness for the claimant. Pollen accepts Stripe Identity's hosted document check with a required matching selfie as the evidence for this requirement. The worker retrieves the verified session bound to the claimant and claim, then checks that its latest report belongs to that session. Both must require the matching selfie, and the report must show successful document and selfie checks. A signed webhook prompts the worker to fetch those results. Pollen records the verified name and date of birth once and leaves the images with Stripe. POL-218 tracks staging acceptance. [Stripe's selfie checks](https://docs.stripe.com/identity/verification-checks?type=selfie) · [Adapter and evidence](../stripe-identity.md)
+
+The staging customer API and worker use Stripe's sandbox for synthetic acceptance. The staging customer API verifies deliveries with the signing secret for its registered endpoint.
+
+### Stripe Financial Connections on the ordinary mail route (POL-214/215)
+
+A standalone Stripe collection can identify the selected account for its
+ownership check and mailed code. The independent check for the same receiving
+account across nonprofits still requires comparable bank-account identity
+([ADR 0014](/reference/decisions/0014-protected-data-is-ciphertext-under-an-app-held-key)). Stripe's Financial Connections account ID, account-holder names and
+last four digits do not establish that identity across separate Customers.
+When there is no supported equivalent, a claimant may receive and redeem the
+letter, and the decision stays in Review. An operator cannot waive this check.
+The history shortcut stays disabled. See [Stripe's account fields](https://docs.stripe.com/api/financial_connections/accounts/object).
 
 ## Plaid's webhooks are a third exception to [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)
 

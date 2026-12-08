@@ -17,7 +17,7 @@ Rotating the data key:
 
 1. Generate a key (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`) and append it as the next version, such as `1:<old>,2:<new>`, on the environment's API and worker. Update the local copy.
 2. Deploy, so both run with the new version.
-3. Run `node src/protected/reencrypt.ts` from the worker's shell. It re-encrypts every identity under an older version, through the access log as `job:reencrypt`, and logs how many. Run it again until it reports 0.
+3. Run `node src/protected/reencrypt.ts` from the worker's shell. It re-encrypts every identity under an older version, through the access log as `job:reencrypt`, and logs how many. Live Stripe bank links remain readable until selection or expiry (15 minutes). The job clears expired links and reports any links still using an old key as refused. Run it again until it reports 0 reencrypted and 0 refused.
 4. Only then drop the old version from `POLLEN_DATA_KEYS`.
 
 Reading protected data by hand is not possible: the app role has no SELECT on protected columns, and `read_verified_identity` logs every read.
