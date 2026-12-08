@@ -99,6 +99,8 @@ A test fails if any action, read, engine or effect module imports a provider ada
 | `signIn` | signing in, provider | Starts a session, adding the person on first sign-in; WorkOS's failed sign-in is a refusal |
 | `signOut` | person | Ends the request's session |
 | `revokeSession` | provider | Ends a session WorkOS revoked |
+| `inviteFirstMember` | operator | Invites a sponsor's first person; refuses once the sponsor has an active admin |
+| `inviteSponsorMember` | operator | Invites a person to any sponsor's team, in any role, with or without an admin |
 | `inviteMember` | sponsor admin | Invites an address with a role; queues WorkOS's invitation |
 | `recordMemberInvitation`, `recordMemberInvitationEmail` | provider | Record WorkOS's answer (then queue Pollen's email) and the Email provider's |
 | `recordMemberJoined` | provider | From WorkOS's `invitation.accepted`: the member joins as that person |
