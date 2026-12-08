@@ -15,7 +15,7 @@ description: "The lane for claims with incomplete or unclear evidence, and how o
     A claim in Review is a **case**: something a person must look at and settle. Each case says whether Pollen or the sponsor must act.
   </Step>
   <Step title="An operator gathers evidence">
-    The operator finds facts outside the claim and records each one as an operator's finding. Evidence is never edited once recorded.
+    The operator finds facts outside the claim and records each one as an operator's finding. Evidence is never edited once recorded. An operator who got something wrong records a correction that names the earlier finding. The earlier one is kept but stops counting, and a correction never counts as a second operator.
   </Step>
   <Step title="The rules decide again">
     The new evidence goes into a new decision. It may give Verified, Blocked, or Review again if something is still unclear.
@@ -32,6 +32,8 @@ Operators add evidence. They never set a lane, and there is no "approve" button 
 - their own check of the evidence
 
 The mail route needs one operator and an exception route needs two; that count is a check in the rules version. Each check is evidence the rules read. It is not a two-person approval, because there is no action for a second person to approve (see [Two-person approvals](/product/trust-and-safety/two-person-approvals)).
+
+An operator's final check is bound to the exact evidence they looked at. It records who checked, when, which evidence they ticked, and the claim's binding: the claimant, the verified identity, the EIN, the exact account, the qualified address and the screenings. The check is refused if the claim changed while the operator had the page open. A confirmed check must tick every piece of the claim's current evidence, and can't be made while other checks are outstanding. It counts only while the claim still matches that binding, and checking again after a change is recorded the same way. Where two operators are needed, they must be two different people. A standing "not confirmed" on the current claim keeps it in Review.
 
 The default is that nothing moves. Until the rules give Verified, the claim stays in Review, and the release gate pays only Verified nonprofits. In the pilot there is no daily cap on how many claims one operator works.
 
