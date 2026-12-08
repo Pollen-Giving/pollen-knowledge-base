@@ -139,6 +139,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`apiRequests`](#apirequests) | no | internal |
 | [`sponsorApiKeys`](#sponsorapikeys) | no | internal |
 | [`sponsorMembers`](#sponsormembers) | no | internal |
+| [`signedInOperator`](#signedinoperator) | no | internal |
 | [`openCases`](#opencases) | no | internal |
 | [`myActiveClaim`](#myactiveclaim) | no | internal |
 | [`myClaimExpiry`](#myclaimexpiry) | no | internal |
@@ -1102,6 +1103,7 @@ Params:
 ```
 {
   email: string (email)
+  name?: string
   enrolmentCodeHash?: string
   challenge: string
   tokenHash: string
@@ -1263,6 +1265,7 @@ Params:
 {
   sessionTokenHash: string
   nonceHash: string
+  name?: string
 }
 ```
 
@@ -3598,7 +3601,7 @@ Refuses: `no_such_sponsor`, and the engine's own refusals.
 
 ### sponsorMembers
 
-One sponsor's members, oldest invitation first: their roles and states, an invitee's address and how their invitation email stands until they join, and when each joined. For operators, who act for no team.
+One sponsor's members, oldest invitation first: their roles and states, an invitee's address and how their invitation email stands until they join, when each joined, and a member's name and email as WorkOS holds them, asked as the page reads and kept nowhere ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)). Each lookup is in the access log. When WorkOS can't be reached, a member's name and email are null. For operators, who act for no team.
 
 Params:
 
@@ -3615,6 +3618,7 @@ Answer:
   id: string (uuid)
   role: "admin" | "grants" | "viewer"
   state: string
+  name: string | null
   email: string | null
   invitationEmail: "queued" | "sent" | "delivered" | "bounced" | "refused" | null
   invitedAt: string (date-time)
@@ -3623,6 +3627,26 @@ Answer:
 ```
 
 Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### signedInOperator
+
+The operator asking: their name, as their Google account gave it when they last signed in, for the staff console to show who is signed in. None when Google gave none.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  name: string | null
+}
+```
+
+Refuses: `no_such_operator`, and the engine's own refusals.
 
 ### openCases
 
