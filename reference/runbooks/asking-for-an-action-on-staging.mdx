@@ -22,6 +22,21 @@ curl "https://staging.pollengiving.com/reads/sponsor?id=<sponsor id>" \
   -H "Authorization: Bearer $(cat ~/.config/pollen/staging-stub-operator-secret)"
 ```
 
+### A new sponsor's first admin
+
+A new sponsor has no member, so no one on its team can invite. The operator invites its first person (`inviteFirstMember`, POL-175), until the sponsor has an active admin; after that it answers 422 `sponsor_has_admin`, and only the sponsor's own admins invite ([ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties)). Before anyone joins, the operator may invite again, to fix a wrong address.
+
+```sh
+curl -X POST https://staging.pollengiving.com/actions/inviteFirstMember \
+  -H "Authorization: Bearer $(cat ~/.config/pollen/staging-stub-operator-secret)" \
+  -H "Idempotency-Key: $(uuidgen)" -H "Content-Type: application/json" \
+  -d '{"sponsorId": "<sponsor id>", "email": "<their Google address>", "role": "admin"}'
+```
+
+The worker asks WorkOS (the staging environment, `sandbox`) to invite the address, then queues Pollen's own invitation email, which links to `https://sponsor-staging.pollengiving.com/`. Staging's Email provider is the fake, so that email never leaves Pollen; WorkOS's own emails are off (step 1 above). Expect no email: the person goes straight to `https://sponsor-staging.pollengiving.com/sign-in` and signs in with Google as that address. WorkOS's `invitation.accepted` event makes them an active admin. If they land signed in but on no team, check the WorkOS dashboard's invitation for that address and the webhook's deliveries.
+
+To use the public API, turn on the sponsor's API access (POL-254) with `setSponsorApiAccess` and `{"sponsorId": "<sponsor id>", "enabled": true}`; the admin then issues a key on the Developers page.
+
 ### Two-person actions
 
 A two-person action, such as `setSponsorRail`, is only proposed when asked for: it answers 202 with an `approvalId`, and nothing changes ([ADR 0009](/reference/decisions/0009-two-person-actions-go-through-one-approval)). A different operator then approves it with `POST /actions/approve` and `{"approvalId": "…"}`, and the action runs as its proposer, with its guards checked again. The answer's `action` says whether it ran or was refused. `POST /actions/decline` declines it instead, and its proposer may decline their own to withdraw it. The stubbed operator can't approve its own proposals, so on staging this needs a real operator (POL-95).

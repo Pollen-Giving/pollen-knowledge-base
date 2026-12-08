@@ -32,6 +32,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`signOut`](#signout) | person; operator | no | no | yes | internal |
 | [`stepUp`](#stepup) | person | no | no | yes | internal |
 | [`revokeSession`](#revokesession) | provider | no | no | no | internal |
+| [`inviteFirstMember`](#invitefirstmember) | operator | no | yes | yes | internal |
 | [`inviteMember`](#invitemember) | sponsor admin | no | yes | yes | internal |
 | [`recordMemberInvitation`](#recordmemberinvitation) | provider | no | no | no | internal |
 | [`recordMemberInvitationEmail`](#recordmemberinvitationemail) | provider | no | no | no | internal |
@@ -640,6 +641,30 @@ Answer:
 ```
 
 Refuses: `no_such_session`, `session_ended`, and the engine's own refusals.
+
+### inviteFirstMember
+
+An operator invites the first person to a sponsor that has no admin yet, with a role. WorkOS invites them and Pollen emails them; they join when they sign in. Once the sponsor has an admin, only its admins invite.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+  email: string (email)
+  role: "admin" | "grants" | "viewer"
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+}
+```
+
+Refuses: `already_invited`, `no_such_sponsor`, `sponsor_has_admin`, and the engine's own refusals.
 
 ### inviteMember
 
