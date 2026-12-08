@@ -12,6 +12,7 @@ A new host on an existing API (such as `sponsor-staging.` in POL-210) needs Rend
 2. **Transform rule:** add the host to its environment's `pollen-origin-secret` rule. Each rule lists its hosts exactly, so the secret goes only to that environment's service:
    - staging: `http.host in {"staging.pollengiving.com" "sponsor-staging.pollengiving.com" "nonprofit-staging.pollengiving.com"}`
    - prod: `http.host in {"www.pollengiving.com"}`
+   - the public API: each environment's `api` host goes in its rule too (Opening `api.`).
 
    A host left out answers `forbidden` to everything but `/health`.
 

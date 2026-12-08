@@ -1,0 +1,17 @@
+---
+title: "Opening `api.`"
+---
+
+<Note>
+  Synced from [`docs/runbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#opening-api) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+The public API's host is a custom domain of each environment's API for now ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine), as amended by POL-239): `api-staging.pollengiving.com` on `pollen-api-staging`, and `api.pollengiving.com` on `pollen-api-prod`. `POLLEN_PUBLIC_API_HOST` names it in `render.yaml`; the API hands every request on that host to the public API, which serves only `/health` and `/v1/` to bearer API keys. Merging adds the custom domain to the service, unverified until its DNS exists, so the order is free. No new service, secret or deploy variable.
+
+1. **Cloudflare DNS:** a **proxied** CNAME for `api-staging` to `pollen-api-staging.onrender.com`, and for `api` to `pollen-api-prod.onrender.com`. SSL/TLS stays Full (strict).
+2. **Transform rule:** add the `api` host to its environment's `pollen-origin-secret` rule (see Adding a host). The Managed Ruleset and the per-IP rate limit cover it too. Leave Super Bot Fight Mode off: sponsors' servers aren't browsers.
+3. **Render:** verify each custom domain (Settings ▸ Custom Domains).
+4. **Better Stack:** a monitor on `/health` of each `api` host.
+5. **Check from outside:** `curl -s https://api-staging.pollengiving.com/health` answers `ok`; `curl -s https://api-staging.pollengiving.com/v1/reads/whoami` answers 401 `api_key_missing` with a `docs` link; `/reads/whoami` there answers 404. Then issue a test key with an allowlist on staging: a call from an address on it answers 200, which proves the key lookup works and, which proves Cloudflare's `CF-Connecting-IP` reaches the API.
+
+When API traffic calls for it, the public API moves to its own service, `pollen-public-api-*`, so a flood of calls can't slow the screens ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)): `src/api/publicApi.ts` already runs on its own.
