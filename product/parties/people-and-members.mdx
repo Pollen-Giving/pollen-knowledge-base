@@ -16,7 +16,7 @@ Pollen staff are people too, but they are operators, never members. See [Operato
 | | Sponsor | Nonprofit |
 | --- | --- | --- |
 | Roles | Admin, grants member, viewer | Admin, finance member, viewer |
-| Needs two people | Releasing a batch; issuing a grants API key | Adding a transfer destination |
+| Needs two people | Releasing a batch | Adding a transfer destination |
 
 The rules that hold on both sides:
 
@@ -58,7 +58,8 @@ Large sponsors want to send grants from their own systems. Such a system acts fo
 
 - A key belongs to the sponsor, not to the admin who issued it.
 - It carries one role, grants or viewer, never admin.
-- Issuing a grants key takes two admins. A viewer key takes one. Any admin can revoke a key alone, at once.
+- One admin issues or rotates a key, grants or viewer, alone, with a second-factor check. This works only while the sponsor has API access, which is off for a new sponsor and which one operator turns on or off. While it is off, issuing and rotating are refused and none of the sponsor's keys work; turned back on, its unrevoked keys work again.
+- Any admin can revoke a key alone, at once, and so can an operator.
 - A stolen key still can't move money alone. Releasing a batch always needs a person, and the engine refuses it for an API client.
 
 ## What to remember

@@ -10,12 +10,13 @@ Some actions in Pollen are too risky for one person to take alone: releasing mon
 | Action                                                                  | Who proposes                | Who approves                       |
 | ----------------------------------------------------------------------- | --------------------------- | ---------------------------------- |
 | Releasing a batch                                                       | One of the sponsor's people | A different one of the sponsor's people |
-| Issuing a sponsor API key that can upload grants                        | A sponsor admin             | A second sponsor admin             |
 | Adding a transfer destination (a new bank account money can leave to)   | A nonprofit admin           | A second nonprofit admin           |
 | Operators' money actions: lifting a Pollen hold, matching a deposit by hand, resuming or closing a Pollen account, voiding a payment not yet sent | An operator                 | A second operator                  |
 | Account fixes: resetting the sign-in factors of a person who has no other admin, or of a staff member who lost both passkeys | An operator                 | A second operator                  |
 
 A new admin on a sponsor's or nonprofit's team also counts only once an operator approves.
+
+A sponsor's API key used to be on this list. It no longer is: one admin issues or rotates a key alone, once an operator has turned on the sponsor's API access ([ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys)). For now no sponsor action needs two sponsor people except releasing a batch; the Approval mechanism stays.
 
 For a release, the person who uploaded the batch can't approve it. A sponsor's own system, using an API key, can never release a batch alone: release always needs a person's approval.
 
