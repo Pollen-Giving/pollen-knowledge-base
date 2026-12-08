@@ -1,0 +1,37 @@
+---
+title: "Exceptions"
+description: "How operators handle claims the rules can't settle alone: records that don't line up, an email without a domain, an address to corroborate."
+---
+
+<Info>
+  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The staff console designs are **proposed**.
+</Info>
+
+Some nonprofits don't fit the standard checks. A church has no return. A small pantry uses a Gmail address. An exception page is where an operator checks the facts outside Pollen and records what they found, so nobody writes database rows by hand.
+
+## Records
+
+When a lookup comes back unclear, the operator sees the sponsor's entry and each source of record side by side, with what doesn't line up marked. They add their own sources, write a finding, and record the nonprofit as eligible or not eligible. Unclear is never an automatic rejection.
+
+<Frame caption="Design: reconciling the records">
+  <img src="/images/staff-console/records.png" alt="Grace Fellowship Church of Oakland: the sponsor's entry, the IRS master file, Pub 78 and the CA Registry side by side, with a finding and Record eligible" />
+</Frame>
+
+The panel shows what the sponsor will see once it's recorded.
+
+## Email
+
+When a nonprofit has no domain of its own, or its email doesn't match its domain, two operators corroborate the email another way: a listing, a call to the number on the return, a domain search. They add each source and a summary for the nonprofit's profile.
+
+<Frame caption="Design: an email exception">
+  <img src="/images/staff-console/email-exception.png" alt="Delta Harvest Pantry: no domain of its own, corroborated by a partner listing, a call and a domain search, with two operators approving" />
+</Frame>
+
+## Address
+
+The same pattern, for an address that needs corroborating before Pollen mails a code to it. See [Bank accounts and mailed codes](/reference/runbooks/bank-accounts-and-mailed-codes).
+
+## More detail
+
+- The [glossary](/reference/glossary) defines an exception route and a mailed code.
+- [KYN rules](/product/trust-and-safety/kyn-rules).

@@ -1,0 +1,56 @@
+---
+title: "Add a nonprofit"
+description: "How a sponsor looks a nonprofit up, reads what Pollen already knows, and asks Pollen to verify it."
+---
+
+<Info>
+  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The sponsor app designs are the MVP. The app calls this list **Organizations**; the handbook says nonprofit.
+</Info>
+
+A sponsor adds the nonprofits it funds, one at a time or from a CSV. Looking a nonprofit up never contacts anyone. Only an invitation does, and the sponsor sends it.
+
+<Steps>
+  <Step title="Look it up">
+    **Look up a nonprofit**, by EIN, or by name and city when they don't have the EIN. If several match, they pick the one that's their grantee.
+
+    <Frame caption="Design: look up a nonprofit">
+      <img src="/images/sponsor-app/look-up.png" alt="Look up a nonprofit, searching Riverbend in Oakland, with two matches to choose from" />
+    </Frame>
+  </Step>
+  <Step title="Read what Pollen knows">
+    The lookup answers eligible, not eligible or unclear, with each check's result, source and date: IRS exemption, the revocation list, sanctions and state standing. It also shows the officers on the latest return. The card at the top says what to do next.
+
+    <Frame caption="Design: the lookup result">
+      <img src="/images/sponsor-app/look-up-result.png" alt="Oakland chapter of Riverbend: Eligible, not started, with IRS, revocation, sanctions, state standing and Pub 78 checks" />
+    </Frame>
+
+    The result is one of five kinds: already Verified, in progress, needs an invitation, unclear (Pollen's operators look into it) or not eligible.
+  </Step>
+  <Step title="Request verification">
+    This sends the invitation. The sponsor adds its own reference, such as its grant system's ID, and picks how Pollen reaches the nonprofit: someone they know there, the nonprofit's own published address, or a letter to the address on its return.
+
+    <Frame caption="Design: request verification">
+      <img src="/images/sponsor-app/request-verification.png" alt="Request verification, with a reference and three ways to reach the nonprofit: someone you know, the organization's own address, or a letter" />
+    </Frame>
+
+    **Add to list only** keeps the nonprofit on their list without contacting it.
+  </Step>
+</Steps>
+
+## Many at once
+
+**Upload a CSV** of the nonprofits they fund, up to 500 rows: an EIN, or a name and city, on each row. Pollen looks each one up and nobody is contacted until they ask. It's the same lookup their developers can make through the [public API](/product/public-api/ways-in).
+
+<Frame caption="Design: upload a CSV">
+  <img src="/images/sponsor-app/csv-upload.png" alt="Upload your nonprofits, a CSV with up to 500 rows" />
+</Frame>
+
+## Explaining it to a sponsor
+
+- **The invitation isn't evidence.** Whoever follows it still has to prove who they are, their role and the bank account. See [Claims](/product/grant-flow/claims).
+- **If nobody signs in within 14 days**, the sponsor sees it on the nonprofit and can try another contact. See [Follow a request](/product/sponsor-app/follow-a-request).
+
+## More detail
+
+- [Invitations](/product/grant-flow/invitations): what an invitation is and how reminders work.
+- [KYN from a sponsor lookup](/reference/flows/kyn-from-sponsor-lookup): every step, in the source.

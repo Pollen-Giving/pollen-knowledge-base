@@ -1,0 +1,35 @@
+---
+title: "Review evidence"
+description: "How operators tick a claim's evidence, approve it with one or two operators, and mark reputation results."
+---
+
+<Info>
+  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The staff console designs are **proposed**.
+</Info>
+
+## A claim's evidence
+
+The page sets what the claimant told us beside what Pollen found, for each part of the claim: the nonprofit, the person and their role, the email and domain, the bank account, and the address and mailed code. The operator ticks each line once they've checked it, and opens the document behind it if they need to. Opening someone's ID images is logged.
+
+<Frame caption="Design: evidence for two operators">
+  <img src="/images/staff-console/evidence-review.png" alt="Westside Youth Orchestra: they told us and Pollen found, side by side, with ticks and an Approvals panel showing one operator approved" />
+</Frame>
+
+The **Approvals** panel on the right says how many operators the claim needs and who has approved. When two are needed, the second operator can't be the first, and both ticks are recorded with their names and the time. The operator can also **send it back with an ask**, **keep it in Review**, or **block** it, which also takes two operators.
+
+The **Route** panel says how the claim meets the standard and why it needs two operators. Sponsors see all the evidence, never the ID images or the route notes.
+
+## Reputation
+
+Pollen looks for anything in the courts, regulators and the news about the nonprofit over the last five years. An operator marks each result **Worth reading**, **Noted** or **Not them**, and writes Pollen's view for the sponsor.
+
+<Frame caption="Design: reputation">
+  <img src="/images/staff-console/reputation.png" alt="Bayview Youth Rowing: legal, regulatory and news results, each marked Worth reading, Noted or Not them, with Pollen's view" />
+</Frame>
+
+A result marked Worth reading needs a second operator, and the nonprofit gets five business days to give a statement before the sponsor sees it.
+
+## More detail
+
+- [Review](/product/trust-and-safety/review) and [Two-person approvals](/product/trust-and-safety/two-person-approvals).
+- [KYN from a sponsor lookup](/reference/flows/kyn-from-sponsor-lookup): the numbered steps the queue refers to.

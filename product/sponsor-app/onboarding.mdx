@@ -1,0 +1,52 @@
+---
+title: "Onboarding"
+description: "How a sponsor's first admin goes from Pollen's email to a working sign-in."
+---
+
+<Info>
+  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The sponsor app designs are the MVP: what we're building first. Names and details can still change.
+</Info>
+
+Pollen adds every sponsor by hand during the pilot (see [Sponsor accounts](/product/staff-console/sponsor-accounts)). Then the sponsor's first admin gets an email and sets up their sign-in in about two minutes.
+
+<Steps>
+  <Step title="The admin gets a member invitation">
+    The email comes from a named person at Pollen, and replies go to them. It says which sponsor, which role, and that API keys for their developers are made in Pollen. The link works only for that email address, works once, and expires after a week.
+
+    <Frame caption="Design: the member invitation email">
+      <img src="/images/sponsor-app/invitation-email.png" alt="An email inviting Rosa Chen to set up Northfield Community Foundation on Pollen, with an Accept invitation button" />
+    </Frame>
+  </Step>
+  <Step title="They see what they're setting up">
+    The welcome page explains what Pollen does for them and the three things they'll do: sign in, add a nonprofit, and give their developers a key.
+
+    <Frame caption="Design: welcome">
+      <img src="/images/sponsor-app/welcome.png" alt="Set up Northfield Community Foundation, with steps for Sign in, Add a nonprofit and Give your developers a key" />
+    </Frame>
+  </Step>
+  <Step title="They choose a password">
+    Their work email is already filled in and confirmed, because they opened the link Pollen sent to it. The password needs at least 12 characters, can't be in a known password leak, and can't be their email or name.
+
+    <Frame caption="Design: create your sign-in">
+      <img src="/images/sponsor-app/create-sign-in.png" alt="Create your sign-in, with work email, name and password fields" />
+    </Frame>
+  </Step>
+  <Step title="They add a second step">
+    Pollen asks for it after the password, every time. They choose a passkey (recommended), an authenticator app, or a text message to a US number. If they lose it later, another admin on their team can reset it.
+
+    <Frame caption="Design: add your second step">
+      <img src="/images/sponsor-app/add-second-step.png" alt="Add your second step, with Passkey, Authenticator app and Text message options" />
+    </Frame>
+  </Step>
+</Steps>
+
+## Explaining it to a sponsor
+
+- **Nothing happens until they accept.** If they weren't expecting the email, they can ignore it.
+- **Pollen never asks for a password, a sign-in code or bank details by email.**
+- **An expired link isn't a problem.** They reply to the email and we send a new one.
+
+## Related
+
+- [Sign in and out](/product/sponsor-app/sign-in-and-out): what they do every time after this.
+- [People and members](/product/parties/people-and-members): what an admin is.

@@ -54,23 +54,27 @@ Walk the sponsor's admin and their developer through these steps.
 
 <Steps>
   <Step title="An admin signs in to Pollen">
-    At `sponsor.pollengiving.com`, with Google and then the code from their authenticator app.
+    At `sponsor.pollengiving.com`: their work email and password (or Google, Microsoft or a passkey), then their second step. See [Sign in and out](/product/sponsor-app/sign-in-and-out).
 
-    <Frame caption="The sponsor sign-in, on staging">
-      <img src="/images/public-api/sponsor-sign-in.png" alt="Pollen's sponsor sign-in page, with a Continue with Google button" />
+    <Frame caption="Design: the sponsor sign-in">
+      <img src="/images/sponsor-app/sign-in.png" alt="Pollen's sponsor sign-in, with work email and password, and Google, Microsoft and Passkey buttons" />
     </Frame>
   </Step>
   <Step title="They open the Developers page">
-    From the menu, or **Manage API keys** on the home page. Everyone on the team can see the keys and the request log. Only admins can create, replace or switch off keys.
+    **Developers**, at the top of every page. Everyone on the team can see the keys and the request log. Only admins can create, replace or switch off keys.
+
+    <Frame caption="Design: the Developers page">
+      <img src="/images/sponsor-app/api-keys.png" alt="The Developers page, listing API keys with Rotate and Revoke buttons" />
+    </Frame>
   </Step>
   <Step title="They create a key">
-    **Issue a key**, then give it a name they'll recognise (for example `ledger-sync`) and choose viewer or grants. Pollen asks for their authenticator code again to confirm. A grants key then waits for a second admin to approve it on the same page.
+    **Create key**, then give it a name they'll recognise (for example "Fluxx sync"), and choose Test or Live and the access: **Read only** (a viewer key) or **Read and request** (a grants key). Pollen asks for their second step again to confirm. A grants key then waits for a second admin to approve it on the same page. See [API keys](/product/sponsor-app/api-keys).
   </Step>
   <Step title="They copy the key into a safe place">
     Pollen shows it once. It goes straight into their team's secret store and on to their developer, never into an email or a chat.
   </Step>
   <Step title="Their developer reads the docs">
-    The **Read the docs** button on the Developers page opens the developer site, already signed in. It has getting started, every kind of call, and what each refusal means.
+    The **Read the docs** button on the Developers page opens the developer site, already signed in. It has getting started, every kind of call, and what each refusal means. See [Developer site](/product/developer-site/docs).
   </Step>
   <Step title="Their developer makes a first call">
     Getting started on the developer site shows the first call to make. It answers with the sponsor's name and the key's kind, which proves the key works.
@@ -95,7 +99,7 @@ You can test the whole flow on staging, where nothing real happens.
     Go to `https://sponsor-staging.pollengiving.com/`. A Cloudflare page asks you to sign in first with your `@pollengiving.com` email. This keeps staging private to Pollen.
   </Step>
   <Step title="Sign in as the test sponsor">
-    Use the test Google account, then its authenticator code.
+    Use the test Google account, then its authenticator code. Staging doesn't have the new sign-in screens yet.
   </Step>
   <Step title="Create a test key">
     On the Developers page, as in the steps above. It starts with `pollen_test_`. Keep it to yourself and switch it off when you're done.

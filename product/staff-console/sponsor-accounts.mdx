@@ -1,0 +1,48 @@
+---
+title: "Sponsor accounts"
+description: "How operators add a sponsor, see its people, and reset someone's sign-in when there's no other admin."
+---
+
+<Info>
+  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The staff console designs are **proposed**.
+</Info>
+
+## Sponsors
+
+Pollen adds every sponsor by hand during the pilot. The list shows each sponsor's people, how many nonprofits it has, and whether anyone has signed in.
+
+<Frame caption="Design: sponsors">
+  <img src="/images/staff-console/sponsors.png" alt="Sponsors: four sponsors with their people, nonprofits and status" />
+</Frame>
+
+## Add a sponsor
+
+**Add a sponsor** takes the sponsor's name and kind, how it sends grants and from which grants system, its release rules, and its first admin, who is required. Anyone else they already know can be added too. Each person gets their own member invitation (see [Onboarding](/product/sponsor-app/onboarding)). Nothing reaches any nonprofit from this screen.
+
+<Frame caption="Design: add a sponsor">
+  <img src="/images/staff-console/add-sponsor.png" alt="Add a sponsor and invite its first admin: the sponsor, how they work, release rules and the first admin" />
+</Frame>
+
+## A sponsor's account
+
+The account shows its people, their roles, their second step and last sign-in, and the account's history. Every staff action here is logged and emailed to the sponsor's admins.
+
+<Frame caption="Design: a sponsor's account">
+  <img src="/images/staff-console/sponsor-account.png" alt="Northfield Community Foundation: three people with role, second step, last sign-in and status, and the account history" />
+</Frame>
+
+## Reset a sign-in
+
+Admins reset their own team. Pollen does it only when there's no other admin. Then the operator calls the person who signed the sponsor's contract, on the number in the contract, which can't be changed here. They record what happened, and a second operator approves.
+
+The reset removes the person's passkey and authenticator and signs them out everywhere. It keeps their password, data and API keys. They then sign in and set up a new second step.
+
+<Frame caption="Design: reset sign-in">
+  <img src="/images/staff-console/reset-sign-in.png" alt="Reset Rosa Chen's sign-in: who to call, what it removes and keeps, what happened, and Send for approval" />
+</Frame>
+
+## More detail
+
+- [Sign in and out](/product/sponsor-app/sign-in-and-out#lost-phone-or-passkey): what the sponsor sees.
+- [Two-person approvals](/product/trust-and-safety/two-person-approvals).
+- [ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey): who can reset whom.
