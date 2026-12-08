@@ -16,6 +16,7 @@ The worker (`src/worker/main.ts`) runs two loops side by side: the outbox and in
 | `mailed codes` | daily | Expires every mailed code still issued past its 30 days, through `expireMailedCode`. |
 | `invitations` | daily | Marks an invitation stalled 14 days after its latest send, through `markInvitationStalled`. Nothing is resent. |
 | `dead letters` | every 15 minutes | Counts outbox effects and inbox events dead-lettered since the check before, and alerts if there are any. |
+| `unused api keys` | daily | Closes the open Case of each API key used, revoked or rotated since, then opens a Case for each active key unused for 90 days (ADR 0018, ADR 0034). |
 | `irs` | daily | Downloads, archives and loads the IRS files. See [The IRS job](/engineering/jobs/irs). |
 
 The `irs` job is only added where the worker has the archive settings. Without them it logs `jobs.irs_unconfigured` and its heartbeat goes unpinged, so Better Stack alerts.

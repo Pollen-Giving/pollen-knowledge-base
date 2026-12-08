@@ -82,7 +82,7 @@ What to remind them of:
 - **Treat a key like a password.** If one leaks, any admin switches it off on the Developers page and creates a new one.
 - **Use a grants key only where it's needed.** A viewer key is enough to check nonprofits.
 - **When a call is refused**, the answer explains why, with a link to that reason in the docs. The request log shows the same.
-- **A key that goes unused for a long time is flagged**, so the sponsor can switch it off if nobody needs it.
+- **A key that goes unused for 90 days is flagged.** Keys don't expire. Instead a daily check opens a case for the sponsor, so they can switch the key off if nobody needs it. The case closes at the next daily check once the key is used, revoked or replaced.
 
 ## Trying it ourselves
 
@@ -122,11 +122,12 @@ Staging changes often and its data can be reset, so don't keep anything there yo
 - **Production**, for real sponsors.
 - **Sponsors on staging.** Whether sponsors get a stable test environment of their own is still open.
 - **Opening the developer docs from Pollen's staff console.** Staff reach them through a test sponsor for now.
-- **Telling a sponsor about an unused key.** Pollen flags it, but it doesn't show up anywhere a sponsor sees yet.
+- **Telling a sponsor about an unused key.** Pollen opens the case, but nothing emails the sponsor's admins or shows it on screen yet. Until the dashboard has a Cases view, the Developers page shows each key's last use.
 
 ## More detail
 
 - The developer site (`developers-staging.pollengiving.com`): how to make each call. It's what a sponsor's developer reads.
+- [Cases start with one kind: an unused API key](/reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key): how the unused-key case works.
 - [API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) and [one engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine): the decisions behind keys, limits and what needs a person.
 - [Two-person approvals](/product/trust-and-safety/two-person-approvals): how a second admin approves a grants key.
 - For engineers: [Opening `api.`](/reference/runbooks/opening-api) and [Invitation limits and alerts](/reference/runbooks/invitation-limits-and-alerts) in the runbook.
