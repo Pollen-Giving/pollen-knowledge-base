@@ -132,6 +132,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`memberships`](#memberships) | no | internal |
 | [`claimInvitation`](#claiminvitation) | no | internal |
 | [`apiKeys`](#apikeys) | no | internal |
+| [`apiRequests`](#apirequests) | no | internal |
 | [`sponsorApiKeys`](#sponsorapikeys) | no | internal |
 | [`openCases`](#opencases) | no | internal |
 | [`myActiveClaim`](#myactiveclaim) | no | internal |
@@ -3419,6 +3420,40 @@ Answer:
   revokedAt: string (date-time) | null
   lastUsedAt: string (date-time) | null
 }[]
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### apiRequests
+
+The request log of the sponsor's API keys, newest first, 100 at a time: when, which key, the method, the route, the status and the refusal code of each /v1/ request, kept 30 days. Filter by keyId and by status; for the next page, pass the last entry's id as after.
+
+Params:
+
+```
+{
+  keyId?: string (uuid)
+  status?: integer
+  after?: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  entries: {
+    id: string (uuid)
+    at: string (date-time)
+    keyId: string (uuid) | null
+    sponsorId: string (uuid) | null
+    method: string
+    route: string | null
+    status: integer
+    code: string | null
+  }[]
+  more: boolean
+}
 ```
 
 Refuses: `no_such_sponsor`, and the engine's own refusals.

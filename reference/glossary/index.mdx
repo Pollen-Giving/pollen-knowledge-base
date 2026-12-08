@@ -254,6 +254,10 @@ _Avoid_: API enabled, API plan
 The secret Pollen issues to a sponsor so its system can act as an API client. It belongs to the sponsor, carries one role (grants or viewer, never admin), and works in one environment only, and only while the sponsor has API access. One admin issues it. Rotating one issues a new key; the old one keeps working for 7 days.
 _Avoid_: Secret key, credential (as a defined term)
 
+**Request log**:
+One entry per call to the public API: when, which API key, the method, the route, the status and the refusal code, never a secret or a body. A sponsor's members see their own keys' entries; entries are kept 30 days. It is apart from the action log and the audit log.
+_Avoid_: API log, access log (that is protected data's)
+
 **Developer site**:
 Where developers with access read how to call Pollen's public API: `developers.pollengiving.com`. It holds only what is public. Pollen staff can read it, from `admin.`, and so can every member of a sponsor, from `sponsor.`, each holding a reader session. It is never indexed.
 _Avoid_: API docs (as a defined term), docs site, portal
