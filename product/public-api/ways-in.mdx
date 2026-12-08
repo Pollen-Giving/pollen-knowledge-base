@@ -1,0 +1,233 @@
+---
+title: "Using the public API"
+description: "Every way a sponsor's developer and Pollen staff reach the public API, in staging and in prod: the hosts, the steps, and what is live."
+---
+
+The public API lets a sponsor's own system act for that sponsor as an **API client**, with an **API key** that Pollen issues. The Dashboard and the public API are two front doors on one engine: the same actions and reads, the same rules, the same action log ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)). This page walks through each way in, for a sponsor's developer and for Pollen staff, in staging and in prod, and says what works today.
+
+It explains and links out. How to call the API is on the developer site. The rules, limits and numbers are in the ADRs, the runbook and the glossary in `pollen`. When this page and one of those disagree, the source is right.
+
+<Note>
+  Written on 2026-12-08 for the state after Arjun merges the API pull requests in `pollen` that morning: [#111](https://github.com/Pollen-Giving/pollen/pull/111), [#113](https://github.com/Pollen-Giving/pollen/pull/113), [#114](https://github.com/Pollen-Giving/pollen/pull/114), [#115](https://github.com/Pollen-Giving/pollen/pull/115), [#116](https://github.com/Pollen-Giving/pollen/pull/116), [#117](https://github.com/Pollen-Giving/pollen/pull/117), [#120](https://github.com/Pollen-Giving/pollen/pull/120) and [#121](https://github.com/Pollen-Giving/pollen/pull/121). [#103](https://github.com/Pollen-Giving/pollen/pull/103), [#109](https://github.com/Pollen-Giving/pollen/pull/109), [#110](https://github.com/Pollen-Giving/pollen/pull/110) and [#112](https://github.com/Pollen-Giving/pollen/pull/112) were already merged. Anything that still won't work once all of them are merged is marked **Not live**.
+</Note>
+
+## What v1 offers
+
+Version 1 is enough for a sponsor's system to run the KYN flow: `whoami`, the `lookup` read, and the actions `lookUpNonprofit`, `sendInvitation` and `remindInvitation`. Everything else stays internal until a sponsor needs it. Which role may call what, and the limits on invitations, are in [ADR 0019's amendments](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) and on the developer site's API reference.
+
+## No key can make a key
+
+Issuing, rotating and revoking keys, and approving a grants key, are actions that **need a person**. The engine refuses them for an API client with `needs_a_person` ([ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys), [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)). So every key starts on the **Developers page** of `sponsor.`, with a sponsor's admin signed in.
+
+Can a person do those steps from a terminal? Not in any supported way. The Developers page calls `POST /actions/<name>` on `sponsor.` with the browser's session cookie, a `Pollen-Member` header and a same-origin check, and asks for a step-up code first. A session starts only in a browser: Google, then the authenticator app's code. There is no terminal sign-in and no personal token. On staging, Cloudflare Access also stands in front. The runbook's emergency revoke names `POST /actions/revokeApiKey` "signed in", which is the call the Revoke button makes. Treat every Dashboard step as browser-only.
+
+## Hosts
+
+| What                         | Staging                                                                 | Prod                                                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Public API (`/health`, `/v1/`) | `api-staging.pollengiving.com`. API keys only, not behind Access. Live. | `api.pollengiving.com`. In `render.yaml`, but no DNS record yet. **Not live.**                         |
+| Developers page (sign-in, keys) | `sponsor-staging.pollengiving.com`, behind Access. Live.              | `sponsor.pollengiving.com`. Still the old app on Vercel until POL-148. **Not live.**                    |
+| Developer site               | `developers-staging.pollengiving.com`, behind Access, then the hand-off from `sponsor-staging.` | `developers.pollengiving.com`. Not set up: prod has no `POLLEN_DEVELOPERS_HOST`. **Not live.**         |
+| Landing page, stubbed operator | `staging.pollengiving.com`, behind Access                              | `www.pollengiving.com`. No stubbed operator: prod answers every action with 401.                      |
+| Staff console                | `admin.` isn't deployed yet ([The staff host](/reference/runbooks/the-staff-host))           | The same                                                                                               |
+
+Keys follow the host they were issued on: `pollen_test_` keys on staging, `pollen_live_` keys in prod. Each environment refuses the other's keys as if they didn't exist ([ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys), [ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)). There is no demo environment and no separate sandbox: staging is the sandbox, and it can change or be reset without notice.
+
+Staging's Access application, "Staging", admits only `@pollengiving.com` emails. Its sign-in page offers only a Cloudflare account today; adding One-time PIN is a change in Cloudflare's dashboard that waits for Arjun ([runbook: Cloudflare Access on staging](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#cloudflare-access-on-staging)).
+
+## What is live
+
+| Piece                                                                 | Pull request                                                                                                                  | On staging, after today's merges                                                                | In prod     |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------- |
+| Sponsor sign-in: Google, then an authenticator app, through WorkOS     | [#103](https://github.com/Pollen-Giving/pollen/pull/103), [#112](https://github.com/Pollen-Giving/pollen/pull/112)             | Live                                                                                            | **Not live** |
+| v1: `whoami`, `lookup`, `lookUpNonprofit`, `sendInvitation`, `remindInvitation`; invitation limits and alerts | [#110](https://github.com/Pollen-Giving/pollen/pull/110) | Live                                                                                            | **Not live** |
+| Developers page: issue, rotate and revoke keys                        | [#109](https://github.com/Pollen-Giving/pollen/pull/109)                                                                      | Live                                                                                            | **Not live** |
+| A grants key takes a second admin                                     | [#113](https://github.com/Pollen-Giving/pollen/pull/113)                                                                      | Live                                                                                            | **Not live** |
+| Approve, decline or withdraw a grants key on the Developers page      | [#116](https://github.com/Pollen-Giving/pollen/pull/116)                                                                      | Live                                                                                            | **Not live** |
+| Per-key read and action budgets, `RateLimit` headers                  | [#114](https://github.com/Pollen-Giving/pollen/pull/114)                                                                      | Live                                                                                            | **Not live** |
+| Getting started, and the smoke test after each staging deploy         | [#111](https://github.com/Pollen-Giving/pollen/pull/111)                                                                      | Live, but it skips `whoami` until someone issues the smoke-test key (below)                    | Not planned |
+| Developer site behind the hand-off from `sponsor.`                    | [#117](https://github.com/Pollen-Giving/pollen/pull/117)                                                                      | Live once the Blueprint sets `POLLEN_DEVELOPERS_HOST`                                           | **Not live** |
+| A key left unused opens a Case                                        | [#115](https://github.com/Pollen-Giving/pollen/pull/115)                                                                      | Live, but nobody is told: the Case is on no screen and in no email                             | **Not live** |
+| Request log for each key, on the Developers page                      | [#120](https://github.com/Pollen-Giving/pollen/pull/120), [#121](https://github.com/Pollen-Giving/pollen/pull/121)             | Live                                                                                            | **Not live** |
+| Staff reach the developer site through `admin.`                       | Follow-up named in [#117](https://github.com/Pollen-Giving/pollen/pull/117)                                                   | **Not built**                                                                                   | **Not built** |
+
+Staging deploys every green commit on `main` by itself, so "live on staging" means once that deploy finishes. Nothing reaches prod until someone runs **deploy-production**, and the prod hosts above don't exist yet.
+
+## 1. A sponsor's developer, in prod
+
+<Warning>
+  **Not live.** `sponsor.` is still on Vercel (POL-148), and `api.` and `developers.` aren't set up. This is how it will work once they are. The runbook covers WorkOS sign-in for staging only.
+</Warning>
+
+- **Who:** a sponsor's admin issues the key; their developer, or their system, calls the API.
+- **Hosts:** `sponsor.pollengiving.com` for keys, `api.pollengiving.com` for calls, `developers.pollengiving.com` for the docs.
+- **Needs first:** a member with the admin role on the sponsor's team, a Google account and an authenticator app. A grants key also needs a second admin.
+
+<Steps>
+  <Step title="Sign in on sponsor.">
+    Google, then the authenticator app's code. The first sign-in enrols the app.
+  </Step>
+  <Step title="Open the Developers page">
+    From the menu, or **Manage API keys** on the home page. Every member of the team sees its keys. Only admins issue, rotate and revoke them.
+  </Step>
+  <Step title="Issue a key">
+    A **viewer** key takes one admin, who confirms a step-up code. A **grants** key is proposed: one admin chooses **Propose key** and confirms a step-up code, and a second admin approves it on the same page, also with a step-up code. Until then the key doesn't work. The second admin can decline it, and the proposer can withdraw it. A key can carry an IP allowlist.
+  </Step>
+  <Step title="Copy the secret once">
+    The page shows the secret once and Pollen keeps only its hash and last four characters. Put it straight into the team's secret store. Nobody at Pollen can show it again.
+  </Step>
+  <Step title="Call the API from a terminal">
+    Send the key as a bearer token. Every action also needs an `Idempotency-Key` header; without one it is refused with `idempotency_key_missing`.
+
+    ```bash
+    export POLLEN_API_KEY=pollen_live_...   # from your secret store, never pasted into a file
+
+    curl -i https://api.pollengiving.com/v1/reads/whoami \
+      -H "Authorization: Bearer $POLLEN_API_KEY"
+
+    curl -i -X POST https://api.pollengiving.com/v1/actions/lookUpNonprofit \
+      -H "Authorization: Bearer $POLLEN_API_KEY" \
+      -H "Idempotency-Key: $(uuidgen)" \
+      -H "Content-Type: application/json" \
+      -d '{"ein": "12-3456789"}'
+    ```
+
+    `api.` takes API keys only. It ignores cookies and sends no CORS headers, so a key never belongs in a web page.
+  </Step>
+  <Step title="Read what comes back">
+    Each answer after the key check carries `RateLimit-Policy` and `RateLimit` headers for the budget the call spent. Over budget, it is `429` with `Retry-After`. A refusal lists `reasons`, each with a stable `code` and a `docs` link to its entry on the developer site's Errors page. The developer site's API reference is built from the OpenAPI document, `docs/api/v1.json`. Sponsors read the reference; the JSON file itself isn't published for download.
+  </Step>
+  <Step title="Rotate or revoke">
+    Rotating a viewer key takes one admin with step-up. Rotating a grants key is proposed and approved like issuing one. The old key keeps working for an overlap, then is revoked. Any admin can revoke a key alone, with no step-up, and it stops working at once.
+  </Step>
+  <Step title="Check the request log">
+    Below the keys on the Developers page. Every member sees it, filtered by key and by status. It never holds a secret or a request body.
+  </Step>
+</Steps>
+
+The roles, the overlap, the allowlist and the rule for unused keys are in [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) (as amended by #113 and #115). The budgets, the headers and how long the request log is kept are in [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine). How to write the calls is on the developer site: Getting started, Authentication, Errors, Rate limits and the API reference.
+
+## 2. A sponsor's developer, on staging
+
+- **Who:** a sponsor's admin and developer, trying the API before prod.
+- **Hosts:** `sponsor-staging.`, `api-staging.`, `developers-staging.`.
+- **Needs first:** everything in path 1, **and** a way through Cloudflare Access.
+
+The steps are path 1's, with `pollen_test_` keys and `https://api-staging.pollengiving.com`.
+
+<Warning>
+  **Not possible for anyone outside Pollen today.** `api-staging.` takes any valid test key, but `sponsor-staging.` and `developers-staging.` sit behind Access, which admits only `@pollengiving.com` emails. An outside developer can't issue a key or read the docs on staging.
+</Warning>
+
+If Pollen chose to let a sponsor's developer in, Access would have to admit them first: the runbook says so under [Cloudflare Access on staging](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#cloudflare-access-on-staging), but it has no steps for it yet. They would also need a member on a staging sponsor. Whether sponsors' developers need a stable sandbox at all is POL-247's question ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)).
+
+## 3. The developer site
+
+- **Who:** any active member of any sponsor, and Pollen staff.
+- **Hosts:** `developers-staging.pollengiving.com` today. `developers.pollengiving.com` is **not live**.
+- **Needs first:** a session on `sponsor-staging.`, and on staging, Access.
+
+Nobody signs in on the developer site itself ([ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify), as amended by #117):
+
+1. A browser with no reader session is sent to `sponsor-staging.`'s `/handoff`.
+2. If it is signed in there as an active member of a sponsor, it comes straight back with a single-use code and lands on the page it asked for. If not, it gets the sponsor sign-in first, then comes back.
+3. The reader session ends when the sponsor session ends, when the member is removed, or after a few hours at most.
+
+The **Read the docs** link on the Developers page starts the same hand-off. The Markdown copies, `/llms.txt` and the MCP server for coding assistants are behind the hand-off too, so a coding assistant in a terminal can't read them without a reader session.
+
+<Warning>
+  **Not built:** the hand-off from `admin.`. The staff host isn't deployed, and #117 leaves it as a follow-up. A staff member who opens a shared link lands on the sponsor sign-in, where they have no account. Until then, staff read the site as a member of a test sponsor on staging (path 4).
+</Warning>
+
+Details and the check from outside: [runbook: The developer site](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#the-developer-site).
+
+## 4. Pollen staff, on staging
+
+- **Who:** anyone at Pollen trying the API, the Developers page or the docs.
+- **Hosts:** `sponsor-staging.`, `api-staging.`, `developers-staging.`.
+- **Needs first:** a `@pollengiving.com` email; a Google test identity that is an admin member of a staging sponsor, with its authenticator enrolled ([WorkOS sign-in on staging](/reference/runbooks/workos-sign-in-on-staging), step 4, keeps the setup key in the team's test credential store); for a grants key, a second admin identity on the same sponsor.
+
+<Steps>
+  <Step title="Pass Cloudflare Access">
+    Open `https://sponsor-staging.pollengiving.com/`. Access asks you to sign in with a Cloudflare account under your `@pollengiving.com` email. One-time PIN replaces it once Arjun adds it.
+  </Step>
+  <Step title="Sign in as the test sponsor's admin">
+    Google with the test identity, then its authenticator code.
+  </Step>
+  <Step title="Issue a test key">
+    On the Developers page, as in path 1. The secret starts with `pollen_test_`.
+  </Step>
+  <Step title="Run getting started from a terminal">
+    `api-staging.` has no Access in front, so plain `curl` works:
+
+    ```bash
+    curl -i https://api-staging.pollengiving.com/v1/reads/whoami \
+      -H "Authorization: Bearer $POLLEN_API_KEY"   # a pollen_test_... key
+    ```
+
+    `whoami` answers the sponsor, the role and `"environment": "test"`.
+  </Step>
+  <Step title="Read the docs">
+    Open `https://developers-staging.pollengiving.com/` in the same browser: the hand-off takes you straight in.
+  </Step>
+</Steps>
+
+**The smoke-test key.** After each staging deploy, `deploy-staging.yml` runs getting started against `api-staging.` with `scripts/smoke-api.ts`. For `whoami` it needs a **viewer** test key named `smoke-test`, issued on `sponsor-staging.` and saved as `POLLEN_SMOKE_TEST_KEY` in the GitHub environment `staging`. Until that secret exists, the step skips `whoami` and says so. #111 leaves issuing it to Arjun. See [Opening `api.`](/reference/runbooks/opening-api), step 6 once #111 syncs.
+
+Making a staging sponsor is an operator's action, `addSponsor`. Until staff sign in, the stubbed operator asks for it ([Asking for an action on staging](/reference/runbooks/asking-for-an-action-on-staging)). Its `curl` calls go to `staging.`, which is behind Access too, and the runbook doesn't say how to pass Access from a terminal. An admin invites more members with `inviteMember`. How the first admin of a new staging sponsor joins isn't written down: the WorkOS runbook says to invite a test identity as the sponsor's admin, without the steps.
+
+## 5. Pollen staff, from a terminal and in operations
+
+What staff can do without the Dashboard, all of it existing today or after the merges:
+
+| Task                                    | How                                                                                                                                                                                                                                      |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check a public API host                 | `curl -s https://api-staging.pollengiving.com/health` answers `ok`; `/v1/reads/whoami` with no key answers `401` `api_key_missing` with a `docs` link ([Opening `api.`](/reference/runbooks/opening-api), step 5).                                |
+| Run the smoke test by hand              | From a `pollen` checkout: `POLLEN_SMOKE_TEST_KEY=pollen_test_... node scripts/smoke-api.ts https://api-staging.pollengiving.com`. It never prints the key, and exits `1` if a step fails.                                                   |
+| Check a change breaks no caller         | `node scripts/api-check.ts <base commit>` compares `docs/api/` with the base and fails a breaking change, or a snapshot change without a changelog entry ([ADR 0021](/reference/decisions/0021-the-public-api-is-versioned-by-path-and-breaks-only-in-a-new-version)). CI runs it. |
+| Read the OpenAPI document               | `docs/api/v1.json` in `pollen`, generated from the Zod schemas. The [internal catalogue](/reference/catalogue/internal-catalogue) lists every action and read, public or not.                                                                  |
+| Follow what a key did                   | Render's and Better Stack's logs: `api_key.action_done` for each action a key runs, `actions.rate_limited` for each refusal past a rate limit, `api.request_not_logged` when the request log's write fails.                                   |
+| Read any key's request log              | The `apiRequests` read, as Pollen, answers every sponsor's entries and the keyless ones. There is no staff screen for it.                                                                                                                   |
+| Watch for invitation surges             | The `invitation volume` heartbeat in Better Stack fails when an invitation is refused past the limit or a sponsor surges ([Invitation limits and alerts](/reference/runbooks/invitation-limits-and-alerts)).                                    |
+| Watch for unused keys                   | The daily `unused api keys` job opens a Case per key. Its heartbeat only says the job ran; it never alerts.                                                                                                                                 |
+| Stop a leaked or runaway key            | Call the sponsor's admin, who revokes it on the Developers page. If none can be reached, the limits cap the damage, and a revoke by hand is a break-glass write recorded on its issue ([Invitation limits and alerts](/reference/runbooks/invitation-limits-and-alerts)). |
+| Find where a failing call stopped       | [Debugging through Cloudflare](/reference/runbooks/debugging-through-cloudflare): a Cloudflare page or a JSON refusal with a `code`, and the `cf-ray` header.                                                                                |
+
+Gaps, as of 2026-12-08:
+
+- **No staff revoke.** Only a sponsor's admin can revoke a key. Pollen's only path is break-glass.
+- **Heartbeats not created:** `unused api keys` (#115) and `api requests` (#120) have no Better Stack heartbeat and no Render secret, so those jobs run unwatched. Prod's `invitation volume` secret isn't set on `pollen-worker-prod` either ([Scheduled job alerts](/reference/runbooks/scheduled-job-alerts)).
+- **No monitor on `api-staging.`'s `/health`.** #111 left adding it to Arjun.
+- **Cases reach nobody.** An unused key's Case is on no screen and in no email (#115).
+- **No terminal path through Access.** The stubbed operator's calls and the developer site's Markdown and MCP server sit behind Access on staging.
+
+## 6. Pollen staff, in prod
+
+What is different from staging:
+
+- **No demo.** There is no separate environment for v1 demos or a developer sandbox: test keys call staging ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)).
+- **The prod hosts aren't up.** `api.pollengiving.com` needs the [Opening `api.`](/reference/runbooks/opening-api) steps for prod: the Cloudflare record, the transform rule and rate limit, Render's domain check and a Better Stack monitor. `sponsor.` moves off Vercel with POL-148. `developers.` has no host setting yet.
+- **No stubbed operator.** Prod answers every staff action and read with 401 until operators sign in on the staff host, which isn't deployed ([The staff host](/reference/runbooks/the-staff-host)).
+- **Deploys are by hand.** Only a named production deployer may run **deploy-production**, and today that is only Arjun ([Deploys](/engineering/practices/deploys)).
+- **Prod alerts page people.** Prod's heartbeats page through the **Pollen API** escalation policy, and they are paused for now ([Paging](/reference/runbooks/paging)).
+
+What needs Arjun:
+
+- Running **deploy-production**.
+- The dashboard steps in Cloudflare, Render and Better Stack for prod's `api.`.
+- One-time PIN on staging's Access.
+- Issuing the smoke-test key, and adding the `api-staging.` monitor.
+- Creating the missing heartbeats and setting their Render secrets.
+- Confirming `POLLEN_DEVELOPERS_HOST` reached `pollen-api-staging` after #117's merge, and redeploying if it didn't.
+
+## The full detail
+
+- [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys): API keys, roles, issuing, rotating, revoking and unused keys.
+- [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine): one engine, two front doors; needs a person; v1's surface; budgets and the request log.
+- [ADR 0020](/reference/decisions/0020-cloudflare-shields-every-public-host) and [Cloudflare](/engineering/networking/cloudflare): the shield in front of every host.
+- [ADR 0021](/reference/decisions/0021-the-public-api-is-versioned-by-path-and-breaks-only-in-a-new-version): versions and breaking changes.
+- [ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook) and [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify): the developer site and its gate.
+- [ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo): staging and prod, no demo.
+- [Two-person approvals](/product/trust-and-safety/two-person-approvals): how a grants key's Approval works.
+- [Glossary: Changing anything](/reference/glossary/index#changing-anything): API client, API key, developer site, public API, Approval and Case.
+- The runbook in `pollen`: [Opening `api.`](/reference/runbooks/opening-api), [Invitation limits and alerts](/reference/runbooks/invitation-limits-and-alerts), [Scheduled job alerts](/reference/runbooks/scheduled-job-alerts), and, once synced, Cloudflare Access on staging and The developer site.
