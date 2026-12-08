@@ -19,9 +19,11 @@ Three kinds of actor sign in, each in a different way. Keeping the paths apart m
   Not written down yet: exactly which actions grants members, finance members and viewers may each run, and the threshold at which a batch needs a second approver (F-B5). Each will be decided per action as the actions are built. So far only the member actions exist, and only a sponsor admin may run them.
 </Info>
 
-**Step-up.** Some actions ask for a fresh second factor, whatever factor the person signed in with: changing the external account, adding or removing a member or changing a role, approving a batch, and resetting someone else's factors. The action is refused unless the person's last step-up is under 5 minutes old. Operators use their passkey again for every money action and factor reset they carry out or approve.
+**Step-up.** Some actions ask for a fresh second factor, whatever factor the person signed in with: changing the external account, adding or removing a member or changing a role, approving a batch, and resetting someone else's factors. The engine refuses the action with 401 `step_up_required` unless the person's last step-up is under 5 minutes old. A member steps up by typing the code of one of their WorkOS factors (`POST /step-up`, after `POST /step-up/challenge` asks WorkOS to send it). An operator steps up by answering a passkey challenge on the staff host (`POST /staff/step-up`), and the passkey that signs them in counts as their first step-up. The stubbed operator, on local and staging only, has no session and is let through.
 
-**Factor resets.** Any other admin on the same team can reset a member's factors. A person with no other admin proves who they are to Pollen support, and two operators reset them; the reset opens a Case. An operator who loses both passkeys is reset by two other operators.
+**Rate limits.** Every attempt at something that can be guessed (sign-in, step-up and its challenge, factor resets, the mailed and objection codes, the domain-email link) is counted by IP and by person, in a Postgres table, over a sliding window. Past the limit the engine refuses with 429 `rate_limited`. The limits are constants in `src/engine/rateLimits.ts`. An IP is stored only as an HMAC under the index key, and an IPv6 address counts by its /64.
+
+**Factor resets.** Any other admin on the same team can reset a member's factors, unless that person is also active on another party: one WorkOS user carries every membership, so a reset by one team would remove factors another team relies on. Such a person, like a person with no other admin, proves who they are to Pollen support, and two operators reset them; the reset opens a Case. An operator who loses both passkeys is reset by two other operators. The proposer hands the operator a one-time code, and with it, after their own Google sign-in, they register a new passkey as the same person.
 
 **Removing a member takes effect at once**, because Pollen checks its own session table, and reads the member row, on every request, whatever WorkOS has cached.
 
@@ -94,18 +96,18 @@ stepUp: true,
 
 - `mayRun` lists who may run it: actor kinds (`"operator"`, `"provider"`, `"job"`, `"signing in"`, `"person"` for a person acting as no one) or, for members, roles (`{ sponsor: ["admin"] }`). Anyone else is refused with `not_allowed`.
 - `needsAPerson` must be stated on every action, or `defineAction` throws. When true, an API client, a job or a provider is refused with `needs_a_person`, and `defineAction` throws if `mayRun` admits one.
-- `stepUp` is declared on `inviteMember`, `changeMemberRole` and `removeMember`. The engine doesn't check it yet; POL-79 enforces it.
+- `stepUp: true` makes the engine refuse the action with `step_up_required` unless the session stepped up in the last 5 minutes. `inviteMember`, `changeMemberRole`, `removeMember` and `connectBankAccount` are among the actions that declare it.
 
 **The database scope.** Every transaction starts with `set_config('pollen.scope', …, true)` from `src/database/scope.ts`. The `true` makes it transaction-local, so it can't leak through PlanetScale's pooler. The value is empty, `pollen`, `sponsor:<id>`, `nonprofit:<id>`, `person:<id>`, `signing_in:<WorkOS user id>` or `session:<token hash>`. The RLS policies from `ownedBy` (`src/database/owners.ts`) read it, and an empty scope sees no rows. See [Separating parties](/engineering/security/separating-parties).
 
-**Staff sessions (planned).** Staff get their own session cookie on a separate admin host. A WorkOS token is never proof that a second factor happened: each step-up will be Pollen's own action, recorded against the session.
+**Staff sessions.** Staff get their own session cookie on a separate admin host (`src/api/staff.ts`). A WorkOS token is never proof that a second factor happened: each step-up is Pollen's own action, recorded against the session.
 
 **API keys (planned).** A key is 32 random bytes, prefixed `pollen_live_` or `pollen_test_`, and shown once. Pollen stores only its SHA-256 and its last four characters, so nothing outside Pollen sits in the request path. The action log names the API client by key id and label.
 
 **Audit.** A successful sign-in is the `signIn` action, in the same request that creates the session. A failed one is a refused `signIn` from WorkOS's event; a bad code in the request writes nothing. Issuing and revoking keys will be actions too.
 
 <Note>
-  **What exists today.** Built: `POST /sign-in` and `POST /sign-out`, the `people`, `sessions` and `sponsor_members` tables, the session cookie checked on every request, the same-origin check, the `Pollen-Member` header, every actor kind above, `mayRun` with sponsor roles, `needsAPerson`, the member actions, WorkOS's events through the inbox, and the stubbed operator on local and staging. The Sign-in interface has only Pollen's fake so far: deployed, the fake issues no codes, so `/sign-in` answers 401 on staging and demo, and prod, with no live adapter, answers 503. Not built: the live WorkOS adapter, staff sign-in (POL-72), step-up enforcement (POL-79), nonprofit members, factors and factor resets, Approvals, and API keys.
+  **What exists today.** Built: `POST /sign-in` and `POST /sign-out`, the `people`, `sessions` and `sponsor_members` tables, the session cookie checked on every request, the same-origin check, the `Pollen-Member` header, every actor kind above, `mayRun` with sponsor roles, `needsAPerson`, the member actions, WorkOS's events through the inbox, and the stubbed operator on local and staging. The Sign-in interface has only Pollen's fake so far: deployed, the fake issues no codes, so `/sign-in` answers 401 on staging and demo, and prod, with no live adapter, answers 503. Step-up enforcement and rate limits are built too (POL-79). Not built: the live WorkOS adapter, nonprofit members, Approvals, and API keys.
 </Note>
 
 ## What this means for your work
