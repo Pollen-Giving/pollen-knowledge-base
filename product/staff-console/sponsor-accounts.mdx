@@ -4,7 +4,7 @@ description: "Add a sponsor, see its people, reset a sign-in."
 ---
 
 <Info>
-  Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). This part is still a proposal.
+  Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). The screens are still a proposal. A first console is built, cut to setting up a sponsor's API access: sponsors by name with a search, **Add a sponsor**, and a sponsor's page with its **API access** switch and its keys. No staff service is deployed yet.
 </Info>
 
 Pollen adds every sponsor by hand during the pilot.
@@ -33,13 +33,13 @@ Pollen adds every sponsor by hand during the pilot.
 
 ## API access
 
-An operator turns a sponsor's API access on or off, confirming with their passkey. It starts off for every new sponsor.
+An operator turns a sponsor's API access on or off, confirming with their passkey. Turning it off asks to confirm first. It starts off for every new sponsor.
 
 - **On:** the sponsor's admins can make keys, and their keys work.
 - **Off:** no new keys, and every key of that sponsor stops at once. Turned back on, keys that weren't revoked work again.
 - **One key:** an operator can revoke any single key, at once.
 
-Both are recorded in the sponsor's history. The designs don't have these controls yet. Until the staff console exists, engineering does this on staging ([Using the public API](/product/public-api/ways-in#pollen-experience)).
+Both are recorded in the sponsor's history. The designs don't show these controls yet. Until a staff service is deployed, engineering does this on staging ([Using the public API](/product/public-api/ways-in#pollen-experience)).
 
 ## Reset a sign-in
 
