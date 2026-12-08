@@ -58,6 +58,8 @@ Each [provider interface](/reference/glossary/index#outside-providers) has a set
 
 To send through Resend, set `POLLEN_RESEND_API_KEY` (a sending-only key) and `POLLEN_RESEND_FROM` (a sender on a verified Resend domain) in the worker's environment. The worker refuses to start with only one of them, or with `POLLEN_EMAIL_PROVIDER=sandbox` and neither. Local and staging use the fake by default; set `POLLEN_EMAIL_PROVIDER=sandbox` there to use Resend with only [its test addresses](https://resend.com/changelog/sending-test-emails). Demo uses the fake. Prod uses Resend when both settings are present. `render.yaml` doesn't declare either yet.
 
+The sandbox can also reach real inboxes. Set `POLLEN_EMAIL_ALLOWED_DOMAINS` on the worker to lower-case domains separated by commas, such as `pollengiving.com`. A recipient's domain must match one exactly: `a@pollengiving.com` passes, `a@mail.pollengiving.com` doesn't. Every other recipient is refused with `email_sandbox_recipient_refused` before Resend is called. The worker refuses to start with this setting unless `POLLEN_EMAIL_PROVIDER=sandbox`, so it never applies to the fake or to prod. To send staging's invitation emails to Pollen's inboxes, set `POLLEN_EMAIL_PROVIDER=sandbox` and `POLLEN_EMAIL_ALLOWED_DOMAINS=pollengiving.com` on `pollen-worker-staging`, next to its Resend key and sender.
+
 <Info>
   Not written down yet: a live Resend send. POL-105 tracks credentialed acceptance, sender DNS and signed callbacks.
 </Info>
