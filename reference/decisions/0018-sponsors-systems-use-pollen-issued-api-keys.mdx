@@ -8,6 +8,8 @@ title: "0018: Sponsors' systems use Pollen-issued API keys, not WorkOS"
 
 _Scope: after the MVP: no API keys are issued yet._
 
+_Amended by POL-237: a grants key is issued, or rotated, by `issueGrantsKey` or `rotateGrantsKey`, two-person actions between one sponsor's admins. The key is made when it is proposed: the proposer, and no one else, sees its secret then, once. The Approval keeps only its id, SHA-256, last four characters and environment, never the secret, and the key is written, and works, only once a second admin approves. The approver never sees the secret. Declined or withdrawn, the key never exists, so its secret never works. A rotation approved after its old key was revoked or rotated is refused, and its new key never exists either._
+
 Large sponsors want to send grants from their own systems (Customer API map, POL-84). People sign in through WorkOS ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)), but a sponsor's system authenticates with an **API key** that Pollen issues: a long random secret sent as `Authorization: Bearer`, checked against a hash in our own database. Each key acts as an **API client** for exactly one sponsor, with one role, so row-level security ([ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties)) and every action's "who may run it" apply exactly as they do for a person. Issuing and revoking a key are actions, so both land in the audit log.
 
 ## Considered options

@@ -40,7 +40,9 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`resetMemberFactors`](#resetmemberfactors) | sponsor admin | no | yes | yes | internal |
 | [`recordFactorReset`](#recordfactorreset) | provider | no | no | no | internal |
 | [`issueApiKey`](#issueapikey) | sponsor admin | no | yes | yes | internal |
+| [`issueGrantsKey`](#issuegrantskey) | sponsor admin | sponsor admin | yes | yes | internal |
 | [`rotateApiKey`](#rotateapikey) | sponsor admin | no | yes | yes | internal |
+| [`rotateGrantsKey`](#rotategrantskey) | sponsor admin | sponsor admin | yes | yes | internal |
 | [`revokeApiKey`](#revokeapikey) | sponsor admin | no | no | yes | internal |
 | [`startStaffSignIn`](#startstaffsignin) | staff signing in | no | no | yes | internal |
 | [`finishStaffSignIn`](#finishstaffsignin) | staff signing in | no | no | yes | internal |
@@ -100,8 +102,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`recordInvitationDelivery`](#recordinvitationdelivery) | provider | no | no | no | internal |
 | [`recordInvitationsClaimed`](#recordinvitationsclaimed) | provider | no | no | no | internal |
 | [`markInvitationStalled`](#markinvitationstalled) | job | no | no | no | internal |
-| [`approve`](#approve) | operator | no | yes | yes | internal |
-| [`decline`](#decline) | operator | no | no | yes | internal |
+| [`approve`](#approve) | operator; sponsor admin | no | yes | yes | internal |
+| [`decline`](#decline) | operator; sponsor admin | no | no | yes | internal |
 
 ## Reads
 
@@ -121,6 +123,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`teamMembers`](#teammembers) | no | internal |
 | [`memberships`](#memberships) | no | internal |
 | [`apiKeys`](#apikeys) | no | internal |
+| [`pendingApprovals`](#pendingapprovals) | no | internal |
 | [`myActiveClaim`](#myactiveclaim) | no | internal |
 | [`myClaimExpiry`](#myclaimexpiry) | no | internal |
 | [`unexpectedClaimReports`](#unexpectedclaimreports) | no | internal |
@@ -830,14 +833,42 @@ Refuses: `no_such_member`, and the engine's own refusals.
 
 ### issueApiKey
 
-A sponsor admin issues an API key with a label and an optional IP allowlist. The secret is in this answer only: Pollen keeps its hash and last four characters. A grants key takes two admins, and isn't issued here yet.
+A sponsor admin issues a viewer API key with a label and an optional IP allowlist. The secret is in this answer only: Pollen keeps its hash and last four characters. A grants key takes two admins: propose it with issueGrantsKey.
 
 Params:
 
 ```
 {
   label: string
+  allowlist?: string[]
   role: "grants" | "viewer"
+}
+```
+
+Answer:
+
+```
+{
+  keyId: string (uuid)
+  lastFour: string
+  label: string
+  role: "grants" | "viewer"
+  environment: "live" | "test"
+  secret: string
+}
+```
+
+Refuses: `grants_key_needs_two_admins`, and the engine's own refusals.
+
+### issueGrantsKey
+
+A sponsor admin proposes a grants API key, with a label and an optional IP allowlist, and another admin approves it. The proposer is shown its secret once, when proposing: the Approval keeps only its hash and last four characters. It works only once approved; declined or withdrawn, it never does. Removing either admin later doesn't revoke it.
+
+Params:
+
+```
+{
+  label: string
   allowlist?: string[]
 }
 ```
@@ -847,7 +878,6 @@ Answer:
 ```
 {
   keyId: string (uuid)
-  secret: string
   lastFour: string
   label: string
   role: "grants" | "viewer"
@@ -855,11 +885,11 @@ Answer:
 }
 ```
 
-Refuses: `grants_key_needs_two_admins`, and the engine's own refusals.
+Refuses: only with the engine's own refusals.
 
 ### rotateApiKey
 
-A sponsor admin rotates an API key: a new key with the same role, label and allowlist is issued, its secret in this answer only, and the old key keeps working for 7 days.
+A sponsor admin rotates a viewer API key: a new key with the same label and allowlist is issued, its secret in this answer only, and the old key keeps working for 7 days. A grants key takes two admins: propose its rotation with rotateGrantsKey.
 
 Params:
 
@@ -874,7 +904,35 @@ Answer:
 ```
 {
   keyId: string (uuid)
+  lastFour: string
+  label: string
+  role: "grants" | "viewer"
+  environment: "live" | "test"
   secret: string
+  replaces: string (uuid)
+  replacedKeyRetiresAt: string (date-time)
+}
+```
+
+Refuses: `api_key_revoked`, `api_key_rotated`, `grants_key_needs_two_admins`, `no_such_api_key`, and the engine's own refusals.
+
+### rotateGrantsKey
+
+A sponsor admin proposes rotating a grants API key, and another admin approves it. The proposer is shown the new key's secret once, when proposing. Once approved, the new key works and the old one keeps working for 7 days; until then, only the old one works.
+
+Params:
+
+```
+{
+  keyId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  keyId: string (uuid)
   lastFour: string
   label: string
   role: "grants" | "viewer"
@@ -884,7 +942,7 @@ Answer:
 }
 ```
 
-Refuses: `api_key_revoked`, `api_key_rotated`, `no_such_api_key`, and the engine's own refusals.
+Refuses: `api_key_revoked`, `api_key_rotated`, `no_such_api_key`, `not_a_grants_key`, and the engine's own refusals.
 
 ### revokeApiKey
 
@@ -3029,6 +3087,30 @@ Answer:
   retiresAt: string (date-time) | null
   revokedAt: string (date-time) | null
   lastUsedAt: string (date-time) | null
+}[]
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### pendingApprovals
+
+The two-person actions your sponsor's admins have proposed that no second admin has approved or declined yet, oldest first: each with its action, params, who proposed it and when.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  action: string
+  params: unknown
+  proposedBy: string
+  proposedAt: string (date-time)
 }[]
 ```
 

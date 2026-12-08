@@ -8,10 +8,33 @@ title: "Opening `api.`"
 
 The public API's host is a custom domain of each environment's API for now ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine), as amended by POL-239): `api-staging.pollengiving.com` on `pollen-api-staging`, and `api.pollengiving.com` on `pollen-api-prod`. `POLLEN_PUBLIC_API_HOST` names it in `render.yaml`; the API hands every request on that host to the public API, which serves only `/health` and `/v1/` to bearer API keys. Merging adds the custom domain to the service, unverified until its DNS exists, so the order is free. No new service, secret or deploy variable.
 
+Staging's steps 1 to 3 were done on 2026-12-07 (POL-243); prod's are still to do.
+
 1. **Cloudflare DNS:** a **proxied** CNAME for `api-staging` to `pollen-api-staging.onrender.com`, and for `api` to `pollen-api-prod.onrender.com`. SSL/TLS stays Full (strict).
-2. **Transform rule:** add the `api` host to its environment's `pollen-origin-secret` rule (see Adding a host). The Managed Ruleset and the per-IP rate limit cover it too. Leave Super Bot Fight Mode off: sponsors' servers aren't browsers.
-3. **Render:** verify each custom domain (Settings ▸ Custom Domains).
+2. **Transform rule:** add the `api` host to its environment's `pollen-origin-secret` rule (see Adding a host), and to the per-IP rate limit, "Per-IP ceiling on the API hosts". The Managed Ruleset matches every host already. Leave Super Bot Fight Mode off, and leave the `api` hosts out of Cloudflare Access (below): sponsors' servers aren't browsers, and can't sign in to either.
+3. **Render:** add the custom domain if the Blueprint hasn't yet, and verify it (Settings ▸ Custom Domains). Until Render has verified it, Cloudflare answers `403` with error 1000, "DNS points to prohibited IP": Render's own edge is on Cloudflare too, and doesn't know the host yet.
 4. **Better Stack:** a monitor on `/health` of each `api` host.
-5. **Check from outside:** `curl -s https://api-staging.pollengiving.com/health` answers `ok`; `curl -s https://api-staging.pollengiving.com/v1/reads/whoami` answers 401 `api_key_missing` with a `docs` link; `/reads/whoami` there answers 404. Then issue a test key with an allowlist on staging: a call from an address on it answers 200, which proves the key lookup works and, which proves Cloudflare's `CF-Connecting-IP` reaches the API.
+5. **Check from outside:** `curl -s https://api-staging.pollengiving.com/health` answers `ok`; `curl -s https://api-staging.pollengiving.com/v1/reads/whoami` answers 401 `api_key_missing` with a `docs` link; `/reads/whoami` there answers 404. Then issue a test key with an allowlist on staging: a call from an address on it answers 200, which proves both that the key lookup works and that Cloudflare's `CF-Connecting-IP` reaches the API.
+6. **The smoke test's key (staging):** issue a **viewer** test key named `smoke-test` for a staging team on `sponsor-staging.`, under **Developers**, and save it as the secret `POLLEN_SMOKE_TEST_KEY` of the GitHub environment `staging` (Settings ▸ Environments ▸ staging). After each staging deploy, `deploy-staging.yml` runs getting started against `api-staging.` (`scripts/smoke-api.ts`); without the secret, it skips whoami and says so. Run it by hand with `POLLEN_SMOKE_TEST_KEY=… node scripts/smoke-api.ts https://api-staging.pollengiving.com`.
+
+### Cloudflare Access on staging
+
+Staging's own hosts (`staging.`, `sponsor-staging.`, `nonprofit-staging.`) are behind a Cloudflare Access application, "Staging" (Zero Trust ▸ Access ▸ Applications), so only people it lets in reach them; `/health` and the provider webhooks (`/inbox/...`) have applications of their own that let them through. `api-staging.` isn't in it, and must stay out: an API key is the only credential there. So a sponsor's developer from outside Pollen needs to be let in by Access before they can issue a key on `sponsor-staging.`.
+
+What "Staging" allows (read through the API on 2026-12-07, application `988b87cb-d2ec-4653-989e-da48c844f309`):
+
+- **One policy,** "Pollen staff" (`b8980108-70c5-4db9-a2ba-478b11ca749f`): Allow, precedence 1, include "Emails ending in" `@pollengiving.com`, no exclude, no require. Session 24 hours. So anyone with an `@pollengiving.com` email gets in, `cyprien@` and `paul@` included. Nobody outside Pollen does.
+- **Login methods:** the application accepts every login method, and the account has none configured, so the sign-in page offers only **Cloudflare** (a Cloudflare account). It offers no One-time PIN and no Google. An "Emails ending in" rule is only as safe as the login method's check that the person owns the email, so add One-time PIN (below).
+- The applications for `/health`, `/inbox/...` (webhooks and `signIn`) and Lob's webhook bypass Access on their paths; `api-staging.` has no application.
+
+On 2026-12-07 nothing here changed: the `@pollengiving.com` rule was already there.
+
+**To add One-time PIN** (dashboard; the zone's API token can read Access but not change it):
+
+1. Zero Trust ▸ Settings ▸ Authentication ▸ Login methods ▸ Add new ▸ **One-time PIN**. Login methods belong to the account, so every application that accepts all of them gains it, including "Staff dashboard" (`admin.`, `admin-demo.`). To keep that one as it is, first open it ▸ Login methods, turn off "Accept all available identity providers" and leave only **Cloudflare** ticked.
+2. Applications ▸ **Staging** ▸ Login methods: turn off "Accept all available identity providers" and tick only **One-time PIN**, so every sign-in proves the email by a code sent to it.
+3. Check: open `https://sponsor-staging.pollengiving.com/` in a private window. The sign-in page asks for an email and sends a code; `you@pollengiving.com` gets in, any other address never receives one.
+
+With Google Workspace instead: add a **Google Workspace** login method for `pollengiving.com` (it needs an OAuth client in Google Cloud) and tick that in step 2.
 
 When API traffic calls for it, the public API moves to its own service, `pollen-public-api-*`, so a flood of calls can't slow the screens ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)): `src/api/publicApi.ts` already runs on its own.
