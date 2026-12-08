@@ -44,6 +44,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`rotateApiKey`](#rotateapikey) | sponsor admin | no | yes | yes | internal |
 | [`rotateGrantsKey`](#rotategrantskey) | sponsor admin | sponsor admin | yes | yes | internal |
 | [`revokeApiKey`](#revokeapikey) | sponsor admin | no | no | yes | internal |
+| [`openApiKeyCase`](#openapikeycase) | job | no | no | no | internal |
+| [`closeApiKeyCase`](#closeapikeycase) | job | no | no | no | internal |
 | [`startStaffSignIn`](#startstaffsignin) | staff signing in | no | no | yes | internal |
 | [`finishStaffSignIn`](#finishstaffsignin) | staff signing in | no | no | yes | internal |
 | [`startStaffPasskey`](#startstaffpasskey) | operator | no | yes | yes | internal |
@@ -124,6 +126,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`memberships`](#memberships) | no | internal |
 | [`apiKeys`](#apikeys) | no | internal |
 | [`pendingApprovals`](#pendingapprovals) | no | internal |
+| [`openCases`](#opencases) | no | internal |
 | [`myActiveClaim`](#myactiveclaim) | no | internal |
 | [`myClaimExpiry`](#myclaimexpiry) | no | internal |
 | [`unexpectedClaimReports`](#unexpectedclaimreports) | no | internal |
@@ -965,6 +968,51 @@ Answer:
 ```
 
 Refuses: `api_key_revoked`, `no_such_api_key`, and the engine's own refusals.
+
+### openApiKeyCase
+
+The daily job opens a Case for the sponsor about an active API key unused for 90 days, or never used in the 90 days since it was issued: its admins decide whether to revoke it. At most one is open per key.
+
+Params:
+
+```
+{
+  keyId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  caseId: string (uuid)
+}
+```
+
+Refuses: `api_key_in_use`, `api_key_not_active`, `case_already_open`, `no_such_api_key`, and the engine's own refusals.
+
+### closeApiKeyCase
+
+The daily job closes a key's open Case once the key was used again, revoked or rotated, saying which.
+
+Params:
+
+```
+{
+  keyId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  caseId: string (uuid)
+  closedBecause: "used" | "revoked" | "rotated"
+}
+```
+
+Refuses: `api_key_still_unused`, `no_open_case`, `no_such_api_key`, and the engine's own refusals.
 
 ### startStaffSignIn
 
@@ -3115,6 +3163,33 @@ Answer:
 ```
 
 Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### openCases
+
+Open Cases, oldest first, at most 500: what each is about, who must act, and since when. A sponsor's team sees its own; an operator every sponsor's.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  cases: {
+    id: string (uuid)
+    kind: "api key unused"
+    mustAct: "pollen" | "sponsor"
+    sponsorId: string (uuid)
+    apiKeyId: string (uuid) | null
+    openedAt: string (date-time)
+  }[]
+}
+```
+
+Refuses: `no_such_case`, and the engine's own refusals.
 
 ### myActiveClaim
 

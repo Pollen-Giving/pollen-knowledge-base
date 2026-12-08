@@ -26,7 +26,7 @@ Research: POL-85 (`research/machine-client-auth`).
 - **Scope:** one sponsor, and the role `grants` or `viewer`. Never admin: members, keys and transfer destinations are managed on screen. A key may carry an IP allowlist, and calls from elsewhere are refused.
 - **Issuing a `grants` key takes two people:** a sponsor admin with step-up, approved by a second admin through the Approval ([ADR 0009](/reference/decisions/0009-two-person-actions-go-through-one-approval)). A `viewer` key needs one admin with step-up. Any admin can revoke a key alone, effective at once. A key belongs to the sponsor, so removing the admin who issued it doesn't revoke it.
 - **Rotating** issues a new key. The old one keeps working for up to 7 days, then is revoked automatically.
-- **No expiry.** A key unused for 90 days opens a Case for the sponsor instead. Last use is recorded outside the action log, so routine reads don't flood it.
+- **No expiry.** A key unused for 90 days opens a Case for the sponsor instead. Last use is recorded outside the action log, so routine reads don't flood it. The daily `unused api keys` job opens and closes it ([ADR 0034](/reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key)).
 - **Each key works in one environment.** Production refuses `pollen_test_` keys, and the sandbox refuses `pollen_live_` ones.
 - **The action log names the API client** by key id and label, along with the admin who issued it.
 - **A stolen key still can't move money alone.** Releasing a batch always needs a person, and the engine refuses it for an API client ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)).

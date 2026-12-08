@@ -33,7 +33,8 @@
       "reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party",
       "reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook",
       "reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify",
-      "reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo"
+      "reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo",
+      "reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key"
     ]
   }
 ]
