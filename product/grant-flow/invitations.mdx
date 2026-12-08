@@ -17,6 +17,8 @@ The MVP feature list plans for invitations and reminders by email, tracked per n
 
 What a sponsor can see stops at its own grants. Once a sponsor has looked a nonprofit up, it sees that nonprofit's lane, reasons and each check's result, but not its route. It never sees the nonprofit's bank account or ledger, protected data, or which sponsor's evidence a check used.
 
+A sponsor's own system can also look nonprofits up and send invitations and reminders through the public API, with an API key. Because these mail nonprofits, sending and reminding count together against one limit: 50 an hour and 250 a day per key, and 100 an hour and 500 a day per sponsor. Past it the action is refused and the refusal is logged. A reminder waits 72 hours after the invitation's last send. Pollen is alerted when a sponsor hits the limit or sends a sudden surge.
+
 An invitation is marked stalled 14 days after its latest send with no claim. Nothing is resent on its own: the sponsor can remind, which starts the 14 days again. This clock is separate from the 14-day limit on an unfinished person check once a claim exists. If that claim expires, the invitations it used up become available again, and each sponsor sees its own. Pollen reaches the nonprofit again only if the sponsor chooses to.
 
 <Info>
@@ -41,6 +43,7 @@ An invitation to claim a nonprofit is not the same as a team sign-in invitation,
 - An invitation goes to one contact by one channel, and gives no access to a claim.
 - An invitation comes from a sponsor and goes to a nonprofit that isn't Verified yet. Its job is to start a claim.
 - An invitation proves nothing. Verification still runs in full on the claim that follows.
+- Invitations and reminders are rate limited per key and per sponsor, and watched.
 - Every invitation and reminder is logged, and the sponsor can follow each nonprofit's progress.
 - A sponsor sees a nonprofit's lane, reasons and each check's result (never its route) once it has looked that nonprofit up.
 - Grants to nonprofits that don't become Verified are never dropped: they go back to the sponsor or become a sponsor decision.
