@@ -10,6 +10,8 @@ _Scope: the MVP, with a later part in POL-99 (Customer API). Amends [ADR 0019](/
 
 _Amended by [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify): the developer site is not on Mintlify. It is served by our own app at `developers.`, from Markdown in `developers/`, and readers sign in through `sponsor.` (where a signed-out visitor is always sent) or, for staff, from a link on `admin.`. The changelog becomes `developers/changelog.md`; the generated pages are rendered by the build from `docs/api/v1.json`, in place of staleness tests; the host is proxied by Cloudflare. No Mintlify Enterprise is needed. Every member of every sponsor may read it from the MVP; there is no per-sponsor switch and no staff-only stage._
 
+_Amended by [ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo): there is no demo. `pollen_test_` keys call staging, which the developer site describes as an unstable preview._
+
 Nobody, inside Pollen or at a sponsor, could browse what the API offers (POL-205). Two audiences need two different things. Pollen staff need every action and read, including how KYN decides, which is exactly what someone slipping a fake nonprofit through would want to know. A sponsor's developers need only the public API, and how to call it. So each audience gets its own site, and neither site ever holds the other's content. The **internal catalogue** is generated into the handbook, which stays Pollen-only. The public API is documented on the **developer site**, `developers.pollengiving.com`, a separate Mintlify project that goes up in the MVP as a preview, gated to staff until a sponsor is let in.
 
 ## Considered options

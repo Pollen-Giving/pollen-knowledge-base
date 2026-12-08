@@ -8,7 +8,7 @@ title: "Landing page sign-ups"
 
 The landing page's sign-up posts to `POST /interest`, which adds the visitor to the team's **Landing sign-ups** table in Airtable ([ADR 0027](/reference/decisions/0027-the-dashboard-serves-the-landing-page-at-www)): email, funder or nonprofit, environment, last signed up, referrer and `utm_` tags. The team works the list from the table's own fields (status, notes). Nothing is kept in Pollen's database.
 
-Three Render secrets on each customer door (staging, demo and prod) turn it on, all or none:
+Three Render secrets on each customer door (staging and prod) turn it on, all or none:
 
 - `POLLEN_AIRTABLE_TOKEN`: an Airtable personal access token with `data.records:write` on that base only.
 - `POLLEN_AIRTABLE_BASE` and `POLLEN_AIRTABLE_TABLE`: the **Pollen** base, `appiZmKagHaPBoCqE`, and its **Landing sign-ups** table, `tblLZD5RJeQ540BCy`. Their ids aren't secret.

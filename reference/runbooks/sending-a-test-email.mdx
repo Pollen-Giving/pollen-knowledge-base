@@ -14,4 +14,4 @@ curl -X POST https://staging.pollengiving.com/actions/sendTestEmail \
   -H "Idempotency-Key: $(uuidgen)" -H "Content-Type: application/json" -d '{}'
 ```
 
-The worker reads the recipient from `POLLEN_TEST_EMAIL_RECIPIENT`, only when it sends: the address is never stored, queued or logged. Without it, the test email is declined with `test_email_recipient_missing`, which still shows the round trip. Staging and demo use the fake Email provider, so nothing leaves Pollen. Prod has no live Email adapter yet, so its worker leaves email effects pending (`worker.unserved` at start).
+The worker reads the recipient from `POLLEN_TEST_EMAIL_RECIPIENT`, only when it sends: the address is never stored, queued or logged. Without it, the test email is declined with `test_email_recipient_missing`, which still shows the round trip. Staging uses the fake Email provider, so nothing leaves Pollen. Prod has no live Email adapter yet, so its worker leaves email effects pending (`worker.unserved` at start).

@@ -8,6 +8,8 @@ title: "0026: Staging has its own PlanetScale database"
 
 _Scope: the MVP._
 
+_Amended by [ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo): there is no demo. The `prod` database holds only `main`; its `demo` branch is deleted by hand._
+
 PlanetScale held one Postgres database, named `prod`, with three branches: `main` for prod, and `staging` and `demo`. Each branch is its own cluster with its own data and login roles, but PlanetScale scopes some controls to the whole database, not the branch (POL-134): people's access, the IP rule, and deletion, which takes every branch and its backups with it. Staging is where work happens: it deploys every green commit on `main`, and it's where someone who shouldn't touch real data would work. So staging moved into its own database, **`pollen-staging`**. **`prod`** holds the two production environments, `main` and `demo`, before the pilot holds real data.
 
 ## Considered options

@@ -10,6 +10,8 @@ _Scope: the MVP. Amends [ADR 0019](/reference/decisions/0019-the-dashboard-and-t
 
 _Amended by [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify): `pollen-web-*` also serves the developer site at `developers.` and `developers-staging.`, from a third entry in the `web/` build whose content chunks only that host serves._
 
+_Amended by [ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo): there is no demo, and no `-demo` hosts._
+
 The Dashboard's signed-in screens had no stack (POL-155). Pollen's components already exist as `@pollen/react-ui`, a React library in `Pollen-Giving/ui-kit` (owned by Cyprien), built from the Sponsor and nonprofit mock-ups. Its components are controlled and interactive (date picker, drawer, data table, command palette), so they need React in the browser. We use it as it is. The signed-in screens are a React single-page app, written in `.tsx` and built by Vite, served as static files by the same service that serves the actions they call. Each party gets its own host: sponsors at `sponsor.`, nonprofits at `nonprofit.`, staff at `admin.`. The landing page stays plain files at `www.`. The server stays TypeScript that Node runs as it is; only the browser code has a build step.
 
 ## Considered options

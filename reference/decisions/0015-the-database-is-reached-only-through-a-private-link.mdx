@@ -8,6 +8,8 @@ title: "0015: The database is reached only through a private link"
 
 _Scope: the MVP._
 
+_Amended by [ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo): there is no demo, so the `prod` database holds only prod's branch and link._
+
 The hosting requirements (POL-10) say a leaked connection string alone must be useless: the database accepts connections only from our services. PlanetScale runs in AWS `us-east-1` and offers an AWS PrivateLink endpoint, and Render can connect to one with a Render Private Link. We reach PlanetScale only that way. Each database's IP rule allows only private ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), so every connection from the internet is refused: Render's public route, our laptops, and PlanetScale's own `pscale` CLI. In the test (POL-10, 2026-11-17), every check that passed over the public route passed over the link, and the public routes were refused with `28000 connection not allowed for branch`.
 
 ## Considered options

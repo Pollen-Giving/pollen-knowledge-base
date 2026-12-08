@@ -1,0 +1,28 @@
+---
+title: "0033: The MVP has two environments, staging and prod, and no demo"
+---
+
+<Note>
+  Synced from [`docs/adr/0033-the-mvp-has-two-environments-staging-and-prod-no-demo.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0033-the-mvp-has-two-environments-staging-and-prod-no-demo.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+_Scope: the MVP. Amends [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox) (demo used only fakes), [ADR 0015](/reference/decisions/0015-the-database-is-reached-only-through-a-private-link) and [ADR 0026](/reference/decisions/0026-staging-has-its-own-planetscale-database) (demo's branch and link), [ADR 0020](/reference/decisions/0020-cloudflare-shields-every-public-host), [ADR 0027](/reference/decisions/0027-the-dashboard-serves-the-landing-page-at-www) and [ADR 0030](/reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party) (demo's hosts), and [ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook) (`pollen_test_` keys against demo)._
+
+Demo was a third deployed environment: prod's release, deployed with prod, with its own branch of the `prod` database, fake providers only, and its own hosts (`demo.`, `sponsor-demo.`, `nonprofit-demo.`), for showing clients and, later, as the developer sandbox. It isn't in the MVP's scope (decided 2026-12-07), and it cost a Render environment, a database branch and link, Cloudflare hosts and rules, monitors and a second set of secrets, all kept in step with prod. So the MVP has two environments: **staging**, which deploys every green commit on `main`, and **prod**, deployed by hand. `local` stays for development.
+
+## Considered options
+
+- **Keep demo, deployed with prod.** Gives clients a stable place to look, but nobody needs one before the pilot, and every change to prod's shape had to be made twice.
+- **Keep demo for the developer sandbox only.** No sponsor's developers are calling the API yet (POL-99); a sandbox can be built when one is.
+- **Remove demo; `pollen_test_` keys call staging, labeled unstable (chosen).**
+
+## Consequences
+
+- **`pollen_test_` keys work on staging** (`api-staging.`), as test keys already work everywhere but prod. The developer site says the sandbox is staging, a preview that can change or be reset without notice. Whether sponsors' developers need a stable sandbox, and what it would be, is POL-247's question, answered when a sponsor needs one.
+- **Showing Pollen to someone** uses staging, or a recording, until a sponsor needs more.
+- **`demo.pollengiving.com` stays `tributary`'s demo on Vercel**, a DNS-only record that never moved to Render. It isn't Pollen's, and nothing here changes it.
+- **No environment uses only fakes.** Staging and local default to fakes and may use a vendor's sandbox; prod uses only live providers. Live keys are still refused everywhere but prod.
+- **deploy-production deploys prod alone.** Its one approval and its named deployers are unchanged.
+- **The `prod` database holds one branch, `main`.** Staging stays in `pollen-staging` ([ADR 0026](/reference/decisions/0026-staging-has-its-own-planetscale-database)).
+- **Removing demo from `render.yaml` deletes nothing on Render:** a Blueprint sync leaves services it no longer defines running, unmanaged. Demo's services, branch, link, hosts, rules, monitors and variables are deleted by hand (the runbook lists them).
+- **Bringing demo back** is a new decision: its environment rule, its Blueprint entry, its hosts and its deploy are all gone.

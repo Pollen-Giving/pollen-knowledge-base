@@ -1,0 +1,17 @@
+---
+title: "Removing demo"
+---
+
+<Note>
+  Synced from [`docs/runbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#removing-demo) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+There is no demo environment ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)). Taking `demo` out of `render.yaml` deletes nothing: a Blueprint sync leaves `pollen-api-demo` and `pollen-worker-demo` running, unmanaged and still billed. After that change is on `main`, a person deletes the rest by hand, in this order:
+
+1. **Render:** delete the `demo` environment in the `pollen` project (its ••• menu), which deletes its services, then its Private Link to the `prod` database.
+2. **GitHub:** delete the `RENDER_DEMO_SERVICES` variable from the `production` environment.
+3. **Better Stack:** delete demo's `/health` monitors.
+4. **Cloudflare:** delete the `sponsor-demo.` and `nonprofit-demo.` records and demo's `pollen-origin-secret` transform rule, and drop those hosts from the rate limiting and Managed Ruleset rules that list hosts. **Leave `demo.` alone:** it is a DNS-only CNAME to Vercel, where `tributary` still serves its demo (checked 2026-12-07), not one of ours.
+5. **PlanetScale:** turn off deletion protection on the `prod` database's `demo` branch, then delete it. Check the name twice: `main` is prod.
+6. **R2:** delete any demo bucket (`pollen-irs-demo`, `pollen-documents-demo`) if one was made.
+7. **Password manager:** retire demo's origin secret, data keys and database URLs.

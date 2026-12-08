@@ -14,7 +14,7 @@ The job runs only where the worker has all four archive settings, set as Render 
 - `POLLEN_ARCHIVE_BUCKET`: `pollen-irs-<environment>`
 - `POLLEN_ARCHIVE_ACCESS_KEY_ID` and `POLLEN_ARCHIVE_SECRET_ACCESS_KEY`: an R2 API token with Object Read & Write on that bucket only
 
-Without them the worker logs `jobs.irs_unconfigured` and loads nothing. Staging's worker has had them since 2026-12-05 (`pollen-irs-staging`); prod's has none yet, so its `pollen-irs-prod` bucket is empty. Demo stays without a bucket; its data is sample data. Nothing in Pollen deletes from the bucket; leave its lifecycle rules off, except R2's default rule that drops unfinished multipart uploads after 7 days.
+Without them the worker logs `jobs.irs_unconfigured` and loads nothing. Staging's worker has had them since 2026-12-05 (`pollen-irs-staging`); prod's has none yet, so its `pollen-irs-prod` bucket is empty. Nothing in Pollen deletes from the bucket; leave its lifecycle rules off, except R2's default rule that drops unfinished multipart uploads after 7 days.
 
 A file is never held whole, on disk or in memory, so the worker's 512 MB is enough for the 3.7 GB e-file zips (POL-221). Each new file is downloaded twice: once to hash it, since the key holds the hash, then streamed into the bucket as a multipart upload in 16 MiB parts (`partSize` in `src/irs/archive.ts`), hashed again as it goes. The upload completes only if the two hashes match; otherwise, or if any part fails after retries, it's aborted, nothing is stored, and the run fails. Loading reads a zip back as a stream and parses one return at a time, keeping only the parts of it a record needs.
 
