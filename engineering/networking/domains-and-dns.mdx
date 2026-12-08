@@ -40,7 +40,7 @@ No CAA record is set, so any certificate authority may issue certificates for th
 The MX, SPF, DKIM and site verification records for Google are the ones in the Entri preset.
 
 <Info>
-  Not written down yet: the `developers` record. ADR 0031 puts the developer site at `developers.pollengiving.com`, DNS only in Cloudflare like `handbook`, so it will need a CNAME to Mintlify and probably the same kind of verification TXT records. Mintlify gives the values when the project is set up, and none is confirmed, so none is in the table.
+  ADR 0032 moved the developer site from Mintlify to Pollen's own API, so it needs no Mintlify records. The runbook says staging's `developers-staging` is a proxied Cloudflare CNAME to `pollen-api-staging.onrender.com`. Not written down yet: whether Squarespace holds any `developers` record, and prod's `developers.pollengiving.com`, which isn't set up.
 </Info>
 
 <Info>

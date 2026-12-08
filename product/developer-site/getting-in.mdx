@@ -4,14 +4,14 @@ description: "How developers and staff reach the developer site."
 ---
 
 <Info>
-  Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). This part is still a proposal.
+  Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). The way in from the sponsor app is built on staging; the staff console's way in is still a proposal.
 </Info>
 
-The developer site has no sign-in of its own. People arrive from Pollen, already signed in.
+The developer site has no sign-in of its own. People arrive from Pollen, already signed in. Anyone who opens a page without a reader session is sent to the sponsor app. If they are signed in there as a member of a sponsor, they come straight back to the page they asked for, with a single-use code that opens a reader session. That session can only read the site, its Markdown pages and its MCP server, and it ends when the sponsor session ends or the member is removed.
 
 <Steps>
   <Step title="From the sponsor app">
-    **Read the docs** on Developers. Anyone signed out signs in on the sponsor app and comes straight back.
+    Typing the address or opening a shared link works. Anyone signed out signs in on the sponsor app, with a note that Pollen staff should open the docs from the staff console, and comes straight back. A person who is only a nonprofit's member can't read the site.
 
     <Frame>
       <img src="/images/developer-site/signed-out.png" alt="Sign in to read the developer docs" />
@@ -27,5 +27,5 @@ The developer site has no sign-in of its own. People arrive from Pollen, already
 </Steps>
 
 <Note>
-  The staff console link isn't built yet. Staff use a test sponsor on staging. Rules: [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify)
+  The staff console link isn't built yet, because the staff host isn't deployed. Staff use a test sponsor on staging. Rules: [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify)
 </Note>
