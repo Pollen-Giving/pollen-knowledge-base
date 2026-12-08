@@ -1,0 +1,45 @@
+---
+title: "Invitation limits and alerts"
+---
+
+<Note>
+  Synced from [`docs/runbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#invitation-limits-and-alerts) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+Invitations and reminders send a nonprofit a letter or an email, and through `/v1/` a sponsor's own system sends them with an API key (POL-246). So that a leaked key or a runaway script can't mass-mail nonprofits:
+
+- **The `invitations` limit** (`src/engine/rateLimits.ts`) counts `sendInvitation` and `remindInvitation` together: 50 an hour and 250 a day per key; 100 an hour and 500 a day per sponsor, its keys and members together. Past it, the action is refused with `rate_limited` (429) and the refusal is in the action log. A repeat with the same idempotency key isn't counted. A sponsor that needs more asks; the numbers change in review.
+- **A nonprofit is invited once**, by any sponsor, and a reminder waits 72 hours after the last send.
+- **App log lines**, each with ids only and never an address: `api_key.action_done` (`action`, `keyId`, `sponsorId`) for every action a key runs, and `actions.rate_limited` (`action`, `limit`, `by`, `sponsorId`) for every refusal past a rate limit. `by` is the action log's `asked_by`: `api_client:<key id>` or `member:<member id>`.
+- **The `invitation volume` check** runs every 15 minutes and pings its heartbeat's `/fail`, with `last_reason` naming each cause:
+  - `invitations_rate_limited`: an invitation or reminder was refused past the limit. Each check counts refusals requested from 5 minutes before the last check started until 5 minutes before it started, so a refusal still committing as a check runs reaches the next one; the alert comes up to 20 minutes after the refusal. Someone is sending more than any real outreach needs.
+  - `invitation_surge`: a sponsor queued at least 40 letters and emails in the last hour, and more than three times its usual hour across the 28 days before. `jobs.invitation_surge` in the worker's logs names the sponsor.
+
+  The next quiet check pings green again, so the alert resolves on its own; the incident in Better Stack is the record.
+
+  Its heartbeats, created 2026-12-08 like the other jobs':
+
+  | Environment | Better Stack heartbeat                       | Period     | Grace      | Alerts                                                                                             | Render                                                                    |
+  | ----------- | -------------------------------------------- | ---------- | ---------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+  | staging     | 554631, `Pollen staging · invitation volume` | 15 minutes | 30 minutes | email and push, no escalation policy                                                               | `POLLEN_HEARTBEAT_INVITATION_VOLUME` on `pollen-worker-staging`, set      |
+  | prod        | 554632, `Pollen prod · invitation volume`    | 15 minutes | 30 minutes | the **Pollen API** policy (135943): call, text, email, push; paused like the other prod heartbeats | `POLLEN_HEARTBEAT_INVITATION_VOLUME` on `pollen-worker-prod`, not set yet |
+
+  The URL to set is the heartbeat's own, in Better Stack under Heartbeats. It is a secret: never paste it in an issue or a PR.
+
+**When it alerts:**
+
+1. Find who is sending. In Better Stack's logs, search `actions.rate_limited` and `api_key.action_done` for the sponsor and the key, or ask the action log (break-glass, read-only):
+
+   ```sql
+   select asked_by, sponsor_id, action, outcome, count(*)
+   from action_log
+   where action in ('sendInvitation', 'remindInvitation')
+     and requested_at > now() - interval '1 day'
+   group by 1, 2, 3, 4 order by 5 desc;
+   ```
+
+   For `api_client:<key id>`, `select sponsor_id, label, issued_by_member_id, state from api_keys where id = '<key id>'` names the key and the admin who issued it.
+
+2. Call the sponsor's admin. If they don't recognize the volume, they revoke the key at once with `revokeApiKey` and its `keyId` (`POST /actions/revokeApiKey` on the sponsor host, signed in; the dashboard has no screen for keys yet). It stops working on the next request, and its rotated key's overlap ends too. They issue a new key when they have found the cause. Until then the limit holds it to the numbers above.
+3. Only a sponsor admin can revoke a key today. If none can be reached and mail is still going out, the limit caps it at 250 a day per key and 500 per sponsor; an emergency revoke by hand is a break-glass write (above), recorded on its issue.
+4. If it was real outreach, tell the sponsor about the limits, and raise them in review if they need more.

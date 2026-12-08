@@ -22,6 +22,7 @@
     "reference/runbooks/bank-accounts-and-mailed-codes",
     "reference/runbooks/lookups-and-invitations",
     "reference/runbooks/scheduled-job-alerts",
+    "reference/runbooks/invitation-limits-and-alerts",
     "reference/runbooks/paging",
     "reference/runbooks/removing-demo"
   ]

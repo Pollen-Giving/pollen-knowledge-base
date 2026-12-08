@@ -6,17 +6,18 @@ title: "Scheduled job alerts"
   Synced from [`docs/runbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#scheduled-job-alerts) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
 </Note>
 
-Each of the worker's scheduled jobs pings its own Better Stack heartbeat (POL-220), from a Render secret on staging's and prod's workers: `POLLEN_HEARTBEAT_CLAIM_DECISIONS`, `_CLAIM_EXPIRY`, `_MAILED_CODES`, `_RATE_LIMIT_HITS`, `_INVITATIONS`, `_IRS` and `_DEAD_LETTERS`. A finished run pings the heartbeat; a failed run, or one that finished with an alert, pings its `/fail`; a run stopped by a deploy pings nothing. Without the secret a job pings nothing. A ping that fails logs `jobs.heartbeat_failed` and changes nothing else. Prod's heartbeats page through the **Pollen API** escalation policy; staging's email.
+Each of the worker's scheduled jobs pings its own Better Stack heartbeat (POL-220), from a Render secret on staging's and prod's workers: `POLLEN_HEARTBEAT_CLAIM_DECISIONS`, `_CLAIM_EXPIRY`, `_MAILED_CODES`, `_RATE_LIMIT_HITS`, `_INVITATIONS`, `_IRS`, `_DEAD_LETTERS` and `_INVITATION_VOLUME`. A finished run pings the heartbeat; a failed run, or one that finished with an alert, pings its `/fail`; a run stopped by a deploy pings nothing. Without the secret a job pings nothing. A ping that fails logs `jobs.heartbeat_failed` and changes nothing else. Prod's heartbeats page through the **Pollen API** escalation policy; staging's email.
 
-| Heartbeat         | Job runs         | Period     | Grace      |
-| ----------------- | ---------------- | ---------- | ---------- |
-| `claim decisions` | every 15 minutes | 15 minutes | 30 minutes |
-| `claim expiry`    | hourly           | 1 hour     | 30 minutes |
-| `mailed codes`    | daily            | 1 day      | 3 hours    |
-| `rate limit hits` | hourly           | 1 hour     | 30 minutes |
-| `invitations`     | daily            | 1 day      | 3 hours    |
-| `irs`             | daily            | 1 day      | 6 hours    |
-| `dead letters`    | every 15 minutes | 15 minutes | 30 minutes |
+| Heartbeat           | Job runs         | Period     | Grace      |
+| ------------------- | ---------------- | ---------- | ---------- |
+| `claim decisions`   | every 15 minutes | 15 minutes | 30 minutes |
+| `claim expiry`      | hourly           | 1 hour     | 30 minutes |
+| `mailed codes`      | daily            | 1 day      | 3 hours    |
+| `rate limit hits`   | hourly           | 1 hour     | 30 minutes |
+| `invitations`       | daily            | 1 day      | 3 hours    |
+| `irs`               | daily            | 1 day      | 6 hours    |
+| `dead letters`      | every 15 minutes | 15 minutes | 30 minutes |
+| `invitation volume` | every 15 minutes | 15 minutes | 30 minutes |
 
 Each job runs in its own loop, so a long IRS load (the first, or a month's master file) never delays the others. Until 2026-12-07 they shared one loop, and the IRS load made the other heartbeats go late.
 
