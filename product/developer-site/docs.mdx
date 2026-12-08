@@ -1,41 +1,38 @@
 ---
 title: "Docs"
-description: "What a sponsor's developer reads on the developer site: getting started, the reference and the changelog."
+description: "Getting started, the reference and the changelog."
 ---
 
 <Info>
-  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The developer site designs are **proposed**.
+  Screens are designs from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), proposed, not the live app.
 </Info>
 
-The developer site has three parts: **Guides**, the **API reference** and the **Changelog**. A banner across the top says it's a preview: the API isn't open yet and no keys are issued.
+A preview banner shows until the API opens.
 
-## Getting started
+<Steps>
+  <Step title="Getting started">
+    A test key, then `whoami`.
 
-A developer's first five minutes: make a test key on the Developers page, then ask Pollen who they are. The answer names their sponsor, the key's role, and the environment, which proves the key works.
+    <Frame>
+      <img src="/images/developer-site/getting-started.png" alt="Getting started" />
+    </Frame>
+  </Step>
+  <Step title="Reference">
+    One page per call, with refusals and examples.
 
-<Frame caption="Design: getting started">
-  <img src="/images/developer-site/getting-started.png" alt="Getting started: make a test key, then call whoami, with curl, TypeScript and Python examples and the response" />
-</Frame>
+    <Frame>
+      <img src="/images/developer-site/reference.png" alt="whoami reference" />
+    </Frame>
+  </Step>
+  <Step title="Changelog">
+    Version 1 only grows. Breaking changes mean version 2.
 
-The guides also cover authentication, environments, versioning, errors and rate limits.
-
-## Reference
-
-One page per call: what it does, what to send, every field of the answer, and every refusal with its reason. Examples come in curl, TypeScript and Python.
-
-<Frame caption="Design: the reference for whoami">
-  <img src="/images/developer-site/reference.png" alt="The reference page for whoami: request, response fields, refusals and code examples" />
-</Frame>
-
-## Changelog
-
-Every change to the API, dated. New calls arrive as they're agreed with the sponsors building on them, and each one is announced here.
+    <Frame>
+      <img src="/images/developer-site/changelog.png" alt="Changelog" />
+    </Frame>
+  </Step>
+</Steps>
 
 <Note>
-  The designs call the test environment "demo" (`api-demo.`). Pollen decided there's no demo environment in the MVP: test keys call staging (`api-staging.`). See [ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo).
+  The design shows `api-demo.`. There's no demo in the MVP: test keys call `api-staging.` ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)).
 </Note>
-
-## More detail
-
-- [Using the public API](/product/public-api/ways-in): what a sponsor's system can do, and how to try it.
-- [ADR 0021](/reference/decisions/0021-the-public-api-is-versioned-by-path-and-breaks-only-in-a-new-version): how versions work.

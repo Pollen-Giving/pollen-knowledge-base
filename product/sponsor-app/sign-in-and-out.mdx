@@ -1,62 +1,67 @@
 ---
 title: "Sign in and out"
-description: "How people at a sponsor sign in to Pollen, what to do when they forget a password or lose a phone, and what signing out does."
+description: "Signing in, a forgotten password, a lost second step, and signing out."
 ---
 
 <Info>
-  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. Today, staging signs people in with Google and then an authenticator code.
+  Screens are designs from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), the MVP, not the live app.
 </Info>
 
-Signing in always takes two steps: something you know, then something you have.
+Two steps every time. A sign-in lasts 12 hours.
 
-## Signing in
+## Sign in
 
 <Steps>
-  <Step title="Work email and password">
-    Or **Google** or **Microsoft** in place of the password. A **passkey** on its own does both steps at once.
+  <Step title="Email and password">
+    Or Google or Microsoft. A passkey does both steps.
 
-    <Frame caption="Design: sign in">
-      <img src="/images/sponsor-app/sign-in.png" alt="Pollen's sponsor sign-in, with work email and password, and Google, Microsoft and Passkey buttons" />
+    <Frame>
+      <img src="/images/sponsor-app/sign-in.png" alt="Sign in" />
     </Frame>
   </Step>
-  <Step title="The second step">
-    The 6-digit code from their authenticator app. They can switch to a passkey or a text message here if they set one up.
-
-    <Frame caption="Design: the second step">
-      <img src="/images/sponsor-app/sign-in-second-step.png" alt="Confirm it's you, with six boxes for an authenticator code" />
+  <Step title="Second step">
+    <Frame>
+      <img src="/images/sponsor-app/sign-in-second-step.png" alt="Confirm it's you with a 6-digit code" />
     </Frame>
   </Step>
 </Steps>
 
-A sign-in lasts 12 hours.
-
 ## Forgot password
 
-Pollen emails a link to choose a new password. They still need their second step to sign in afterwards, so a stolen inbox alone isn't enough.
+<Steps>
+  <Step title="Email me a link">
+    They still need their second step after.
 
-<Frame caption="Design: reset your password">
-  <img src="/images/sponsor-app/forgot-password.png" alt="Reset your password, with a work email field and an Email me a link button" />
-</Frame>
+    <Frame>
+      <img src="/images/sponsor-app/forgot-password.png" alt="Reset your password" />
+    </Frame>
+  </Step>
+</Steps>
 
 ## Lost phone or passkey
 
-This is the one that needs care, because the second step is what keeps an account safe. Pollen never resets it from an email alone.
+<Steps>
+  <Step title="Get a new second step">
+    Another admin resets it. With no other admin, Pollen calls the contract signer and two operators approve ([Reset a sign-in](/product/staff-console/sponsor-accounts#reset-a-sign-in)).
 
-- **Another admin on their team resets it.** Then they sign in with their password and set up a new second step.
-- **If there's no other admin**, Pollen calls the person named in the sponsor's contract, on the number in the contract. Two people at Pollen then approve the reset. See [Reset sign-in](/product/staff-console/sponsor-accounts#reset-a-sign-in).
-
-<Frame caption="Design: get a new second step">
-  <img src="/images/sponsor-app/lost-second-step.png" alt="Get a new second step: ask another admin, or contact Pollen if there is no other admin" />
-</Frame>
+    <Frame>
+      <img src="/images/sponsor-app/lost-second-step.png" alt="Get a new second step" />
+    </Frame>
+  </Step>
+</Steps>
 
 ## Signing out
 
-Signing out ends the session in this browser only. Anywhere else they're signed in stays that way, and their API keys keep working.
+<Steps>
+  <Step title="Signed out">
+    This browser only. Other sessions and API keys keep working.
 
-<Frame caption="Design: signed out">
-  <img src="/images/sponsor-app/signed-out.png" alt="The sign-in page with a note: You're signed out of this browser" />
-</Frame>
+    <Frame>
+      <img src="/images/sponsor-app/signed-out.png" alt="Signed out" />
+    </Frame>
+  </Step>
+</Steps>
 
-## More detail
-
-- [ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey) holds the sign-in rule today: an email code, Google, Microsoft or a passkey first, and no passwords. The design adds passwords, and the ADR isn't amended yet. Until it is, the ADR is what's built.
+<Note>
+  Built today: [ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey), which has no passwords. The design adds them; the ADR isn't amended yet. Staging signs in with Google and an authenticator.
+</Note>

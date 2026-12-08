@@ -1,35 +1,22 @@
 ---
 title: "Queue"
-description: "Where operators see every piece of work waiting on Pollen, and take the next one."
+description: "Every item waiting on Pollen, in one list."
 ---
 
 <Info>
-  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The staff console designs are **proposed**: they still have open questions, and can change more than the sponsor app.
+  Screens are designs from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), proposed, not the live app.
 </Info>
 
-The queue is an operator's home page in the staff console. Every row is one thing waiting on Pollen: evidence to tick, records to reconcile, an email or address to corroborate, a bank flag, reputation results, a stalled invitation, or a sign-in reset to approve.
+The operator's home page.
 
-<Frame caption="Design: the queue">
-  <img src="/images/staff-console/queue.png" alt="The staff queue: 12 open items across 2 sponsors, each with what needs doing, the sponsor, how many operators, and who has it" />
-</Frame>
+<Steps>
+  <Step title="Take the next one">
+    Each row: what needs doing (with its KYN step), operators needed, waiting since, who has it.
 
-Each row shows:
+    <Frame>
+      <img src="/images/staff-console/queue.png" alt="Staff queue" />
+    </Frame>
+  </Step>
+</Steps>
 
-- **What needs doing**, with its step number in the KYN flow.
-- **Operators**: how many have to approve it, and how many have.
-- **Waiting since**, in amber once it's late.
-- **Who** has it.
-
-The tabs filter by kind. **Take the next one** opens the next item for them.
-
-## How work moves
-
-- **One or two operators.** Some steps need one operator. Others need two, and the second can't be the first.
-- **Operators gather evidence; they never set a lane.** The KYN rules decide again from what they add. See [Review](/product/trust-and-safety/review).
-
-## The pages it leads to
-
-- [Review evidence](/product/staff-console/review-evidence)
-- [Exceptions](/product/staff-console/exceptions)
-- [Invitations](/product/staff-console/invitations)
-- [Sponsor accounts](/product/staff-console/sponsor-accounts)
+Leads to: [Review evidence](/product/staff-console/review-evidence) · [Exceptions](/product/staff-console/exceptions) · [Invitations](/product/staff-console/invitations) · [Sponsor accounts](/product/staff-console/sponsor-accounts)

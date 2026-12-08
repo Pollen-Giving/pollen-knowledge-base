@@ -1,45 +1,42 @@
 ---
 title: "Follow a request"
-description: "What a sponsor sees while a nonprofit it invited goes through verification, and what to do when it stalls or is blocked."
+description: "What a sponsor sees as a nonprofit moves through verification."
 ---
 
 <Info>
-  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The sponsor app designs are the MVP.
+  Screens are designs from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), the MVP, not the live app.
 </Info>
 
-Once a sponsor requests verification, the nonprofit shows on their list with where it's got to. Clicking it opens a panel with the progress, and the checks behind it.
+Click a nonprofit on the list to open its progress.
 
-| What the sponsor sees | What it means                                                                         | What they can do                                       |
-| --------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| **Invited**           | The invitation went out. Pollen is waiting for someone at the nonprofit to sign in.   | Add another contact, or copy the invitation link       |
-| **In progress**       | Someone signed in and is proving who they are, or Pollen is reviewing their evidence. | Wait. It shows who Pollen is waiting on, and by when   |
-| **Verified**          | Pollen verified the person and the bank account.                                      | Open the KYN report                                    |
-| **Stalled**           | Nobody signed in after the reminders.                                                 | Try another contact                                    |
-| **Blocked**           | Pollen couldn't verify the claim and closed it.                                       | Ask Pollen. New evidence starts a new claim            |
+| State | Sponsor can |
+| --- | --- |
+| Invited | Add a contact, copy the link |
+| In progress | Wait; it says on whom, by when |
+| Verified | Open the KYN report |
+| Stalled (14 days, no sign-in) | Try another contact |
+| Blocked | Ask Pollen; new evidence means a new claim |
 
-## Invited
+<Steps>
+  <Step title="Invited">
+    <Frame>
+      <img src="/images/sponsor-app/request-invited.png" alt="Invited, waiting for them to sign in" />
+    </Frame>
+  </Step>
+  <Step title="Verified">
+    Eligibility can still be the sponsor's call, as for a church.
 
-<Frame caption="Design: invited">
-  <img src="/images/sponsor-app/request-invited.png" alt="Oakland chapter of Riverbend, Invited: requested, invitation emailed, waiting for them to sign in, then Pollen reviews" />
-</Frame>
+    <Frame>
+      <img src="/images/sponsor-app/request-verified.png" alt="Verified, eligibility open" />
+    </Frame>
+  </Step>
+  <Step title="Blocked">
+    Says why in plain words.
 
-## Verified
+    <Frame>
+      <img src="/images/sponsor-app/request-blocked.png" alt="Blocked, with reasons" />
+    </Frame>
+  </Step>
+</Steps>
 
-A Verified nonprofit can still have something for the sponsor's own reviewer to decide. Here, a church: churches are exempt without applying, so whether it fits the sponsor's rules is their call.
-
-<Frame caption="Design: verified, with eligibility open">
-  <img src="/images/sponsor-app/request-verified.png" alt="Grace Fellowship Church of Oakland, Verified with Eligibility open, and an Open KYN report button" />
-</Frame>
-
-## Blocked
-
-The panel says why, in plain words. A sponsor never sees a Blocked nonprofit's bank details or who else is involved.
-
-<Frame caption="Design: blocked">
-  <img src="/images/sponsor-app/request-blocked.png" alt="North Harbor Books, Blocked: the bank account isn't theirs, and nobody confirmed the person's role" />
-</Frame>
-
-## More detail
-
-- [Invitations](/product/grant-flow/invitations) and [Verification](/product/grant-flow/verification).
-- The [glossary](/reference/glossary) defines Verified, Review and Blocked. The app's "In progress" covers a claim that is pending or in Review.
+Rules: [Verification](/product/grant-flow/verification) · [Glossary](/reference/glossary)

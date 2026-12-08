@@ -1,59 +1,50 @@
 ---
 title: "API keys"
-description: "How a sponsor's admin makes, rotates and revokes the keys their systems use to call Pollen."
+description: "Make, rotate and revoke the keys a sponsor's systems use."
 ---
 
 <Info>
-  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The sponsor app designs are the MVP.
+  Screens are designs from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), the MVP, not the live app.
 </Info>
 
-The **Developers** page is where a sponsor manages the keys its systems use to call Pollen's [public API](/product/public-api/ways-in). Pollen shows a key once, when it's made. After that, only its last four characters.
+On **Developers**. Admins only. A key is shown once, then only its last four.
 
-<Frame caption="Design: Developers">
-  <img src="/images/sponsor-app/api-keys.png" alt="The Developers page: four API keys with name, mode, access, last used and status, and Rotate and Revoke buttons" />
-</Frame>
+<Steps>
+  <Step title="Keys">
+    <Frame>
+      <img src="/images/sponsor-app/api-keys.png" alt="Developers page" />
+    </Frame>
+  </Step>
+  <Step title="Create key">
+    Name, expiry, Test or Live, Read only or Read and request.
 
-## Make a key
+    <Frame>
+      <img src="/images/sponsor-app/create-key.png" alt="Create key" />
+    </Frame>
+  </Step>
+  <Step title="Copy it">
+    <Frame>
+      <img src="/images/sponsor-app/new-key.png" alt="Your new key (made up)" />
+    </Frame>
+  </Step>
+  <Step title="Rotate">
+    Old key stops in 24 hours, 7 days, or right away.
 
-**Create key**, then:
+    <Frame>
+      <img src="/images/sponsor-app/rotate-key.png" alt="Rotate key" />
+    </Frame>
+  </Step>
+  <Step title="Revoke">
+    Immediate and final.
 
-- **Name**: where it's used, such as "Fluxx sync".
-- **Expires**: Pollen emails them 14 days before.
-- **Mode**: **Live** for real nonprofits and evidence (only admins can make these), or **Test** for made-up nonprofits while they build.
-- **Access**: **Read only** looks nonprofits up and reads evidence. **Read and request** can also request verification, which contacts nonprofits.
-
-<Frame caption="Design: create key">
-  <img src="/images/sponsor-app/create-key.png" alt="Create key, with name, expiry, Live or Test mode, and Read and request or Read only access" />
-</Frame>
-
-Pollen then shows the key once. They copy it straight into their secrets manager and tick that they've stored it.
-
-<Frame caption="Design: your new key (a made-up key)">
-  <img src="/images/sponsor-app/new-key.png" alt="Your new key, with a warning to copy it now because Pollen won't show it again" />
-</Frame>
-
-## Rotate a key
-
-Rotating makes a new key now, and the old one keeps working for the time they pick, so their system can switch over without downtime: **24 hours**, **7 days**, or **right away** if the key leaked.
-
-<Frame caption="Design: rotate key">
-  <img src="/images/sponsor-app/rotate-key.png" alt="Rotate key: the old key stops working in 24 hours, in 7 days, or right away" />
-</Frame>
-
-## Revoke a key
-
-Revoking stops the key at once, and it can't be turned back on. If their system should keep working, they rotate instead.
-
-<Frame caption="Design: revoke key">
-  <img src="/images/sponsor-app/revoke-key.png" alt="Revoke key, warning that requests fail right away and it can't be turned back on" />
-</Frame>
-
-## Explaining it to a sponsor
-
-- **Treat a key like a password.** It goes in a secrets manager, never in an email or a chat.
-- **Use Read only where it's enough.** Only systems that request verification need Read and request.
-- **A leaked key**: rotate it with **Right away**, or revoke it.
+    <Frame>
+      <img src="/images/sponsor-app/revoke-key.png" alt="Revoke key" />
+    </Frame>
+  </Step>
+</Steps>
 
 <Note>
-  The [API keys decision](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) calls the two kinds viewer and grants, and says a grants key needs a second admin's approval. The design doesn't show that approval yet. The decision is what's built.
+  [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) calls these viewer and grants keys, and a grants key needs a second admin. The design doesn't show that yet.
 </Note>
+
+The whole API flow: [Using the public API](/product/public-api/ways-in)

@@ -1,35 +1,22 @@
 ---
 title: "Invitations"
-description: "Where operators see every invitation and member invitation Pollen sent, and step in when one stalls or bounces."
+description: "Every invitation Pollen sent, and the ones that need a person."
 ---
 
 <Info>
-  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The staff console designs are **proposed**.
+  Screens are designs from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), proposed, not the live app.
 </Info>
 
-Every email and letter Pollen sends to bring someone in shows here: invitations to nonprofits, and member invitations to people at sponsors.
+Reminders run on their own. Operators handle **Needs a person**.
 
-<Frame caption="Design: invitations">
-  <img src="/images/staff-console/invitations.png" alt="All invitations: who to, for which nonprofit or sponsor, what was sent, status, and what happens next" />
-</Frame>
+<Steps>
+  <Step title="All invitations">
+    Stalled: send a follow-up. Bounced: the sponsor adds a contact. Expired: resend.
 
-Each row shows what was sent, its status (**Delivered**, **Opened**, **Not opened**, **Bounced**, **Stalled**, **Expired** or **Signed in**) and what happens next. **Needs a person** filters to the ones Pollen has to act on.
+    <Frame>
+      <img src="/images/staff-console/invitations.png" alt="All invitations" />
+    </Frame>
+  </Step>
+</Steps>
 
-## What runs on its own
-
-- **Emails send two reminders.** People at sponsors on day 2 and 5; their links expire on day 7. Nonprofits on day 3 and 7.
-- **Letters aren't resent.** They go to nonprofits with no published email.
-- **A nonprofit invitation nobody claims turns Stalled** after 14 days by email, or 21 by letter.
-
-## When a person steps in
-
-- **Stalled**: **Send a follow-up** to a new contact, such as one found on the nonprofit's website.
-- **Bounced**: the sponsor is told and adds a contact.
-- **Expired** member invitation: **Resend**.
-
-Every email and letter is saved to the profile's history.
-
-## More detail
-
-- [Invitations](/product/grant-flow/invitations): how invitations work for the sponsor.
-- [Resend invitation emails](/reference/runbooks/resend-invitation-emails) and [Invitation limits and alerts](/reference/runbooks/invitation-limits-and-alerts) in the runbook.
+Rules: [Invitations](/product/grant-flow/invitations) · [Resend invitation emails](/reference/runbooks/resend-invitation-emails)

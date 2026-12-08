@@ -1,46 +1,29 @@
 ---
 title: "KYN report"
-description: "What a sponsor's reviewer sees about a Verified nonprofit: every check, the document behind it, and the history."
+description: "Every check on a Verified nonprofit, with the document behind it."
 ---
 
 <Info>
-  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The sponsor app designs are the MVP.
+  Screens are designs from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), the MVP, not the live app.
 </Info>
 
-The KYN report is what lets a sponsor's own due diligence rely on Pollen's. It shows every check Pollen made on a nonprofit, where the answer came from, and the document behind it. The sponsor still decides every grant.
+How the sponsor's reviewer relies on Pollen's checks. The sponsor still decides each grant.
 
-## Review
+<Steps>
+  <Step title="Review six sections">
+    Organization, Sanctions, Reputation, Who acted, Bank account, Pollen review. Progress saves.
 
-The top of the report is the nonprofit at a glance: its mission, legal name, address, officers and finances, each with its source. Below that, the sponsor's reviewer works through six sections and marks each one reviewed:
+    <Frame>
+      <img src="/images/sponsor-app/kyn-report.png" alt="KYN report" />
+    </Frame>
+  </Step>
+  <Step title="Open a document">
+    Source, dates and a fingerprint. **Check it at the IRS** opens the source.
 
-1. **Organization**: IRS exemption, the revocation list, the latest return and state standing.
-2. **Sanctions**: the nonprofit and its officers, re-screened.
-3. **Reputation**: anything in the news or public records worth reading, with Pollen's view and the nonprofit's own statement.
-4. **Who acted for the nonprofit**: the person who claimed it, and how their role was confirmed.
-5. **Bank account**: whether the account owner's name matches.
-6. **Pollen review**: who at Pollen approved it, and when.
+    <Frame>
+      <img src="/images/sponsor-app/kyn-document.png" alt="IRS determination letter beside the report" />
+    </Frame>
+  </Step>
+</Steps>
 
-<Frame caption="Design: the KYN report">
-  <img src="/images/sponsor-app/kyn-report.png" alt="Oakland Adult Literacy Alliance's KYN report: the nonprofit's details, then six review sections with Reputation open" />
-</Frame>
-
-Their progress saves as they go.
-
-## Document
-
-Every check links to its evidence. The document opens beside the report, with when it was issued, where Pollen got it, whether it's still at the source, and a fingerprint that changes if a single byte of the file does. **Check it at the IRS** opens the source itself.
-
-<Frame caption="Design: a document">
-  <img src="/images/sponsor-app/kyn-document.png" alt="An IRS determination letter open beside the report, with its source, retrieval date and fingerprint" />
-</Frame>
-
-**Download evidence pack** keeps the evidence in the sponsor's own records.
-
-## History
-
-**History**, at the top of the report, lists what happened on the nonprofit, in order.
-
-## More detail
-
-- [KYN rules](/product/trust-and-safety/kyn-rules) and [Review](/product/trust-and-safety/review).
-- [Verification stays current](/reference/decisions/0022-verification-stays-current-new-facts-re-sort-a-claim): why Pollen keeps re-checking.
+Also: **History** and **Download evidence pack** at the top. Rules: [KYN rules](/product/trust-and-safety/kyn-rules)

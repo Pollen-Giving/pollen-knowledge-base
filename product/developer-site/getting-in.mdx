@@ -1,36 +1,31 @@
 ---
 title: "Getting in"
-description: "How a sponsor's developer, or someone at Pollen, reaches the developer site."
+description: "How developers and staff reach the developer site."
 ---
 
 <Info>
-  The pictures on this page are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The developer site designs are **proposed**.
+  Screens are designs from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), proposed, not the live app.
 </Info>
 
-The developer site (`developers.pollengiving.com`) has no sign-in of its own. People reach it from Pollen, already signed in.
+No sign-in of its own. People arrive from Pollen, already signed in.
 
-## A sponsor's developer
+<Steps>
+  <Step title="From the sponsor app">
+    **Read the docs** on Developers. Signed out, they sign in on the sponsor app and come straight back.
 
-They click **Read the docs** on the sponsor's [Developers page](/product/sponsor-app/api-keys). If they open a docs link while signed out, they land on the sponsor sign-in, with a note that they're signing in to read the developer docs. After signing in they go straight back to the page they opened.
+    <Frame>
+      <img src="/images/developer-site/signed-out.png" alt="Sign in to read the developer docs" />
+    </Frame>
+  </Step>
+  <Step title="From the staff console">
+    A bar says they're reading as Pollen staff.
 
-<Frame caption="Design: signed out">
-  <img src="/images/developer-site/signed-out.png" alt="The sponsor sign-in with a note: Sign in to read the developer docs" />
-</Frame>
-
-Everyone on a sponsor's team can read the docs, not just admins.
-
-## Someone at Pollen
-
-From the staff console. A dark bar across the top says they're reading as Pollen staff and seeing exactly what sponsors' people see, with a link back to the staff console.
-
-<Frame caption="Design: from the staff console">
-  <img src="/images/developer-site/from-staff-console.png" alt="The developer site's Overview, with a bar saying Reading as Pollen staff" />
-</Frame>
+    <Frame>
+      <img src="/images/developer-site/from-staff-console.png" alt="Reading as Pollen staff" />
+    </Frame>
+  </Step>
+</Steps>
 
 <Note>
-  Opening the docs from the staff console isn't built yet. Until it is, staff reach them through a test sponsor on staging. See [Using the public API](/product/public-api/ways-in#trying-it-ourselves).
+  The staff hand-off isn't built yet: staff use a test sponsor on staging. Rules: [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify)
 </Note>
-
-## More detail
-
-- [ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook) and [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify): why the site is gated, and how the hand-off works.
