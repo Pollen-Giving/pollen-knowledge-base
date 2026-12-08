@@ -50,6 +50,12 @@ Everything that depends on who is calling stays in the app (ADR 0019). The dashb
 
 The staff admin host gets tighter Cloudflare rules, such as allowing only the US. These sit on top of staff sign-in, which is Google limited to Pollen's Workspace domain and then a passkey registered with Pollen (ADR 0016). The shield narrows who can try; it never replaces sign-in.
 
+## Cloudflare Access on staging
+
+Staging's own hosts (`staging.`, `sponsor-staging.`, `nonprofit-staging.`) sit behind a Cloudflare Access application called "Staging", so only people it lets in reach them. Its one policy allows any `@pollengiving.com` email, for 24 hours at a time. `/health` and the provider webhooks (`/inbox/...`) have applications of their own that let them through. `api-staging.` is deliberately outside Access, because an API key is the only credential there and a sponsor's server can't sign in. The consequence: a sponsor's developer from outside Pollen must be let in by Access before they can issue a key on `sponsor-staging.`.
+
+As read on 2026-12-07, the sign-in page offers only Cloudflare as a login method, not a one-time PIN or Google. A rule on the email's ending is only as safe as the login method's proof that the person owns the email, so the runbook describes how to add One-time PIN to the Staging application. It was not done on that date.
+
 ## What Cloudflare sees and logs
 
 Cloudflare decrypts traffic to inspect it, so it sees what passes through. It never sees Social Security numbers or bank documents: those go straight into the vault's field (ADR 0017). Request-body logging is off, and Cloudflare's logs keep IP addresses, paths and status codes only. Cloudflare is listed as a subprocessor for sponsors' security reviews.
@@ -100,6 +106,7 @@ Every response carries a `cf-ray` header you can search in Cloudflare's Security
 - When a request fails through a shielded host, you can't take Cloudflare out of the picture from outside. Use Render's events and logs, the request's `cf-ray` in Cloudflare's Security Events, or a `525` or `526` (no valid certificate for the custom domain). The runbook's "Debugging through Cloudflare" has the steps.
 - Every route but `/health` needs the `pollen-origin-secret` header, so a request that skips Cloudflare gets `403 forbidden`.
 - After rotating an origin secret, change Render's `POLLEN_ORIGIN_SECRET` and the Cloudflare transform rule together. Until both match, that environment refuses everything but `/health`.
+- Keep the `api` hosts out of Cloudflare Access: API clients can't sign in. Add them to their environment's transform rule and to the per-IP rate limit instead.
 - Keep request bodies out of every log, Cloudflare's included. Personal data never appears in a log.
 - A new route is covered by the origin check automatically, including `/inbox/<provider>`, because it runs before every route but `/health`.
 

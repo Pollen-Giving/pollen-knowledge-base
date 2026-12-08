@@ -51,6 +51,8 @@ The MX, SPF, DKIM and site verification records for Google are the ones in the E
 
 The table above was checked on 2026-12-01, before the shield. It has no records for the API hosts. `render.yaml` declares them as each API's custom domains (ADR 0030; there is no `app.`): staging's `staging.`, `sponsor-staging.` and `nonprofit-staging.`, demo's `demo.`, `sponsor-demo.` and `nonprofit-demo.`, and prod's `www.`, all under `pollengiving.com`. [Turning on the shield](/reference/runbooks/turning-on-the-shield) says to add each in Cloudflare as a proxied CNAME to the environment's `pollen-api-<env>.onrender.com`. There are still no records for `api.` or the staff hosts (`admin.` and so on, with POL-95). See [The Cloudflare shield](/engineering/networking/cloudflare).
 
+The public API's hosts are `api-staging.` (on `pollen-api-staging`) and `api.` (on `pollen-api-prod`), each a proxied CNAME to its service's `onrender.com` address. The runbook says staging's DNS record, Cloudflare rules and Render domain were done on 2026-12-07 (POL-243) and prod's are still to do. Until Render has verified a new custom domain, Cloudflare answers `403` with error 1000, "DNS points to prohibited IP".
+
 The runbook also moves the zone's DNS from Squarespace to Cloudflare, so the table above stops being the whole truth once that is done. It does this in a careful order, because the apex and `www` must keep working:
 
 1. List every record from Squarespace's own page. Cloudflare's automatic scan missed `handbook`, `nonprofit`, `sponsor` and Resend's `verify` records.

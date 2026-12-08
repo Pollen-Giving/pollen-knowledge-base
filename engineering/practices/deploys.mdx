@@ -16,7 +16,7 @@ flowchart LR
   D --> E[prod, then demo]
 ```
 
-**Staging** deploys itself. The `deploy-staging` workflow runs when `ci` or `gitleaks` finishes on a push to `main`. It waits until the commit is green on both, and skips a commit that `main` has already moved past.
+**Staging** deploys itself. The `deploy-staging` workflow runs when `ci` or `gitleaks` finishes on a push to `main`. It waits until the commit is green on both, and skips a commit that `main` has already moved past. Once staging is live, it runs `scripts/smoke-api.ts` against `api-staging.pollengiving.com`, which follows the developer site's getting started. Without the `POLLEN_SMOKE_TEST_KEY` secret in the `staging` GitHub environment it skips the `whoami` call and says so.
 
 **Prod and demo** deploy together by hand. You run **deploy-production** from the Actions tab on `main`, with a commit's full SHA or `main` for its head. The first job checks that the commit is on `main` and green on both workflows. Then it deploys prod, then demo, and waits for each service to go live.
 
