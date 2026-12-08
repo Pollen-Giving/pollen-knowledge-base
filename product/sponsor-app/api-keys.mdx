@@ -7,7 +7,7 @@ description: "Make, rotate and revoke the keys a sponsor's systems use."
   Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92).
 </Info>
 
-Admins manage keys on **Developers**. Pollen shows a key once, then only its last four characters.
+Admins manage keys on **Developers**, once Pollen has turned on the sponsor's API access. Pollen shows a key once, then only its last four characters.
 
 <Steps>
   <Step title="Keys">
@@ -16,7 +16,7 @@ Admins manage keys on **Developers**. Pollen shows a key once, then only its las
     </Frame>
   </Step>
   <Step title="Create key">
-    A name, an expiry, Live or Test, and Read only or Read and request.
+    A name, an expiry, Live or Test, and Read only or Read and request. One admin does it, confirming with their second step.
 
     <Frame>
       <img src="/images/sponsor-app/create-key.png" alt="Create key" />
@@ -28,7 +28,7 @@ Admins manage keys on **Developers**. Pollen shows a key once, then only its las
     </Frame>
   </Step>
   <Step title="Rotate">
-    The old key keeps working for 24 hours, 7 days, or stops right away.
+    The old key keeps working for up to 7 days, or stops right away.
 
     <Frame>
       <img src="/images/sponsor-app/rotate-key.png" alt="Rotate key" />
@@ -44,7 +44,7 @@ Admins manage keys on **Developers**. Pollen shows a key once, then only its las
 </Steps>
 
 <Note>
-  [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) calls these viewer and grants keys, and a grants key needs a second admin. The design doesn't show that yet.
+  Until an operator turns on the sponsor's API access, Developers says Pollen hasn't turned it on, and **Create key** and **Rotate** are off. **Revoke** still works. The design doesn't show this notice yet. Rules: [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys)
 </Note>
 
 The whole API flow: [Using the public API](/product/public-api/ways-in)

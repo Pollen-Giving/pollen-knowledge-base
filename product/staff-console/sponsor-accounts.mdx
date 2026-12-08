@@ -31,6 +31,16 @@ Pollen adds every sponsor by hand during the pilot.
   </Step>
 </Steps>
 
+## API access
+
+An operator turns a sponsor's API access on or off, confirming with their passkey. It starts off for every new sponsor.
+
+- **On:** the sponsor's admins can make keys, and their keys work.
+- **Off:** no new keys, and every key of that sponsor stops at once. Turned back on, keys that weren't revoked work again.
+- **One key:** an operator can revoke any single key, at once.
+
+Both are recorded in the sponsor's history. The designs don't have these controls yet. Until the staff console exists, engineering does this on staging ([Using the public API](/product/public-api/ways-in#pollen-experience)).
+
 ## Reset a sign-in
 
 <Steps>
