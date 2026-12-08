@@ -140,6 +140,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`sponsorApiKeys`](#sponsorapikeys) | no | internal |
 | [`sponsorMembers`](#sponsormembers) | no | internal |
 | [`signedInOperator`](#signedinoperator) | no | internal |
+| [`sponsorHistory`](#sponsorhistory) | no | internal |
 | [`openCases`](#opencases) | no | internal |
 | [`myActiveClaim`](#myactiveclaim) | no | internal |
 | [`myClaimExpiry`](#myclaimexpiry) | no | internal |
@@ -3320,7 +3321,7 @@ Refuses: `no_such_request`, and the engine's own refusals.
 
 ### sponsor
 
-One sponsor: its name, its rail, whether Pollen has turned on its API access, and when it was added.
+One sponsor: its name, its rail, whether Pollen has turned on its API access and since when, when it was added, and the name of the operator who added it.
 
 Params:
 
@@ -3338,7 +3339,9 @@ Answer:
   name: string
   rail: "pull" | "push"
   apiAccess: boolean
+  apiAccessSince: string (date-time) | null
   addedAt: string (date-time)
+  addedBy: string | null
 }
 ```
 
@@ -3346,7 +3349,7 @@ Refuses: `no_such_sponsor`, and the engine's own refusals.
 
 ### sponsors
 
-Every sponsor you may see, by name: its name, its rail, whether Pollen has turned on its API access, and when it was added.
+Every sponsor you may see, by name: its name, its rail, whether Pollen has turned on its API access, when it was added, how many people it has (everyone invited and not removed, and how many of them have joined), and how many nonprofits it has looked up or invited.
 
 Params:
 
@@ -3363,6 +3366,11 @@ Answer:
   rail: "pull" | "push"
   apiAccess: boolean
   addedAt: string (date-time)
+  people: {
+    members: number
+    joined: number
+  }
+  nonprofits: number
 }[]
 ```
 
@@ -3623,6 +3631,7 @@ Answer:
   invitationEmail: "queued" | "sent" | "delivered" | "bounced" | "refused" | null
   invitedAt: string (date-time)
   joinedAt: string (date-time) | null
+  lastSignInAt: string (date-time) | null
 }[]
 ```
 
@@ -3647,6 +3656,38 @@ Answer:
 ```
 
 Refuses: `no_such_operator`, and the engine's own refusals.
+
+### sponsorHistory
+
+A sponsor's account history, for Pollen's operators: the latest actions done to its account, newest first, each with when, who (an operator's name, or a member's id) and what changed: API access on or off, a role, or a key's label and environment.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  action: "addSponsor" | "setSponsorRail" | "setSponsorApiAccess" | "inviteFirstMember" | "inviteMember" | "resendMemberInvitation" | "changeMemberRole" | "removeMember" | "resetMemberFactors" | "issueApiKey" | "rotateApiKey" | "revokeApiKey"
+  at: string (date-time)
+  operatorName: string | null
+  byOperator: boolean
+  memberId: string (uuid) | null
+  apiAccess: boolean | null
+  role: "admin" | "grants" | "viewer" | null
+  rail: "pull" | "push" | null
+  keyLabel: string | null
+  keyEnvironment: "live" | "test" | null
+}[]
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
 
 ### openCases
 
