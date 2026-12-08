@@ -58,6 +58,8 @@ Each [provider interface](/reference/glossary/index#outside-providers) has a set
 
 To send through Resend, set `POLLEN_RESEND_API_KEY` (a sending-only key) and `POLLEN_RESEND_FROM` (a sender on a verified Resend domain) in the worker's environment. The worker refuses to start with only one of them, or with `POLLEN_EMAIL_PROVIDER=sandbox` and neither. Local and staging use the fake by default; set `POLLEN_EMAIL_PROVIDER=sandbox` there to use Resend with only [its test addresses](https://resend.com/changelog/sending-test-emails). Demo uses the fake. Prod uses Resend when both settings are present. `render.yaml` doesn't declare either yet.
 
+To learn whether an invitation email was delivered or bounced, point a Resend webhook at `/inbox/email` on a party host (on staging, `https://sponsor-staging.pollengiving.com/inbox/email`). Subscribe it to `email.delivered` and `email.bounced` only, and set its signing secret (`whsec_…`) as `POLLEN_RESEND_WEBHOOK_SECRET` on the customer API, not the worker. Without it, an email shows as sent at most. The API refuses a webhook more than 5 minutes old, and a retried one is the same event. See [Resend invitation emails](/reference/runbooks/resend-invitation-emails).
+
 <Info>
   Not written down yet: a live Resend send. POL-105 tracks credentialed acceptance, sender DNS and signed callbacks.
 </Info>
