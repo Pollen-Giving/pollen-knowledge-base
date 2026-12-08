@@ -39,7 +39,9 @@ Hosted AuthKit offers only TOTP as a second factor. So Pollen builds its own sig
 | Operators (Pollen staff) | Google, then a Pollen passkey |
 | A sponsor's system | A Pollen-issued API key |
 
-None of this is built yet. The `signIn` provider interface is named in `src/environment.ts`, and nothing implements it.
+<Note>
+  Built today: an adapter for the Sign-in interface (`src/providers/signIn/workos.ts`) that signs in with Google and an authenticator app (TOTP) against WorkOS's sandbox, for staging. A sign-in that WorkOS finishes without asking for a factor is declined. The webhook takes `invitation.accepted`, `session.revoked` and `authentication.oauth_failed`; WorkOS has no `authentication.mfa_failed` event, so Pollen sees a wrong authenticator code itself, when WorkOS refuses the TOTP grant. The adapter needs `POLLEN_WORKOS_CLIENT_ID`, `POLLEN_WORKOS_API_KEY` and `POLLEN_WORKOS_WEBHOOK_SECRET`, all or none. The staging setup steps are in the runbook's "WorkOS sign-in on staging" section, and `render.yaml` sets none of them. Not built: email-code, Microsoft and passkey first factors, passkey or SMS second factors, and SAML.
+</Note>
 
 ## What this means for your work
 

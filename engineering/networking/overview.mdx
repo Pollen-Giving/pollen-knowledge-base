@@ -92,7 +92,7 @@ The landing page is part of the Dashboard: it is what a signed-out visitor sees 
 
 The runbook's "Moving `www` and the apex" has the DNS steps and the rollback: put the two Vercel records back, DNS only. The move was made on 2026-12-02.
 
-Prod's `sponsor.` and `nonprofit.` stay on Vercel, as DNS-only records, until POL-148 moves them, so no prod host acts for a party yet. On staging and demo the party hosts answer, but signing in there still gets a 401, because their fake WorkOS issues no sign-in codes. What the Vercel hosts serve isn't written down. `demo.` used to be on Vercel too: since 2026-12-04 it is the demo API's host, which replaces the old Vercel demo (ADR 0020).
+Prod's `sponsor.` and `nonprofit.` stay on Vercel, as DNS-only records, until POL-148 moves them, so no prod host acts for a party yet. On staging and demo the party hosts answer. Signing in on staging works once WorkOS's sandbox keys are set; with the fake WorkOS, which issues no sign-in codes, as on demo, it gets a 401. What the Vercel hosts serve isn't written down. `demo.` used to be on Vercel too: since 2026-12-04 it is the demo API's host, which replaces the old Vercel demo (ADR 0020).
 
 Each customer host acts for one party (ADR 0030, POL-212). The API's `POLLEN_SPONSOR_HOST` and `POLLEN_NONPROFIT_HOST` name its sponsor and nonprofit hosts, such as `sponsor-staging.pollengiving.com` and `nonprofit-staging.pollengiving.com`. They are plain values in `render.yaml`, not secrets, and a deployed API won't start without them. Every other host the API answers on (`www.`, `staging.`, `demo.`) acts for no party: it serves the landing page and neither reads nor starts a session. Session cookies are host-only: never give one a `Domain`.
 
