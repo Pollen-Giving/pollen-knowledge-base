@@ -38,7 +38,7 @@ Decided, not built:
 
 Operators sign in apart from sponsors and nonprofits, on a separate staff host. In production they sign in with Google, limited to Pollen's own domain, then with a passkey registered with Pollen; becoming staff takes a one-time enrolment code. Their step-up, for actions that need one, is the passkey again. Taking over an operator's Google account isn't enough to get in. Production has no staff host yet.
 
-On staging (`admin-staging.pollengiving.com`), staff sign in with their Pollen Google account alone: anyone at Pollen is an operator from their first sign-in, with no code and no passkey, and a step-up is a fresh Google sign-in. See [The staff host](/reference/runbooks/the-staff-host) and [Sign-in](/engineering/security/auth).
+On staging (`admin-staging.pollengiving.com`), staff sign in with their Pollen Google account alone: anyone at Pollen is an operator from their first sign-in, with no code and no passkey. Each sign-in uses a one-time nonce that Pollen issues, so a replayed Google token signs no one in. A step-up is a fresh Google sign-in. See [The staff host](/reference/runbooks/the-staff-host) and [Sign-in](/engineering/security/auth).
 
 Operators can see across sponsors and nonprofits. Every action goes in the action log, and every read of protected data goes in the access log.
 
