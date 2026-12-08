@@ -8,6 +8,8 @@ title: "0029: Providers for claimant identity, bank data, sanctions and delivery
 
 _Amended by POL-217 for the hosted OFAC trial._
 
+_Amended 2026-12-08: the vendor rule is Stripe first (Stripe Identity for the claimant, Stripe Financial Connections for the bank account), Plaid only where Stripe leaves a gap, OpenSanctions for the OFAC check (POL-217), and Lob for mail. Where Plaid is used, the rules below still hold._
+
 _Scope: the MVP, with a later part. Sanctions re-screening waits for monitoring after Verified (POL-108), and an address for account opening comes with Payments._
 
 Pollen buys identity checks, bank data, sanctions screening, email and print-and-mail, and keeps the job of deciding what their answers mean. The KYN flow (`docs/flows/kyn-from-sponsor-lookup.md`) defines the checks; this ADR picks the provider behind each one. A provider's answer becomes evidence for the versioned rules ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code)), and only Pollen decides a lane. Choosing a provider is separate from having its product enabled and from deploying it: those are tracked in POL-105 and POL-111. The choices were made in the KYN decision tree's [Providers tab](https://docs.google.com/document/d/1AJkuDzINJOdwuT0Qdy4NdktQdxypnlJhcKY2z8HcW0o/edit?tab=t.nif2cyv934mt).
