@@ -1,132 +1,125 @@
 ---
 title: "Using the public API"
-description: "How a sponsor connects its own systems to Pollen, how to explain it to them, and how to try it ourselves."
+description: "The API flow end to end: the sponsor's admin makes a key, their developer reads the docs and calls Pollen, and Pollen staff see what the sponsor sees."
 ---
 
-The public API lets a sponsor's own systems work with Pollen directly, without someone clicking through Pollen's screens. A sponsor's system can look up a nonprofit, see how far it has got, and invite it to claim itself in Pollen. It follows exactly the same rules as a person doing the same thing on screen, and everything it does is recorded the same way.
+<Info>
+  Screens are designs from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), not the live app. The developer site and staff console are proposed.
+</Info>
 
-You'll most often need this page to explain the API to someone at a sponsor, or to try it yourself.
+A sponsor's systems call Pollen with an API key. They can look nonprofits up, see their progress and request verification. They can't move money or change who has access.
 
-## What a sponsor's system can do
+## 1. The admin makes a key (sponsor app)
 
-| It can                                                                    | It can't                                         |
-| ------------------------------------------------------------------------- | ------------------------------------------------ |
-| Check a nonprofit by its EIN: eligible, not eligible, or unclear, and why | Move money or release a batch                    |
-| See how far that nonprofit has got, and the sponsor's invitations to it   | Create, replace or switch off API keys           |
-| Invite the nonprofit to claim itself in Pollen, by letter or by email     | Add or remove people on the sponsor's team       |
-| Remind a nonprofit that hasn't responded yet                              | Approve anything that needs a second person      |
+<Steps>
+  <Step title="Sign in">
+    <Frame>
+      <img src="/images/sponsor-app/sign-in.png" alt="Sponsor sign-in" />
+    </Frame>
+  </Step>
+  <Step title="Open Developers">
+    Everyone on the team sees the keys. Only admins change them.
 
-Anything that moves money or changes who has access always needs a person on Pollen's screens. That way, a stolen key can never move money.
+    <Frame>
+      <img src="/images/sponsor-app/api-keys.png" alt="The Developers page with four API keys" />
+    </Frame>
+  </Step>
+  <Step title="Create key">
+    Name, Test or Live, and Read only or Read and request.
 
-There are limits on how many invitations a sponsor can send in an hour and in a day, so a mistake can't flood nonprofits with mail. If a sponsor needs more, they ask us.
+    <Frame>
+      <img src="/images/sponsor-app/create-key.png" alt="Create key dialog" />
+    </Frame>
+  </Step>
+  <Step title="Copy it once">
+    It goes straight into a secrets manager. Pollen never shows it again.
 
-## API keys, in plain terms
+    <Frame>
+      <img src="/images/sponsor-app/new-key.png" alt="Your new key, shown once (a made-up key)" />
+    </Frame>
+  </Step>
+</Steps>
 
-A sponsor's system proves who it is with an **API key**: a long secret, like a password that belongs to the system rather than a person.
+Rotate and revoke: see [API keys](/product/sponsor-app/api-keys).
 
-- **Only a sponsor's admins create keys**, on the **Developers** page in Pollen. No key can create another key.
-- **There are two kinds.** A **viewer** key can only look things up. A **grants** key can also invite and remind nonprofits.
-- **A grants key takes two admins.** One admin proposes it and a second admin approves it, both on the Developers page. Until then the key doesn't work.
-- **Pollen shows the key once.** The admin copies it straight away into wherever their team keeps secrets. Nobody at Pollen can see it or show it again.
-- **Any admin can switch off a key**, on their own, at any time. It stops working at once. Replacing a key gives a new one, and the old one keeps working for a short while so nothing breaks during the swap.
-- **Every call is listed** on the Developers page in the **request log**, so the sponsor can see what their system did and what was refused.
+## 2. The developer builds (developer site)
 
-A key works in one place only: a test key works on our test environment (staging), and a live key works on the real one (production).
+<Steps>
+  <Step title="Read the docs">
+    From **Read the docs** on Developers. The site has no sign-in of its own: signed out, it sends them to the sponsor sign-in and back.
+
+    <Frame>
+      <img src="/images/developer-site/signed-out.png" alt="Sign in to read the developer docs" />
+    </Frame>
+  </Step>
+  <Step title="Getting started">
+    A test key and one call, `whoami`, which proves the key works.
+
+    <Frame>
+      <img src="/images/developer-site/getting-started.png" alt="Getting started: make a test key, then call whoami" />
+    </Frame>
+  </Step>
+  <Step title="Reference">
+    Every call, its fields, and every refusal with its reason.
+
+    <Frame>
+      <img src="/images/developer-site/reference.png" alt="The whoami reference page" />
+    </Frame>
+  </Step>
+  <Step title="Changelog">
+    <Frame>
+      <img src="/images/developer-site/changelog.png" alt="The API changelog" />
+    </Frame>
+  </Step>
+</Steps>
+
+## 3. Pollen staff follow along (staff console)
+
+<Steps>
+  <Step title="See the key on the sponsor's account">
+    Every key made shows in the account history.
+
+    <Frame>
+      <img src="/images/staff-console/sponsor-account.png" alt="Northfield's account history: Sam Ortiz made test key Fluxx sync, sandbox" />
+    </Frame>
+  </Step>
+  <Step title="Read the docs as the sponsor sees them">
+    <Frame>
+      <img src="/images/developer-site/from-staff-console.png" alt="The developer site with a Reading as Pollen staff bar" />
+    </Frame>
+  </Step>
+</Steps>
 
 ## Where things are
 
-|                                  | Test (staging)                                  | Real (production)                       |
-| -------------------------------- | ----------------------------------------------- | --------------------------------------- |
-| Where admins create keys         | `sponsor-staging.pollengiving.com` ▸ Developers | `sponsor.pollengiving.com` ▸ Developers |
-| The developer docs               | `developers-staging.pollengiving.com`           | `developers.pollengiving.com`           |
-| Where the sponsor's system calls | `api-staging.pollengiving.com`                  | `api.pollengiving.com`                  |
-| Keys start with                  | `pollen_test_`                                  | `pollen_live_`                          |
-| Nonprofits and money             | Made up. Nothing real happens.                  | Real                                    |
-| Who can use it today             | Pollen staff only                               | **Not open yet**                        |
+|                    | Test                                  | Live                          |
+| ------------------ | ------------------------------------- | ----------------------------- |
+| Keys made at       | `sponsor-staging.pollengiving.com`    | `sponsor.pollengiving.com`    |
+| Docs               | `developers-staging.pollengiving.com` | `developers.pollengiving.com` |
+| Calls go to        | `api-staging.pollengiving.com`        | `api.pollengiving.com`        |
+| Keys start with    | `pollen_test_`                        | `pollen_live_`                |
+| Data               | Made up                               | Real                          |
+| Open to            | Pollen staff only                     | **Not open yet**              |
 
 <Warning>
-  Production isn't open yet, and staging only lets in people with a `@pollengiving.com` email. So no sponsor can get a key today. You can explain how it will work and show it on staging, but you can't hand a sponsor access yet. Ask engineering before promising a date.
+  No sponsor can get a key today. You can demo it on staging, but ask engineering before promising a date.
 </Warning>
 
-## Explaining it to a sponsor
+## Try it on staging
 
-Walk the sponsor's admin and their developer through these steps.
+You need a `@pollengiving.com` email and a test sponsor's login (ask engineering). Staging still signs in with Google and an authenticator, not the new screens.
 
-<Steps>
-  <Step title="An admin signs in to Pollen">
-    At `sponsor.pollengiving.com`, with Google and then the code from their authenticator app.
+1. Open `https://sponsor-staging.pollengiving.com/` and pass the Cloudflare sign-in.
+2. Sign in as the test sponsor, then **Developers** ▸ **Create key** ▸ **Test**.
+3. In Terminal:
 
-    <Frame caption="The sponsor sign-in, on staging">
-      <img src="/images/public-api/sponsor-sign-in.png" alt="Pollen's sponsor sign-in page, with a Continue with Google button" />
-    </Frame>
-  </Step>
-  <Step title="They open the Developers page">
-    From the menu, or **Manage API keys** on the home page. Everyone on the team can see the keys and the request log. Only admins can create, replace or switch off keys.
-  </Step>
-  <Step title="They create a key">
-    **Issue a key**, then give it a name they'll recognise (for example `ledger-sync`) and choose viewer or grants. Pollen asks for their authenticator code again to confirm. A grants key then waits for a second admin to approve it on the same page.
-  </Step>
-  <Step title="They copy the key into a safe place">
-    Pollen shows it once. It goes straight into their team's secret store and on to their developer, never into an email or a chat.
-  </Step>
-  <Step title="Their developer reads the docs">
-    The **Read the docs** button on the Developers page opens the developer site, already signed in. It has getting started, every kind of call, and what each refusal means.
-  </Step>
-  <Step title="Their developer makes a first call">
-    Getting started on the developer site shows the first call to make. It answers with the sponsor's name and the key's kind, which proves the key works.
-  </Step>
-</Steps>
+   ```bash
+   curl https://api-staging.pollengiving.com/v1/reads/whoami \
+     -H "Authorization: Bearer pollen_test_..."
+   ```
 
-What to remind them of:
+4. Revoke the key when you're done.
 
-- **Treat a key like a password.** If one leaks, any admin switches it off on the Developers page and creates a new one.
-- **Use a grants key only where it's needed.** A viewer key is enough to check nonprofits.
-- **When a call is refused**, the answer explains why, with a link to that reason in the docs. The request log shows the same.
-- **A key that goes unused for a long time is flagged**, so the sponsor can switch it off if nobody needs it.
+## Rules
 
-## Trying it ourselves
-
-You can test the whole flow on staging, where nothing real happens.
-
-**You need:** a `@pollengiving.com` email, and the login for one of our test sponsors (a test Google account and its authenticator). Ask engineering for these. To try a grants key you need a second test admin on the same sponsor.
-
-<Steps>
-  <Step title="Open the sponsor's Pollen on staging">
-    Go to `https://sponsor-staging.pollengiving.com/`. A Cloudflare page asks you to sign in first with your `@pollengiving.com` email. This keeps staging private to Pollen.
-  </Step>
-  <Step title="Sign in as the test sponsor">
-    Use the test Google account, then its authenticator code.
-  </Step>
-  <Step title="Create a test key">
-    On the Developers page, as in the steps above. It starts with `pollen_test_`. Keep it to yourself and switch it off when you're done.
-  </Step>
-  <Step title="Make a first call">
-    In Terminal on a Mac, paste this, putting your key in place of `pollen_test_...`:
-
-    ```bash
-    curl https://api-staging.pollengiving.com/v1/reads/whoami \
-      -H "Authorization: Bearer pollen_test_..."
-    ```
-
-    The answer names the test sponsor, the key's kind and `"test"`. The call now shows in the request log on the Developers page.
-  </Step>
-  <Step title="Read the docs">
-    Click **Read the docs** on the Developers page. The developer site's getting started has more calls to try.
-  </Step>
-</Steps>
-
-Staging changes often and its data can be reset, so don't keep anything there you need.
-
-## Not ready yet
-
-- **Production**, for real sponsors.
-- **Sponsors on staging.** Whether sponsors get a stable test environment of their own is still open.
-- **Opening the developer docs from Pollen's staff console.** Staff reach them through a test sponsor for now.
-- **Telling a sponsor about an unused key.** Pollen flags it, but it doesn't show up anywhere a sponsor sees yet.
-
-## More detail
-
-- The developer site (`developers-staging.pollengiving.com`): how to make each call. It's what a sponsor's developer reads.
-- [API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) and [one engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine): the decisions behind keys, limits and what needs a person.
-- [Two-person approvals](/product/trust-and-safety/two-person-approvals): how a second admin approves a grants key.
-- For engineers: [Opening `api.`](/reference/runbooks/opening-api) and [Invitation limits and alerts](/reference/runbooks/invitation-limits-and-alerts) in the runbook.
+[API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [Opening `api.`](/reference/runbooks/opening-api) · [Invitation limits](/reference/runbooks/invitation-limits-and-alerts)

@@ -1,0 +1,67 @@
+---
+title: "Sign in and out"
+description: "Signing in, a forgotten password, a lost second step, and signing out."
+---
+
+<Info>
+  Screens are designs from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), the MVP, not the live app.
+</Info>
+
+Two steps every time. A sign-in lasts 12 hours.
+
+## Sign in
+
+<Steps>
+  <Step title="Email and password">
+    Or Google or Microsoft. A passkey does both steps.
+
+    <Frame>
+      <img src="/images/sponsor-app/sign-in.png" alt="Sign in" />
+    </Frame>
+  </Step>
+  <Step title="Second step">
+    <Frame>
+      <img src="/images/sponsor-app/sign-in-second-step.png" alt="Confirm it's you with a 6-digit code" />
+    </Frame>
+  </Step>
+</Steps>
+
+## Forgot password
+
+<Steps>
+  <Step title="Email me a link">
+    They still need their second step after.
+
+    <Frame>
+      <img src="/images/sponsor-app/forgot-password.png" alt="Reset your password" />
+    </Frame>
+  </Step>
+</Steps>
+
+## Lost phone or passkey
+
+<Steps>
+  <Step title="Get a new second step">
+    Another admin resets it. With no other admin, Pollen calls the contract signer and two operators approve ([Reset a sign-in](/product/staff-console/sponsor-accounts#reset-a-sign-in)).
+
+    <Frame>
+      <img src="/images/sponsor-app/lost-second-step.png" alt="Get a new second step" />
+    </Frame>
+  </Step>
+</Steps>
+
+## Signing out
+
+<Steps>
+  <Step title="Signed out">
+    This browser only. Other sessions and API keys keep working.
+
+    <Frame>
+      <img src="/images/sponsor-app/signed-out.png" alt="Signed out" />
+    </Frame>
+  </Step>
+</Steps>
+
+<Note>
+  Built today: [ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey), which has no passwords. The design adds them; the ADR isn't amended yet. Staging signs in with Google and an authenticator.
+</Note>

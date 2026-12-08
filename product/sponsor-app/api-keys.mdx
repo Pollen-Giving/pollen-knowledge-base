@@ -1,0 +1,50 @@
+---
+title: "API keys"
+description: "Make, rotate and revoke the keys a sponsor's systems use."
+---
+
+<Info>
+  Screens are designs from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92), the MVP, not the live app.
+</Info>
+
+On **Developers**. Admins only. A key is shown once, then only its last four.
+
+<Steps>
+  <Step title="Keys">
+    <Frame>
+      <img src="/images/sponsor-app/api-keys.png" alt="Developers page" />
+    </Frame>
+  </Step>
+  <Step title="Create key">
+    Name, expiry, Test or Live, Read only or Read and request.
+
+    <Frame>
+      <img src="/images/sponsor-app/create-key.png" alt="Create key" />
+    </Frame>
+  </Step>
+  <Step title="Copy it">
+    <Frame>
+      <img src="/images/sponsor-app/new-key.png" alt="Your new key (made up)" />
+    </Frame>
+  </Step>
+  <Step title="Rotate">
+    Old key stops in 24 hours, 7 days, or right away.
+
+    <Frame>
+      <img src="/images/sponsor-app/rotate-key.png" alt="Rotate key" />
+    </Frame>
+  </Step>
+  <Step title="Revoke">
+    Immediate and final.
+
+    <Frame>
+      <img src="/images/sponsor-app/revoke-key.png" alt="Revoke key" />
+    </Frame>
+  </Step>
+</Steps>
+
+<Note>
+  [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) calls these viewer and grants keys, and a grants key needs a second admin. The design doesn't show that yet.
+</Note>
+
+The whole API flow: [Using the public API](/product/public-api/ways-in)

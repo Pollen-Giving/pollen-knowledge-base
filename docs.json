@@ -112,6 +112,35 @@
             ]
           },
           {
+            "group": "Sponsor app",
+            "pages": [
+              "product/sponsor-app/onboarding",
+              "product/sponsor-app/sign-in-and-out",
+              "product/sponsor-app/organizations",
+              "product/sponsor-app/add-a-nonprofit",
+              "product/sponsor-app/follow-a-request",
+              "product/sponsor-app/kyn-report",
+              "product/sponsor-app/api-keys"
+            ]
+          },
+          {
+            "group": "Staff console",
+            "pages": [
+              "product/staff-console/queue",
+              "product/staff-console/review-evidence",
+              "product/staff-console/exceptions",
+              "product/staff-console/invitations",
+              "product/staff-console/sponsor-accounts"
+            ]
+          },
+          {
+            "group": "Developer site",
+            "pages": [
+              "product/developer-site/getting-in",
+              "product/developer-site/docs"
+            ]
+          },
+          {
             "group": "Trust & safety",
             "pages": [
               "product/trust-and-safety/kyn-rules",
