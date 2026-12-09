@@ -16,6 +16,8 @@ _Amended 2026-12-08 (Arjun): a "Try it" panel on staging only. See "No try it pl
 
 _Amended by POL-246: `whoami` is no longer the one public read. v1 also has the KYN flow: `lookUpNonprofit`, `sendInvitation`, `remindInvitation` and the `lookup` read ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) as amended)._
 
+_Amended by [ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue): the internal catalogue shows where each public action or read is served (`GET /v1/nonprofits/{ein}`), and the reference pages are named by operationId (`/reference/getNonprofit`)._
+
 Nobody, inside Pollen or at a sponsor, could browse what the API offers (POL-205). Two audiences need two different things. Pollen staff need every action and read, including how KYN decides, which is exactly what someone slipping a fake nonprofit through would want to know. A sponsor's developers need only the public API, and how to call it. So each audience gets its own site, and neither site ever holds the other's content. The **internal catalogue** is generated into the handbook, which stays Pollen-only. The public API is documented on the **developer site**, `developers.pollengiving.com`, a separate Mintlify project that goes up in the MVP as a preview, gated to staff until a sponsor is let in.
 
 ## Considered options
