@@ -80,6 +80,27 @@ A screenshot is the best evidence for anything visible; test output is next best
 
 If you want early feedback on an approach, open a **draft** pull request and ask a specific question. Don't wait until the work is done to find out the approach was wrong.
 
+### Changes to sign-in, links, sessions, keys or personal data
+
+Before you write code for a change to sign-in, invitations, links in emails, sessions, API keys or personal data, fill in a threat list and keep it in the pull request description under `## Threat list`. Each line names the case, what the code does, and the test that shows it. The rule exists because the 2026-12-09 sign-in pull requests (#161, #163, #165 and #167) reached review with 15 important bugs, almost all in failure paths, vendor behaviour our fakes don't have, timing and tokens. Writing the list first moves those bugs into the tests.
+
+The list asks about:
+
+- **Every outside call** (WorkOS, Google, Resend, Stripe, Plaid): what happens if it fails before, succeeds, or times out after the vendor committed, and what a retry sees.
+- **What the vendor really does**: where each behaviour you rely on is shown (a contract test in `test/providers/`, the vendor's docs, or a staging run). A behaviour only the fake has is an assumption, and the list says so.
+- **Links in emails**: a token is 32 random bytes, stored only as a hash, compared in constant time, used once, expiring, bound to one person or invitation, and replaced by any newer one.
+- **Sessions**: what a password change, reset, removal or revoked key ends, on every host, including a sign-in paused at its second step.
+- **Time and races**: a deadline is judged by when the event happened, and you say which write wins between two tabs or workers.
+- **Abuse**: whether someone can lock another person out through a shared limit, and whether guessable values are counted before they are looked up.
+- **Personal data**: every read is logged once per party or team returned, and none of it reaches a log line, an error, a URL or a bundle.
+- **The ADR**: does it say what the code does? Correct whichever is wrong in the same pull request.
+
+Such a pull request also has a set shape: screen changes and domain logic go in separate pull requests, it aims for under about 800 lines of real code (tests count; the lockfile, vendored packages and generated files don't), and you run `/code-review high` on your branch before opening it, fixing or answering what it finds.
+
+<Info>
+  Not written down yet: the threat list says about 800 lines for these changes, while the first author step above says about 400 for every change. Neither document says which wins for a sign-in change.
+</Info>
+
 ## The reviewer
 
 Review in this order. Most reviews should stop after the first four.
@@ -177,12 +198,14 @@ Deploying to prod has its own approval too. Starting the `deploy-production` run
 ## What this means for your work
 
 - **As an author:** one issue per pull request, self-reviewed, green, with a body that shows evidence and calls the door. Ask one named person.
+- **For auth or personal-data changes:** write the threat list before the code, carry it in the pull request, keep screens apart from logic, and run `/code-review high` before opening.
 - **As a reviewer:** answer within 4 working hours; go deep on sensitive changes and quick on routine ones; label every comment; approve with comments when nothing blocks.
 - **As a team:** turn every repeated review comment into a check or a written standard.
 
 ## The full detail
 
-- [Engineering rules](/reference/engineering/agents): the pull request rule and the stack table.
+- [Engineering rules](/reference/engineering/agents): the pull request rule, the stack table and the threat list rule.
+- [Threat list](/reference/engineering/threat-list): the full list and the shape of the pull request.
 - [Issue tracker](/reference/engineering/issue-tracker): the In Review status and how commits close issues.
 - [Domain docs](/reference/engineering/domain): using the glossary's words and flagging ADR conflicts.
 - [Glossary](/reference/glossary): the words to use and to avoid.
