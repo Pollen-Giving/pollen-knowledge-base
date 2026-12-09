@@ -37,6 +37,10 @@ The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready
 
 Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
 
+### Threat list
+
+Before changing sign-in, invitations, links in emails, sessions, API keys or personal data, fill in the threat list in `docs/agents/threat-list.md`, and carry it in the PR. It also sets the PR's shape: screens apart from logic, and `/code-review high` before opening.
+
 ### Migrations
 
 To resolve a migration conflict, rebase, delete your generated migration and regenerate it with drizzle-kit; never hand-edit `migrations/meta/_journal.json`. See `docs/agents/migrations.md`.

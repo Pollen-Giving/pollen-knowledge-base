@@ -1,0 +1,28 @@
+---
+title: "Threat list"
+---
+
+<Note>
+  Synced from [`docs/agents/threat-list.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/agents/threat-list.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+For a change to sign-in, invitations, links in emails, sessions, API keys or personal data. The 2026-12-09 auth PRs (#161, #163, #165, #167) carried 15 important bugs into review: almost all were failure paths, vendor behaviour our fakes don't have, timing, and tokens. Writing the threat list first moves those bugs out of review and into the tests.
+
+## Before writing code
+
+Fill in the threat list for the change, and keep it in the PR description under `## Threat list`. Each line names the case, what the code does, and the test that shows it.
+
+1. **Every outside call** (WorkOS, Google, Resend, Stripe, Plaid). For each one: what happens if it fails before the call, after it succeeds, or times out after the vendor committed? What does a retry see? Make the state a retry starts from explicit: claim the link, end the sessions, or record the step before the call, never after it.
+2. **What the vendor really does.** For each vendor behaviour the change relies on (expiry, error bodies, null fields, what a pending token survives, what "verified" means), name where it is shown: a contract test in `test/providers/*.contract.ts`, the vendor's docs, or a staging run. A behaviour only the fake has is an assumption: say so in the threat list.
+3. **Links in emails.** A token is 32 random bytes, stored only as a hash and compared in constant time. It is used once, expires, is bound to one person or invitation, and a newer one makes older ones unusable. Ask: what does a forwarded link let someone do, and for how long?
+4. **Sessions.** What should a password change, a reset, a removal or a revoked key end, on every host? Include a sign-in paused at its second step.
+5. **Time and races.** Judge a deadline by when the event happened, not when it was processed. Two tabs, two workers, a slow lookup finishing after a newer one: which write wins?
+6. **Abuse.** Can someone lock another person out through a shared limit? Is every route that takes a guessable value counted before it looks the value up?
+7. **Personal data.** Every read of it is logged, once per party or team returned. None of it reaches a log line, an error, a URL or a bundle.
+8. **The ADR.** Does the ADR say what the code does? Correct whichever is wrong in the same PR.
+
+## Shape of the PR
+
+- Screen changes and domain logic go in separate PRs, so a PR titled for screens contains only screens.
+- Aim for under about 800 lines of real code (tests count; lockfile, vendored packages and generated files don't).
+- Before opening it, run `/code-review high` on your branch and fix or answer what it finds. Greptile and people then review a cleaner PR.
