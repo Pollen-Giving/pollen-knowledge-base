@@ -10,7 +10,7 @@ _Scope: the MVP._
 
 _Amended by POL-69: one exception. `POST /sign-in` exchanges the code from WorkOS's sign-in synchronously, because the person is waiting for their session ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)); the `signIn` action it then runs stays pure. A guard test keeps every other route and every action from calling a provider._
 
-_Amended by POL-160: the customer sign-in exception includes the Google callback's code exchange and the authenticator-app challenge and verification, including a signed-in customer completing a fresh challenge before bank connection. The `signIn` action runs only after the provider confirms the second factor for the same person._
+_Amended by POL-160: the customer sign-in exception includes the Google callback's code exchange and the authenticator-app challenge and verification, including a signed-in customer completing a fresh challenge before bank connection. The `signIn` action runs only after the provider confirms the second factor for the same person. First-time Google sign-in may also enroll a WorkOS TOTP factor synchronously. Pollen issues a session only after WorkOS verifies the code for that factor and returns the same user._
 
 _Amended by POL-75: a second request waits on something outside Pollen. `POST /uploads/irsLetter` stores the claimant's sealed IRS letter in the documents bucket before it runs `uploadIrsLetter`, because the bytes can't ride in an action's params. It is Pollen's own storage, not a provider interface. The DNS check and the officer and address checks are effects the worker answers itself (`dns` and `internal`), not vendors._
 
