@@ -2287,7 +2287,7 @@ Params:
 ```
 {
   claimId: string (uuid)
-  consentVersion: "stripe-bank-verification-v1"
+  consentVersion: "stripe-bank-verification-v1" | "stripe-bank-reuse-v2"
   ownAccountWarned: true
 }
 ```
@@ -2391,6 +2391,7 @@ Params:
     keyVersion: integer
     lastFour: string
     loginSize: 1
+    stripeFingerprintIndex?: string
     stripeAccountAlias: string
   }
 }
