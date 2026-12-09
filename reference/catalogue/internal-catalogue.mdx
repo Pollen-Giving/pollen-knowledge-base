@@ -12,6 +12,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 
 | Action | Who may run it | Two-person: who approves | Step-up | Needs a person | Public name |
 | --- | --- | --- | --- | --- | --- |
+| [`queueWorkosEmail`](#queueworkosemail) | provider | no | no | no | internal |
+| [`recordWorkosEmail`](#recordworkosemail) | provider | no | no | no | internal |
 | [`requestClaimSuccession`](#requestclaimsuccession) | person | no | no | yes | internal |
 | [`closeSuccessionReview`](#closesuccessionreview) | operator | no | yes | yes | internal |
 | [`beginSuccessionReview`](#beginsuccessionreview) | operator | no | yes | yes | internal |
@@ -175,6 +177,60 @@ Besides its own codes, any action or read can be refused by the engine itself.
 ## What each action does
 
 A two-person action answers its Approval when proposed; this is its answer once carried out.
+
+### queueWorkosEmail
+
+A signed WorkOS event requests an email by object ID.
+
+Params:
+
+```
+{
+  id: string
+}
+```
+
+Answer:
+
+```
+{
+  queued: boolean
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### recordWorkosEmail
+
+Records the Resend answer to a WorkOS-generated email.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  sent: boolean
+}
+```
+
+Refuses: only with the engine's own refusals.
 
 ### requestClaimSuccession
 
