@@ -157,6 +157,8 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`lookup`](#lookup) | no | `lookup` |
 | [`stalledInvitations`](#stalledinvitations) | no | internal |
 | [`lookupsToReconcile`](#lookupstoreconcile) | no | internal |
+| [`sponsorLookup`](#sponsorlookup) | no | internal |
+| [`sponsorNonprofits`](#sponsornonprofits) | no | internal |
 | [`sanctionsScreening`](#sanctionsscreening) | no | internal |
 
 ## The engine's own refusals
@@ -2059,7 +2061,7 @@ Refuses: `address_without_result`, `no_such_claim`, and the engine's own refusal
 
 ### sendDomainEmail
 
-The claimant asks for a single-use link at a mailbox on the nonprofit's domain.
+The claimant asks for a single-use link at a mailbox on the nonprofit's domain. A new request expires previous unconfirmed email links for the claim.
 
 Params:
 
@@ -3643,6 +3645,10 @@ Answer:
     id: string (uuid)
     lane: "Verified" | "Review" | "Blocked" | null
     personCheck: "passed" | "failed" | "preparing" | "ready"
+    domainEmail: {
+      domain: string
+      status: "needed" | "queued" | "sent" | "confirmed"
+    } | null
     connected: boolean
     letter: string | null
   } | null
@@ -4156,6 +4162,99 @@ Answer:
 ```
 
 Refuses: `no_such_lookup`, and the engine's own refusals.
+
+### sponsorLookup
+
+A sponsor's lookup with verification results by category and no evidence metadata.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  lookupId: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  answer: "eligible" | "not eligible" | "unclear" | null
+  reasons: {
+    check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
+    result: "pass" | "fail" | "unclear" | "noted" | "not checked"
+    sentence: string
+    source?: string
+    releasedAt?: string
+  }[]
+  finding: {
+    outcome: "eligible" | "not eligible"
+    sentence: string
+    at: string
+  } | null
+  stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
+  lane: "Verified" | "Blocked" | "Review" | null
+  address: {
+    line1: string
+    line2?: string
+    city: string
+    state: string
+    zip: string
+  } | null
+  officers: {
+    name: string
+    title?: string
+    principal?: boolean
+  }[]
+  invitations: {
+    id: string (uuid)
+    state: string
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+  }[]
+  lookedUpAt: string (date-time)
+  verificationChecks: {
+    kind: string
+    outcome: string
+  }[]
+}
+```
+
+Refuses: `no_such_lookup`, and the engine's own refusals.
+
+### sponsorNonprofits
+
+The nonprofits this sponsor has looked up, with their latest lookup and current stage.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  lookupId: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
+  answer: "eligible" | "not eligible" | "unclear" | null
+}[]
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
 
 ### sanctionsScreening
 
