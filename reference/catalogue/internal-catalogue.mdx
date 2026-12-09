@@ -89,6 +89,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`uploadIrsLetter`](#uploadirsletter) | person | no | no | yes | internal |
 | [`reencryptDocument`](#reencryptdocument) | job | no | no | no | internal |
 | [`addOperatorEvidence`](#addoperatorevidence) | operator | no | yes | yes | internal |
+| [`reviewKynEvidence`](#reviewkynevidence) | operator | no | yes | yes | internal |
 | [`startStripeBankLink`](#startstripebanklink) | person | no | yes | yes | internal |
 | [`recordStripeBankLink`](#recordstripebanklink) | provider | no | no | no | internal |
 | [`connectBankAccount`](#connectbankaccount) | person | no | yes | yes | internal |
@@ -2335,6 +2336,30 @@ Answer:
 
 Refuses: `address_only_at_11a`, `amends_not_yours`, `amends_superseded`, `amends_unknown`, `binding_missing`, `binding_only_at_13`, `checks_outstanding`, `claim_decided`, `claim_not_open`, `evidence_changed`, `evidence_not_ticked`, `evidence_ticked_twice`, `no_bank_account`, `no_such_claim`, `no_such_evidence`, `operator_already_found`, `shared_account_in_use`, `shared_parent_only_at_8a`, `ticks_only_at_13`, and the engine's own refusals.
 
+### reviewKynEvidence
+
+Record the signed-in operator’s final check of an ordinary claim against the current checklist. The decision job evaluates the recorded finding.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  basis: string
+  checkedEvidence: (string (uuid) | string)[]
+}
+```
+
+Answer:
+
+```
+{
+  reviewed: true
+}
+```
+
+Refuses: `checks_outstanding`, `evidence_changed`, `evidence_not_ticked`, `no_such_claim`, and the engine's own refusals.
+
 ### startStripeBankLink
 
 Consents to reading ownership data from the nonprofit's own account for this claim after a fresh second-factor check.
@@ -3358,6 +3383,19 @@ Answer:
 ```
 {
   basis: string
+  reviewBasis: string
+  lane: "Verified" | "Review" | "Blocked" | null
+  ordinaryReviewReady: boolean
+  disagreement: boolean
+  eligibility: "eligible" | "not eligible" | "unclear"
+  reviewChecklist: {
+    id: string
+    kind: string
+    outcome: string
+    reference: string
+    source: string
+    recordedAt: string (date-time) | null
+  }[]
   missing: string[]
   adverse: string[]
   reviewers: number
