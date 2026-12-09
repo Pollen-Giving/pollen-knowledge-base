@@ -6,11 +6,11 @@ title: "Internal catalogue"
   Synced from [`docs/generated/internal-catalogue.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/generated/internal-catalogue.md) in the pollen repo. `npm run docs:gen` writes it from the code, so change the code there: changes made here are overwritten on the next sync.
 </Note>
 
-Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook)): who may run it, whether it takes two people and who approves, whether it needs a step-up, whether only a person may ask for it ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)), and what it takes, answers and refuses with. It is for Pollen staff only, since it says how each one decides; the developer site documents only the public API. Internal actions are served at `POST /actions/<name>`; public ones also at `POST /v1/actions/<public name>`.
+Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook)): who may run it, whether it takes two people and who approves, whether it needs a step-up, whether only a person may ask for it ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)), and what it takes, answers and refuses with. It is for Pollen staff only, since it says how each one decides; the developer site documents only the public API. Every action is served at `POST /actions/<name>`; a public one also at its own path under `/v1/`, which "Served at" gives with its operationId ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue)).
 
 ## Actions
 
-| Action | Who may run it | Two-person: who approves | Step-up | Needs a person | Public name |
+| Action | Who may run it | Two-person: who approves | Step-up | Needs a person | Served at |
 | --- | --- | --- | --- | --- | --- |
 | [`queueWorkosEmail`](#queueworkosemail) | provider | no | no | no | internal |
 | [`recordWorkosEmail`](#recordworkosemail) | provider | no | no | no | internal |
@@ -109,11 +109,11 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`recordMisdirectedLetter`](#recordmisdirectedletter) | operator | no | yes | yes | internal |
 | [`confirmReplacementAddress`](#confirmreplacementaddress) | operator | operator | yes | yes | internal |
 | [`recordSignals`](#recordsignals) | provider | no | no | no | internal |
-| [`lookUpNonprofit`](#lookupnonprofit) | sponsor admin, grants | no | no | no | `lookUpNonprofit` |
+| [`lookUpNonprofit`](#lookupnonprofit) | sponsor admin, grants | no | no | no | `POST /v1/lookups` (`createLookup`) |
 | [`startLookupScreening`](#startlookupscreening) | provider | no | no | no | internal |
 | [`reconcileOrganization`](#reconcileorganization) | operator | no | yes | yes | internal |
-| [`sendInvitation`](#sendinvitation) | sponsor admin, grants | no | no | no | `sendInvitation` |
-| [`remindInvitation`](#remindinvitation) | sponsor admin, grants | no | no | no | `remindInvitation` |
+| [`sendInvitation`](#sendinvitation) | sponsor admin, grants | no | no | no | `POST /v1/invitations` (`createInvitation`) |
+| [`remindInvitation`](#remindinvitation) | sponsor admin, grants | no | no | no | `POST /v1/invitations/{id}/reminders` (`createReminder`) |
 | [`recordInvitationDelivery`](#recordinvitationdelivery) | provider | no | no | no | internal |
 | [`recordInvitationsClaimed`](#recordinvitationsclaimed) | provider | no | no | no | internal |
 | [`startInvitationRecheck`](#startinvitationrecheck) | provider | no | no | no | internal |
@@ -123,9 +123,9 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 
 ## Reads
 
-Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public name>`), as whoever is asking: row-level security decides what they see ([ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties)).
+Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/`), as whoever is asking: row-level security decides what they see ([ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties)).
 
-| Read | Protected data | Public name |
+| Read | Protected data | Served at |
 | --- | --- | --- |
 | [`mySuccessionRequests`](#mysuccessionrequests) | no | internal |
 | [`successionQueue`](#successionqueue) | no | internal |
@@ -135,7 +135,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`handoffOfficerTask`](#handoffofficertask) | yes | internal |
 | [`sponsor`](#sponsor) | no | internal |
 | [`sponsors`](#sponsors) | no | internal |
-| [`whoami`](#whoami) | no | `whoami` |
+| [`whoami`](#whoami) | no | `GET /v1/me` (`getMe`) |
 | [`testEmail`](#testemail) | no | internal |
 | [`teamMembers`](#teammembers) | no | internal |
 | [`memberships`](#memberships) | no | internal |
@@ -154,7 +154,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`identitiesUnderOldKeys`](#identitiesunderoldkeys) | no | internal |
 | [`irsLetter`](#irsletter) | yes | internal |
 | [`documentsUnderOldKeys`](#documentsunderoldkeys) | no | internal |
-| [`lookup`](#lookup) | no | `lookup` |
+| [`lookup`](#lookup) | no | `GET /v1/lookups/{id}` (`getLookup`) |
 | [`currentLookup`](#currentlookup) | no | internal |
 | [`stalledInvitations`](#stalledinvitations) | no | internal |
 | [`lookupsToReconcile`](#lookupstoreconcile) | no | internal |
@@ -3088,7 +3088,7 @@ Params:
 
 ```
 {
-  invitationId: string (uuid)
+  id: string (uuid)
   letter?: {
     address?: {
       line1: string
