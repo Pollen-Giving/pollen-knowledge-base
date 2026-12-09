@@ -3600,7 +3600,7 @@ Refuses: `no_such_team`, and the engine's own refusals.
 
 ### memberships
 
-Acting for no team: the teams you belong to that this host acts for, so you can choose one with the Pollen-Member header.
+Acting for no team: the teams you belong to that this host acts for, with each sponsor's name, so you can choose one with the Pollen-Member header.
 
 Params:
 
@@ -3614,6 +3614,7 @@ Answer:
 {
   memberId: string (uuid)
   sponsorId: string (uuid)
+  sponsorName: string
   role: "admin" | "grants" | "viewer"
   state: string
 }[]
