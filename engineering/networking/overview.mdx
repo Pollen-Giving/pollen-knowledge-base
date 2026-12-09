@@ -11,13 +11,13 @@ flowchart TB
   People["People and API clients"]
   Prov["Providers"]
   CF["Cloudflare shield (ADR 0020)"]
-  RD["Render custom domains: staging., sponsor-staging., nonprofit-staging., demo., sponsor-demo., nonprofit-demo., www.; staff admin host and api. planned"]
+  RD["Render custom domains: staging., sponsor-staging., nonprofit-staging., demo., sponsor-demo., nonprofit-demo., www., developers-staging.; staff admin host and prod developers. planned"]
   ORD["onrender.com address (on until monitors move; /health only)"]
   API["API service"]
   W["Worker"]
   PL["Render Private Link, one per environment"]
   DB[("PlanetScale Postgres, us-east-1")]
-  Mint["Mintlify: handbook., developers. (planned)"]
+  Mint["Mintlify: handbook."]
   Vercel["Vercel: prod sponsor., nonprofit."]
 
   DNS --> CF
@@ -37,7 +37,7 @@ flowchart TB
 Solid lines are declared in the repo. Dashed lines are decided, partly built, or refused.
 
 <Note>
-  **What the repo says today vs decided** (checked 2026-12-02). In the repo: the API and the worker for staging, demo and prod, each reaching its database only through its own Private Link; each API's custom domains (staging: `staging.`, `sponsor-staging.` and `nonprofit-staging.`; demo: `demo.`, `sponsor-demo.` and `nonprofit-demo.`; prod: `www.` only, all under `pollengiving.com`), its `onrender.com` address turned off (`renderSubdomainPolicy: disabled`), and the origin-secret check that refuses any request not passed on by Cloudflare. Dashboard settings the repo can't show: Squarespace DNS, the Cloudflare zone and its rules, prod's `sponsor.` and `nonprofit.` on Vercel (planned to move to Render behind Cloudflare, POL-148), and, until the DNS move is made, the apex and `www.`, and the handbook on Mintlify. The outbox and inbox are built, but only the fake Email provider is wired up, and it runs inside the worker, so no provider call leaves Render yet. Decided but not built: `api.` and the staff admin host (ADRs 0019 and 0020), and the developer site at `developers.` (ADR 0031). Whether the Squarespace DNS has been moved to Cloudflare, and which hosts are proxied, is not confirmed by the sources.
+  **What the repo says today vs decided** (checked 2026-12-02). In the repo: the API and the worker for staging, demo and prod, each reaching its database only through its own Private Link; each API's custom domains (staging: `staging.`, `sponsor-staging.` and `nonprofit-staging.`; demo: `demo.`, `sponsor-demo.` and `nonprofit-demo.`; prod: `www.` only, all under `pollengiving.com`), its `onrender.com` address turned off (`renderSubdomainPolicy: disabled`), and the origin-secret check that refuses any request not passed on by Cloudflare. Dashboard settings the repo can't show: Squarespace DNS, the Cloudflare zone and its rules, prod's `sponsor.` and `nonprofit.` on Vercel (planned to move to Render behind Cloudflare, POL-148), and, until the DNS move is made, the apex and `www.`, and the handbook on Mintlify. The outbox and inbox are built, but only the fake Email provider is wired up, and it runs inside the worker, so no provider call leaves Render yet. Decided but not built: `api.` and the staff admin host (ADRs 0019 and 0020), and the developer site on prod, `developers.` (ADR 0032; only `developers-staging.` is in `render.yaml`). Whether the Squarespace DNS has been moved to Cloudflare, and which hosts are proxied, is not confirmed by the sources.
 </Note>
 
 ## DNS: Squarespace
@@ -80,10 +80,16 @@ A provider's webhook arrives at `POST /inbox/<provider>` on the API. The route c
 
 `handbook.pollengiving.com` is this site. It is a CNAME to Mintlify, behind Mintlify's Private sign-in, with a certificate from Let's Encrypt. It moved there from `hosted.pollengiving.com` on 2026-12-01.
 
-ADR 0031 adds a second Mintlify site, the developer site at `developers.pollengiving.com`. It is a separate Mintlify project whose source is `developers/` in `pollen`, and it documents only the public API. Like `handbook.`, its host is DNS only in Cloudflare, because Mintlify runs its own edge. It is never served by `api.`, which takes bearer keys only. The handbook stays Pollen-only and holds the internal catalogue of every action and read; no sponsor is ever a member of Pollen's Mintlify organization. In the MVP the developer site is a preview that only staff can read (Mintlify Private). Before the first sponsor is let in (POL-99), it moves to Mintlify's JWT sign-in, with Pollen's own sign-in vouching for the reader.
+The handbook stays Pollen-only and holds the internal catalogue of every action and read; no sponsor is ever a member of Pollen's Mintlify organization.
+
+## The developer site: our own app
+
+The public API is documented at `developers.pollengiving.com`, and it is not on Mintlify. ADR 0031 first put it there, but Mintlify deploys only through a GitHub App that needs read and write access to all of `pollen`, so ADR 0032 moved the site into our own app. The pages are Markdown in `developers/`, built from the `web/` entry and served by the customer door's service. Cloudflare proxies the host like the other app hosts (ADR 0020), so it is not DNS only. The host belongs to no party and runs no action and no read.
+
+Pollen's own sign-in decides who reads it. Nobody signs in on `developers.`: a visitor without a reader session is sent to `sponsor.`, which hands back a one-use code, and staff arrive from a link on `admin.`. On `developers-staging.` each endpoint's page also has a Try it panel (`src/api/tryIt.ts`); production has neither the route nor the panel. See [Getting in](/product/developer-site/getting-in).
 
 <Note>
-  **What exists today.** `docs/api/v1.json` is in the repo, but `developers/` holds only `changelog.mdx` so far. Whether the Mintlify project and its domain are set up is a dashboard setting the repo can't show.
+  **What exists today.** `render.yaml` lists `developers-staging.pollengiving.com` and sets `POLLEN_DEVELOPERS_HOST` on staging, and `developers/` holds nine pages. It lists no `developers.` host for prod. Only `sponsor.` hands readers in so far, because `admin.` isn't deployed. ADR 0032 says Cloudflare Access must let the docs' Markdown and MCP paths through on staging; the repo can't show whether it does.
 </Note>
 
 ## The landing page and the other Vercel hosts
@@ -117,6 +123,7 @@ Pollen plans to move off Vercel entirely: the hosts still there move to Render b
 - [ADR 0020](/reference/decisions/0020-cloudflare-shields-every-public-host): Cloudflare in front of every public host.
 - [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine): two hosts and two services on one engine.
 - [ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook): the developer site for the public API, the internal catalogue in the handbook.
+- [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify): the developer site is served by our own app, not Mintlify.
 - [ADR 0015](/reference/decisions/0015-the-database-is-reached-only-through-a-private-link): the Private Link.
 - [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox) and [ADR 0002](/reference/decisions/0002-actions-run-serializable-and-never-call-providers): the outbox and inbox.
 - [ADR 0030](/reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party): a host per party, and no `app.`.
