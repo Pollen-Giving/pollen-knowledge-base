@@ -102,6 +102,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`reissueMailedCode`](#reissuemailedcode) | person; operator | no | no | yes | internal |
 | [`redeemMailedCode`](#redeemmailedcode) | person | no | no | yes | internal |
 | [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
+| [`recordMailedCodeDelivery`](#recordmailedcodedelivery) | provider | no | no | no | internal |
 | [`recordMailedCodeSent`](#recordmailedcodesent) | provider | no | no | no | internal |
 | [`objectToClaim`](#objecttoclaim) | letter holder | no | no | yes | internal |
 | [`recordMisdirectedLetter`](#recordmisdirectedletter) | operator | no | yes | yes | internal |
@@ -2713,6 +2714,29 @@ Answer:
 
 Refuses: `mailed_code_settled`, `no_such_mailed_code`, and the engine's own refusals.
 
+### recordMailedCodeDelivery
+
+Records postal progress. A returned verification letter requires fresh address corroboration.
+
+Params:
+
+```
+{
+  reference: string
+  event: "letter.mailed" | "letter.in_transit" | "letter.delivered" | "letter.returned"
+}
+```
+
+Answer:
+
+```
+{
+  recorded: boolean
+}
+```
+
+Refuses: `mail_only`, `not_yet_letter`, and the engine's own refusals.
+
 ### recordMailedCodeSent
 
 Records that the letter was posted, keeping only the hashes of its two codes. A letter the post refused voids its code.
@@ -2797,7 +2821,7 @@ Refuses: `claim_not_open`, `letter_not_available`, `no_such_claim`, and the engi
 
 ### confirmReplacementAddress
 
-Two operators independently corroborate the current address after a misdirected letter.
+Two operators independently corroborate the current address after a returned or misdirected letter.
 
 Params:
 
