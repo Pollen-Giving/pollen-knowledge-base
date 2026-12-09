@@ -43,6 +43,9 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`recordMemberInvitationEmail`](#recordmemberinvitationemail) | provider | no | no | no | internal |
 | [`recordMemberInvitationEmailEvent`](#recordmemberinvitationemailevent) | provider | no | no | no | internal |
 | [`recordMemberJoined`](#recordmemberjoined) | provider | no | no | no | internal |
+| [`recordPersonProfile`](#recordpersonprofile) | provider | no | no | no | internal |
+| [`refreshPersonProfile`](#refreshpersonprofile) | provider | no | no | no | internal |
+| [`backfillPersonProfiles`](#backfillpersonprofiles) | job | no | no | no | internal |
 | [`changeMemberRole`](#changememberrole) | sponsor admin | no | yes | yes | internal |
 | [`removeMember`](#removemember) | sponsor admin | no | yes | yes | internal |
 | [`resetMemberFactors`](#resetmemberfactors) | sponsor admin | no | yes | yes | internal |
@@ -637,6 +640,12 @@ Params:
   workosSessionId: string
   tokenHash: string
   onSponsorHost?: boolean
+  profile: {
+    name?: string
+    email: string
+    emailVerified: boolean
+    askedAt: string (date-time)
+  }
 } | {
   outcome: "failed"
   workosUserId?: string
@@ -932,7 +941,7 @@ Refuses: `no_such_member`, and the engine's own refusals.
 
 ### recordMemberJoined
 
-WorkOS reports that an invitee signed in: the member joins the team as that person, added if this is their first sign-in.
+WorkOS reports that an invitee accepted their invitation: the member is linked to that WorkOS user, who is added as a person if this is their first time, and Pollen asks WorkOS who they are. They join once WorkOS has verified the address they were invited at.
 
 Params:
 
@@ -953,6 +962,91 @@ Answer:
 ```
 
 Refuses: `member_not_invited`, `no_such_member_invitation`, and the engine's own refusals.
+
+### recordPersonProfile
+
+Records who WorkOS says a person is now: their name, and their email once WorkOS has verified it, unless a later answer was already kept. Invitations linked to them that this lookup was for, or that are held, join if WorkOS shows the invited address, verified, recorded as now; otherwise each records why it's held.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    name?: string
+    email: string
+    emailVerified: boolean
+    askedAt: string (date-time)
+  }
+}
+```
+
+Answer:
+
+```
+{
+  personId: string (uuid)
+  recorded: boolean
+  joined: string (uuid)[]
+}
+```
+
+Refuses: `no_such_person`, and the engine's own refusals.
+
+### refreshPersonProfile
+
+WorkOS reports that a user's name, email or factors changed: Pollen asks WorkOS who they are now, if they are someone Pollen knows.
+
+Params:
+
+```
+{
+  workosUserId: string
+}
+```
+
+Answer:
+
+```
+{
+  asked: boolean
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### backfillPersonProfiles
+
+Asks WorkOS about each person with a WorkOS user, so Pollen keeps the name and email of everyone who signed in before it kept them (POL-264). Run from the command line; it asks about at most 500 people a run, in order of person id, after the person given.
+
+Params:
+
+```
+{
+  after?: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  asked: number
+  last: string (uuid) | null
+}
+```
+
+Refuses: only with the engine's own refusals.
 
 ### changeMemberRole
 
@@ -3602,7 +3696,7 @@ Refuses: `no_such_test_email`, and the engine's own refusals.
 
 ### teamMembers
 
-The members of the team you act for: their roles and states, an invitee's address and how their invitation email stands until they join, and when each joined.
+The members of the team you act for: their roles and states, each member's name, email and phone as Pollen keeps them (an invitee's address until they join), how an invitee's invitation email stands, and when each joined. Each read of members' names, emails and phones is in the access log.
 
 Params:
 
@@ -3617,8 +3711,11 @@ Answer:
   id: string (uuid)
   role: "admin" | "grants" | "viewer"
   state: string
+  name: string | null
   email: string | null
+  phone: string | null
   invitationEmail: "queued" | "sent" | "delivered" | "bounced" | "refused" | null
+  joinHeld: "invited_address_mismatch" | "invited_address_unverified" | null
   joinedAt: string (date-time) | null
 }[]
 ```
@@ -3787,7 +3884,7 @@ Refuses: `no_such_sponsor`, and the engine's own refusals.
 
 ### sponsorMembers
 
-One sponsor's members, oldest invitation first: their roles and states, an invitee's address and how their invitation email stands until they join, when each joined, and a member's name and email as WorkOS holds them, asked as the page reads and kept nowhere ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)). Each lookup is in the access log. When WorkOS can't be reached, a member's name and email are null. For operators, who act for no team.
+One sponsor's members, oldest invitation first: their roles and states, each member's name, email and phone as Pollen keeps them (an invitee's address until they join), how an invitee's invitation email stands, and when each was invited, joined and last signed in. Each read of members' names, emails and phones is in the access log. For operators, who act for no team.
 
 Params:
 
@@ -3806,7 +3903,9 @@ Answer:
   state: string
   name: string | null
   email: string | null
+  phone: string | null
   invitationEmail: "queued" | "sent" | "delivered" | "bounced" | "refused" | null
+  joinHeld: "invited_address_mismatch" | "invited_address_unverified" | null
   invitedAt: string (date-time)
   joinedAt: string (date-time) | null
   lastSignInAt: string (date-time) | null
