@@ -155,6 +155,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`irsLetter`](#irsletter) | yes | internal |
 | [`documentsUnderOldKeys`](#documentsunderoldkeys) | no | internal |
 | [`lookup`](#lookup) | no | `lookup` |
+| [`currentLookup`](#currentlookup) | no | internal |
 | [`stalledInvitations`](#stalledinvitations) | no | internal |
 | [`lookupsToReconcile`](#lookupstoreconcile) | no | internal |
 | [`sponsorLookup`](#sponsorlookup) | no | internal |
@@ -2919,7 +2920,7 @@ Refuses: `no_such_claim`, and the engine's own refusals.
 
 ### lookUpNonprofit
 
-A sponsor looks a nonprofit up by EIN: eligible, not eligible or unclear, with each reason's source and date, its address and officers, and how far it has got. The sanctions screening finishes in the background: until it does, the answer is null (unless the IRS records already say not eligible), so read the lookup with its lookupId until its answer isn't null.
+A sponsor looks a nonprofit up by EIN: eligible, not eligible or unclear, with each reason's source and date, its address and officers, and how far it has got. While the sponsor has a current lookup of the nonprofit, it answers that one and records nothing. The sanctions screening finishes in the background: until it does, the answer is null (unless the IRS records already say not eligible), so read the lookup with its lookupId until its answer isn't null.
 
 Params:
 
@@ -4100,6 +4101,54 @@ Answer:
     stalledAt: string (date-time) | null
   }[]
   lookedUpAt: string (date-time)
+}
+```
+
+Refuses: `no_such_lookup`, and the engine's own refusals.
+
+### currentLookup
+
+A sponsor's current lookup of a nonprofit by EIN: its latest, while that lookup's sanctions screening is still running or is the organization's current one, and the IRS records haven't changed since. Nothing when looking it up again would record a new lookup.
+
+Params:
+
+```
+{
+  ein: string
+}
+```
+
+Answer:
+
+```
+{
+  lookupId: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
+  answer: "eligible" | "not eligible" | "unclear" | null
+  reasons: {
+    check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
+    result: "pass" | "fail" | "unclear" | "noted" | "not checked"
+    sentence: string
+    source?: string
+    releasedAt?: string
+  }[]
+  address: {
+    line1: string
+    line2?: string
+    city: string
+    state: string
+    zip: string
+  } | null
+  officers: {
+    name: string
+    title?: string
+    principal?: boolean
+  }[]
 }
 ```
 
