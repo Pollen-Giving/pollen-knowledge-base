@@ -18,6 +18,6 @@ The letter carries the code and an objection code. Pollen keeps only their hashe
 
 - **Expiry:** the worker's `mailed codes` job expires codes older than 30 days, daily.
 - **A lost letter:** the claimant can ask for two new letters (`reissueMailedCode`). After that, an operator reissues.
-- **An undeliverable address:** the code is voided. Two operators corroborate a current address at step 11a, then one reissues.
+- **An undeliverable address:** the code is voided. On **Claims → Claim evidence review**, two operators independently check the replacement address and each select **Confirm replacement address**. The page records their step 11a findings and shows how many agree. Once both agree, one selects **Reissue letter**. The claimant redeems the code on their claim page.
 - **An objection** (`POST /objections`, no sign-in) voids the code and stops the claim. Look into it, then record `addOperatorEvidence` at step `objection`: "not confirmed" if it was unfounded, which lets the claim go on with a reissued code. "Confirmed" keeps it stopped.
 - **A shared parent's or chapter's account:** record step 8a with `sharedParent: true`. That lets the account back more than one Verified claim.

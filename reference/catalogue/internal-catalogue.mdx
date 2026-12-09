@@ -2304,6 +2304,7 @@ Params:
     state: string
     zip: string
   }
+  undeliverableLetterId?: string (uuid)
   checkedEvidence?: string (uuid)[]
   binding?: {
     claimant: string (uuid)
@@ -2337,7 +2338,7 @@ Answer:
 }
 ```
 
-Refuses: `address_only_at_11a`, `amends_not_yours`, `amends_superseded`, `amends_unknown`, `binding_missing`, `binding_only_at_13`, `checks_outstanding`, `claim_decided`, `claim_not_open`, `evidence_changed`, `evidence_not_ticked`, `evidence_ticked_twice`, `no_bank_account`, `no_such_claim`, `no_such_evidence`, `operator_already_found`, `shared_account_in_use`, `shared_parent_only_at_8a`, `ticks_only_at_13`, and the engine's own refusals.
+Refuses: `address_only_at_11a`, `amends_not_yours`, `amends_superseded`, `amends_unknown`, `binding_missing`, `binding_only_at_13`, `checks_outstanding`, `claim_decided`, `claim_not_open`, `evidence_changed`, `evidence_not_ticked`, `evidence_ticked_twice`, `letter_recovery_changed`, `no_bank_account`, `no_such_claim`, `no_such_evidence`, `operator_already_found`, `shared_account_in_use`, `shared_parent_only_at_8a`, `ticks_only_at_13`, and the engine's own refusals.
 
 ### reviewKynEvidence
 
@@ -2680,6 +2681,16 @@ Params:
 ```
 {
   claimId: string (uuid)
+  recovery?: {
+    letterId: string (uuid)
+    address: {
+      line1: string
+      line2?: string
+      city: string
+      state: string
+      zip: string
+    }
+  }
 }
 ```
 
@@ -2692,7 +2703,7 @@ Answer:
 }
 ```
 
-Refuses: `claim_not_open`, `claim_objected`, `mailed_code_not_ready`, `mailed_code_redeemed`, `no_mailed_code`, `no_such_claim`, `reissue_limit`, and the engine's own refusals.
+Refuses: `claim_not_open`, `claim_objected`, `letter_recovery_changed`, `mailed_code_not_ready`, `mailed_code_redeemed`, `no_mailed_code`, `no_such_claim`, `reissue_limit`, and the engine's own refusals.
 
 ### redeemMailedCode
 
@@ -3389,6 +3400,20 @@ Answer:
   reviewBasis: string
   lane: "Verified" | "Review" | "Blocked" | null
   ordinaryReviewReady: boolean
+  mailRecovery: {
+    letterId: string (uuid)
+    address: {
+      line1: string
+      line2?: string
+      city: string
+      state: string
+      zip: string
+    } | null
+    confirmations: number
+    ownFindingId: string (uuid) | null
+    confirmedByMe: boolean
+    disagreement: boolean
+  } | null
   disagreement: boolean
   eligibility: "eligible" | "not eligible" | "unclear"
   reviewChecklist: {
