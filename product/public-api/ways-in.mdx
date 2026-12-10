@@ -9,6 +9,8 @@ description: "How a sponsor connects its systems to Pollen, and how we run the s
 
 A sponsor's systems call Pollen with an API key. With it they can look nonprofits up (`lookUpNonprofit`, `lookup`), invite them and remind them (`sendInvitation`, `remindInvitation`), and check who they are (`whoami`). Looking up and inviting need a grants key; a viewer key only reads. They can't move money or change who has access.
 
+Every enum value in an answer is snake_case, like a refusal code: `not_eligible`, `verified`, `doesnt_match`. The API and the dashboard agree on them. Pollen's stored values keep their old spelling, so only the answer changes ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue)).
+
 ## Sponsor experience
 
 Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a key, and their developer uses it.
