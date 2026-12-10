@@ -72,6 +72,8 @@ A dead effect or dead inbox event is not silent: a dead letters check in the wor
 
 Not every effect goes to a vendor. The DNS check and the officer and address checks are effects the worker answers itself (`dns` and `internal`). A claimant's sealed IRS letter reaches Pollen's own documents bucket through `POST /uploads/irsLetter` before `uploadIrsLetter` runs, because the bytes can't ride in an action's params ([ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)). That bucket is Pollen's own storage, not a provider interface.
 
+An operator's bank statement, bank letter or legal-payee document takes the same path on the staff host: `POST /uploads/supportingDocument` stores the sealed bytes, then `uploadSupportingDocument` runs. The route previews the action first, so anyone but an operator is refused before anything is stored (ADR 0008, amended by POL-202).
+
 A third exception, besides signing in and the sign-up, is decided but not built. Plaid signs its webhooks with a rotating key that comes from an authenticated Plaid call, so the inbox may make that read-only call before accepting a Plaid event. It caches the key for at most 60 seconds, and answers 503 if it can't fetch it, so Plaid retries (ADR 0008, amended by ADR 0029). See [Plaid](/engineering/partners/plaid).
 
 <Info>
