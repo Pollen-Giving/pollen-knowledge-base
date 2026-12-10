@@ -52,7 +52,7 @@ flowchart TD
       KR["21a · Operator reviews screening"]:::operator
       K4{"22 · Listed as an officer (990 or 990-N)?"}:::pollen
       K4a["23 · Another officer confirms their role"]:::operator
-      K4b["24 · IRS letter: mail + two operators"]:::claimant
+      K4b["24 · IRS letter: mail + one operator"]:::claimant
     end
     subgraph Email["Nonprofit email"]
       K5{"25 · Domain: email link or DNS record?"}:::claimant
@@ -72,9 +72,9 @@ flowchart TD
       K11{"35 · Qualified mailing address?"}:::pollen
       K11a["36 · Corroborate the address"]:::operator
       K12["37 · Redeems the mailed code"]:::claimant
-      K13{"38 · How many operators must check?"}:::pollen
+      K13{"38 · Which review applies?"}:::pollen
       K13a["39 · One operator ticks the evidence"]:::operator
-      K13b["40 · Two operators tick the evidence"]:::operator
+      K13b["40 · Review exception evidence"]:::operator
       K14["41 · Final recheck"]:::pollen
     end
   end
@@ -135,8 +135,8 @@ flowchart TD
   K11a -- "corroborated" --> K12
   K12 --> K13
   K13 -- "none" --> K14
-  K13 -- "one" --> K13a
-  K13 -- "two" --> K13b
+  K13 -- "mail" --> K13a
+  K13 -- "exception" --> K13b
   K13a --> K14
   K13b --> K14
   K14 -- "all satisfied" --> VA
@@ -324,15 +324,15 @@ _Source: Decision tree step 4_
 
 **Who:** Operator
 
-An operator independently reaches a different current officer. That officer is verified (identity, role, screening) and confirms the claimant's role and the exact bank account in their own session. Two operators must approve. If no other officer can be reached, the claimant can take the IRS letter path instead. A Verified claimant handoff always requires the independent officer confirmation in [ADR 0028](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0028-one-active-kyn-claim-per-nonprofit-across-sponsors.md#expiry-and-succession).
+An operator independently reaches a different current officer. That officer is verified (identity, role, screening) and confirms the claimant's role and the exact bank account in their own session. One operator must review the evidence. If no other officer can be reached, the claimant can take the IRS letter path instead. A Verified claimant handoff always requires the independent officer confirmation in [ADR 0028](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0028-one-active-kyn-claim-per-nonprofit-across-sponsors.md#expiry-and-succession).
 
 _Source: Decision tree step 4a_
 
-### 24 · IRS letter: mail + two operators
+### 24 · IRS letter: mail + one operator
 
 **Who:** Claimant
 
-For a new organization, a sole officer or a 990-N whose principal officer doesn't match, the claimant uploads an IRS letter that names the organization: a 147C (issued only to someone authorized for it), a CP 575 (mailed to the organization when its EIN was assigned), or a 4168C or determination letter. A letter is a copy, so it's never enough on its own: it makes the mailed code required, and it's an exception, so two operators check it against the IRS's own records.
+For a new organization, a sole officer or a 990-N whose principal officer doesn't match, the claimant uploads an IRS letter that names the organization: a 147C (issued only to someone authorized for it), a CP 575 (mailed to the organization when its EIN was assigned), or a 4168C or determination letter. A letter is a copy, so it's never enough on its own: it makes the mailed code required, and it's an exception, so an operator checks it against the IRS's own records.
 
 _Source: Paul's review · Glossary: Evidence_
 
@@ -348,7 +348,7 @@ _Source: Decision tree step 5_
 
 **Who:** Operator
 
-Review confirms the nonprofit has no domain of its own (a blank website field isn't enough). Operators independently corroborate that the nonprofit uses the claimant's other email, and the claimant verifies access to it. From here on, mail and two operators are required.
+Review confirms the nonprofit has no domain of its own (a blank website field isn't enough). Operators independently corroborate that the nonprofit uses the claimant's other email, and the claimant verifies access to it. From here on, mail and one operator are required.
 
 _Source: Decision tree step 5a_
 
@@ -356,7 +356,7 @@ _Source: Decision tree step 5a_
 
 **Who:** Operator
 
-The return lists a domain but the claimant can verify neither a matching mailbox nor a DNS record. Operators get an explanation, corroborate the claimant's current role independently, and corroborate any claimed domain change. Mail alone can't clear this. From here on, mail and two operators are required.
+The return lists a domain but the claimant can verify neither a matching mailbox nor a DNS record. Operators get an explanation, corroborate the claimant's current role independently, and corroborate any claimed domain change. Mail alone can't clear this. From here on, mail and one operator are required.
 
 _Source: Decision tree step 5b_
 
@@ -380,7 +380,7 @@ _Source: Decision tree step 7_
 
 **Who:** Operator
 
-With the claimant's permission, operators confirm ownership of the exact account through an independently found bank channel, using an account statement or bank letter. Microdeposits, nicknames, uploads or the last four digits alone don't count. Two operators must approve.
+With the claimant's permission, operators confirm ownership of the exact account through an independently found bank channel, using an account statement or bank letter. Microdeposits, nicknames, uploads or the last four digits alone don't count. One operator must review the evidence.
 
 _Source: Decision tree step 7a_
 
@@ -396,7 +396,7 @@ _Source: Decision tree step 8 · ADR 0028_
 
 **Who:** Operator
 
-Operators investigate the particular evidence that raised a flag. A shared parent or chapter account needs evidence of the legal-payee relationship. Confirmed misuse or fraud ends the claim. If the flag is resolved, two operators must approve. This investigation does not transfer claimant access.
+Operators investigate the particular evidence that raised a flag. A shared parent or chapter account needs evidence of the legal-payee relationship. Confirmed misuse or fraud ends the claim. If the flag is resolved, one operator must review the evidence. This investigation does not transfer claimant access.
 
 _Source: Decision tree step 8a · ADR 0028_
 
@@ -428,7 +428,7 @@ _Source: Decision tree step 11_
 
 **Who:** Operator
 
-Operators independently corroborate that the nonprofit uses the address and who receives or forwards its mail. Two operators must approve. An obsolete address has to be replaced with a qualified current one.
+Operators independently corroborate that the nonprofit uses the address and who receives or forwards its mail. One operator must review the evidence. An obsolete address has to be replaced with a qualified current one.
 
 _Source: Decision tree step 11a_
 
@@ -440,11 +440,11 @@ Once identity has passed, the exact account is connected and the address qualifi
 
 _Source: Decision tree step 12_
 
-### 38 · How many operators must check?
+### 38 · Which review applies?
 
 **Who:** Pollen
 
-Standard route (an account 12+ months old and a verified domain, no flags): none; not available in the MVP until POL-106. Mail route with no exception: one. Any exception, including a role shown by an IRS letter: two. Operators check that the evidence meets the policy. They can't waive missing identity, role, ownership, eligibility, screening or a contradiction.
+Standard route (an account 12+ months old and a verified domain, no flags): none; not available in the MVP until POL-106. Mail route with no exception: one. Any exception, including a role shown by an IRS letter: one. Operators check that the evidence meets the policy. They can't waive missing identity, role, ownership, eligibility, screening or a contradiction.
 
 _Source: Decision tree step 13_
 
@@ -456,11 +456,11 @@ One operator ticks each piece of evidence they checked, then approves. Their nam
 
 _Source: Decision tree step 13a_
 
-### 40 · Two operators tick the evidence
+### 40 · Review exception evidence
 
 **Who:** Operator
 
-Two different operators each tick the evidence they checked and approve. Each approval is recorded with the operator's name, the time and the ticked evidence. If they disagree, the claim stays in Review.
+One operator checks the independent evidence required for the exception. Pollen records their name, the time and the evidence they reviewed. An unresolved disagreement keeps the claim in Review.
 
 _Source: Decision tree step 13b · ADR 0009_
 
@@ -499,9 +499,9 @@ Any sponsor that has looked a nonprofit up sees its stage while the invitation a
 - A sponsor’s lookup or invitation creates no claim. A person at an invited nonprofit opens the single active claim for its EIN across all sponsors. The original claimant resumes it. Other colleagues coordinate internally, and sponsors see only the progress their lookup permits ([ADR 0028](/reference/decisions/0028-one-active-kyn-claim-per-nonprofit-across-sponsors)).
 - POL-217 (#62) implements the screening reuse rule. When the worker exhausts its configured attempts (eight by default), an operator reviews the lookup or claim. A candidate goes straight to review. The operator may request a fresh screen or record a supported finding. An unclear record alone never establishes ineligibility. The sponsor sees the operator’s conclusion and sponsor-facing reason. An IRS exemption classification other than 501(c)(3) makes the nonprofit ineligible. A lookup waits while nonprofit screening is pending, unless another check already makes the nonprofit Not eligible. It reports Eligible, Not eligible or Unclear with reasons, sources and dates, and the nonprofit's address and officers. The sponsor selects one contact per invitation and chooses either a letter or an email. Officer emails need a source (POL-100).
 - The invitation is never evidence. The claim follows the KYN decision tree: identity, officer role, an email on the nonprofit's own domain, ownership of the exact bank account, and a connection to the real organization, through the account's history or a mailed code.
-- There is one standard and no tiers. A claim whose account is at least 12 months old needs no mail and no operator. Otherwise it takes the mail route, with one operator's check. Until POL-106 confirms what the bank-data provider returns, every MVP claim takes the mail route. Any exception needs two operators. Every check either passes, holds the claim in Review at that check, or ends it as Blocked. The full rules: [Pollen KYN — Complete Decision Tree](https://docs.google.com/document/d/1AJkuDzINJOdwuT0Qdy4NdktQdxypnlJhcKY2z8HcW0o/edit).
+- There is one standard and no tiers. A claim whose account is at least 12 months old needs no mail and no operator. Otherwise it takes the mail route, with one operator's check. Until POL-106 confirms what the bank-data provider returns, every MVP claim takes the mail route. An exception needs its independent evidence and one operator. Every check either passes, holds the claim in Review at that check, or ends it as Blocked. The full rules: [Pollen KYN — Complete Decision Tree](https://docs.google.com/document/d/1AJkuDzINJOdwuT0Qdy4NdktQdxypnlJhcKY2z8HcW0o/edit).
 - The lookup also checks state standing. A state listing goes to an operator, not to Not eligible.
-- A small, new or sole-officer nonprofit isn't stuck: a 990-N's principal officer counts as a listed officer, and with no usable listing an IRS letter plus the mailed code and two operators shows the claimant's role.
+- A small, new or sole-officer nonprofit isn't stuck: a 990-N's principal officer counts as a listed officer, and with no usable listing an IRS letter plus the mailed code and one operator’s review shows the claimant's role.
 - A DNS record on the nonprofit's domain is accepted alongside the email link. The mailed code is posted as soon as identity has passed, the account is connected and a qualified address is known, so the mail overlaps the remaining checks: ownership, conflicts, history and the operator check.
 - A personal or unrelated bank account isn't a block: the claimant is warned before connecting, and can pick another account. Blocked recovery follows [ADR 0028](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0028-one-active-kyn-claim-per-nonprofit-across-sponsors.md#expiry-and-succession). Each operator approval records the evidence they ticked.
 - There's no monitoring in the MVP: a new rules version can change a Verified decision, and an approved claimant handoff can supersede the claim. The release gate still checks sanctions and standing fresh before every payment ([ADR 0011](/reference/decisions/0011-the-release-gate-runs-once-in-the-action-that-sends-the-payment)). Monitoring comes after the MVP ([ADR 0022](/reference/decisions/0022-verification-stays-current-new-facts-re-sort-a-claim), POL-108).
