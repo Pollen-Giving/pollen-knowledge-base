@@ -7,7 +7,9 @@ description: "How a sponsor connects its systems to Pollen, and how we run the s
   Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). The developer site and staff console screens are proposed.
 </Info>
 
-A sponsor's systems call Pollen with an API key. With it they can look nonprofits up (`lookUpNonprofit`, `lookup`), invite them and remind them (`sendInvitation`, `remindInvitation`), and check who they are (`whoami`). Looking up and inviting need a grants key; a viewer key only reads. They can't move money or change who has access.
+A sponsor's systems call Pollen with an API key. With it they can look a nonprofit up and read its eligibility (`GET /v1/nonprofits/{ein}`), make a [KYN request](/reference/glossary/index#kyn-request) that it be verified (`POST /v1/kyn-requests`), read one request or list them all (`GET /v1/kyn-requests/{id}`, `GET /v1/kyn-requests`), remind a nonprofit about a request (`POST /v1/kyn-requests/{id}/reminders`), and check who they are (`GET /v1/me`). Making a request or a reminder needs a grants key, and so does recording a fresh lookup; a viewer key only reads. They can't move money or change who has access ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)).
+
+A KYN request is the one thing a developer creates, reads and monitors. It sends the nonprofit an invitation only when the nonprofit has none and no claim yet; otherwise it follows the invitation and the one verification already there. Its answer keeps eligibility apart from verification: `verification.status` is `verified` only when the nonprofit can be paid, and `waitingOn` says whether the nonprofit or Pollen has the next move. The list is also the change feed: a developer keeps the last `updatedAt` it saw and asks again with `updatedSince`. Reasons a request isn't verified are one of four coarse public codes, never the internal ones. The dashboard still invites and reminds as before.
 
 ## Sponsor experience
 
@@ -29,7 +31,7 @@ Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a
     </Frame>
   </Step>
   <Step title="They create a key">
-    They name it and choose its role: viewer to read, or grants to also look nonprofits up and invite them. One admin is enough, confirming with their second step. A key has no expiry and works only in the environment that issued it, so production issues only `pollen_live_` keys. The design's expiry and Live or Test choice aren't built ([API keys](/product/sponsor-app/api-keys)).
+    They name it and choose its role: viewer to read, or grants to also look nonprofits up and make KYN requests. One admin is enough, confirming with their second step. A key has no expiry and works only in the environment that issued it, so production issues only `pollen_live_` keys. The design's expiry and Live or Test choice aren't built ([API keys](/product/sponsor-app/api-keys)).
 
     <Frame>
       <img src="/images/sponsor-app/create-key.png" alt="Create key" />
@@ -50,7 +52,7 @@ Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a
     </Frame>
   </Step>
   <Step title="The developer makes a first call">
-    Getting started has them call `whoami`. The answer names their sponsor, so they know the key works. Test keys come only from staging, the developer sandbox ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)).
+    Getting started has them call `GET /v1/me`. The answer names their sponsor, so they know the key works. Test keys come only from staging, the developer sandbox ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)).
 
     <Frame>
       <img src="/images/developer-site/getting-started.png" alt="Getting started: make a test key, then call whoami" />
@@ -96,7 +98,7 @@ Production isn't open yet, so no sponsor can get a key. We run the flow on stagi
     In Terminal, with your key:
 
     ```bash
-    curl https://api-staging.pollengiving.com/v1/reads/whoami \
+    curl https://api-staging.pollengiving.com/v1/me \
       -H "Authorization: Bearer pollen_test_..."
     ```
 
