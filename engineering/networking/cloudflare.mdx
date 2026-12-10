@@ -65,9 +65,9 @@ Behind the shield, the staging hosts and prod's staff host sit behind Cloudflare
 
 The origin secret still guards every host behind Cloudflare, so Access adds a lock and removes none. Staging and prod are the only environments (ADR 0033). The applications, their policy and login methods are in the runbook's [Cloudflare Access on staging](/reference/runbooks/opening-api#cloudflare-access-on-staging).
 
-<Info>
-  Not written down yet: whether prod's `admin.` has a DNS record and service. The staff-host runbook says that today only its Access application exists.
-</Info>
+<Note>
+  Today prod's `admin.` has only its Access application, with no DNS record or service yet. See [The staff host](/reference/runbooks/the-staff-host).
+</Note>
 
 ## Cost
 

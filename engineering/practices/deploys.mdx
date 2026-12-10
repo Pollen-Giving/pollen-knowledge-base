@@ -34,9 +34,7 @@ Rolling back is a deploy of an earlier green commit, through the same **deploy-p
 
 ## A changed setting needs a deploy
 
-A setting changed through Render's env-var API doesn't deploy, so it reaches the service only on its next deploy. A restart keeps the old settings. On 2026-12-05 a restart of staging's worker kept them and it went on crash-looping, and a deploy of the same commit picked up the new ones.
-
-To apply a setting now, deploy the commit that is already live. On staging, use Manual Deploy in Render (or `POST /v1/services/<id>/deploys`). On prod, go only through **deploy-production** with the live commit's SHA, so its deployer and commit checks still run.
+A setting changed in Render reaches the service only on its next deploy. A restart keeps the old settings. To apply a setting now, deploy the commit that is already live; on prod, that deploy goes through **deploy-production** like any other, so its checks still run. The steps are in the runbook's [Deploys](/reference/runbooks/deploys).
 
 <Info>
   Not written down yet: when to deploy prod (a schedule or freeze), how a deploy is announced, and what to check after one beyond `/health`.
