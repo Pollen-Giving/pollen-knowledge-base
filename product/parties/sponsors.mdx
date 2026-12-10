@@ -10,9 +10,8 @@ A sponsor is a grantmaker that sends grants through Pollen: a donor-advised fund
 Pollen adds every sponsor by hand. Each step is an operator's action in the [internal catalogue](/reference/catalogue/internal-catalogue):
 
 1. **Add the sponsor** (`addSponsor`), with its name and its rail. Nothing about any nonprofit happens yet.
-2. **Invite its first member** (`inviteFirstMember`), with a role. Pollen emails them a member invitation, and they join when they first sign in. Once the sponsor has an active admin, that action refuses, and its own admins invite their team (`inviteMember`).
-3. **Add anyone else, if needed** (`inviteSponsorMember`). Pollen staff may invite a person to any sponsor's team, in any role, admins included, whether or not the sponsor has an admin. Each invitation takes a step-up and is recorded in the sponsor's account history, which the sponsor can read ([ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties)).
-4. **Turn on API access**, if the sponsor wants its systems to call Pollen (`setSponsorApiAccess`, with a step-up). It starts off for every new sponsor. See [Using the public API](/product/public-api/ways-in).
+2. **Invite its first member** (`inviteFirstMember`), with a role. Pollen emails them a member invitation, and they join when they first sign in. Once the sponsor has an active admin, only its own admins invite.
+3. **Turn on API access**, if the sponsor wants its systems to call Pollen (`setSponsorApiAccess`, with a step-up). It starts off for every new sponsor. See [Using the public API](/product/public-api/ways-in).
 
 Runbook: [Asking for an action on staging](/reference/runbooks/asking-for-an-action-on-staging).
 
