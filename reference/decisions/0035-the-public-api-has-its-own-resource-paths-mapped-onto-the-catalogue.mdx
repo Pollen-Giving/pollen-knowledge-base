@@ -10,17 +10,20 @@ _Scope: after the MVP (Foundation, POL-99). Amends [ADR 0019](/reference/decisio
 
 _Amended by POL-268 (2026-12-09, Arjun): enum values are converted to snake_case where an answer is built, not renamed where they are stored._
 
+_Amended by [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests) (2026-12-10, Arjun): the public API is built around KYN requests. `GET /v1/lookups/{id}`, `POST /v1/nonprofits/{ein}/invitations` and `POST /v1/invitations/{id}/reminders` leave v1, `GET /v1/nonprofits/{ein}` answers eligibility only, and the surface below is as [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests) gives it._
+
 v1 served each public action and read at `POST /v1/actions/<name>` and `GET /v1/reads/<name>`, under its internal name (POL-246). That made the API read like the catalogue rather than like the things a sponsor works with. For example, `GET /v1/reads/lookup` took a lookup id, not an EIN, and looking a nonprofit up by EIN was a POST that needed an `Idempotency-Key`. Coding agents and generated clients guess resource paths, and nobody outside Pollen holds a key yet. So v1 gets its own resource-style surface now, each path declared on the action or read it serves. The engine, its rules and its refusals are unchanged: [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)'s two front doors still open onto one engine; only the address differs.
 
 ## The surface
 
-| Path                                    | Runs                                               |
-| --------------------------------------- | -------------------------------------------------- |
-| `GET /v1/me`                            | `whoami`                                           |
-| `GET /v1/nonprofits/{ein}`              | the sponsor's current lookup, or `lookUpNonprofit` |
-| `GET /v1/lookups/{id}`                  | `lookup`: rereading the exact lookup, for an audit |
-| `POST /v1/nonprofits/{ein}/invitations` | `sendInvitation`, against the current lookup       |
-| `POST /v1/invitations/{id}/reminders`   | `remindInvitation`                                 |
+| Path                                   | Runs                                               |
+| -------------------------------------- | -------------------------------------------------- |
+| `GET /v1/me`                           | `whoami`                                           |
+| `GET /v1/nonprofits/{ein}`             | the sponsor's current lookup, or `lookUpNonprofit` |
+| `POST /v1/kyn-requests`                | `createKynRequest` ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests))                      |
+| `GET /v1/kyn-requests/{id}`            | `kynRequest` ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests))                            |
+| `GET /v1/kyn-requests`                 | `kynRequests`: the list and change feed ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)) |
+| `POST /v1/kyn-requests/{id}/reminders` | `remindKynRequest` ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests))                      |
 
 Internal names don't change, and neither does `/actions/` and `/reads/` for the dashboard.
 

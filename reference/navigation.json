@@ -35,7 +35,8 @@
       "reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify",
       "reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo",
       "reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key",
-      "reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue"
+      "reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue",
+      "reference/decisions/0036-the-public-api-is-built-around-kyn-requests"
     ]
   }
 ]

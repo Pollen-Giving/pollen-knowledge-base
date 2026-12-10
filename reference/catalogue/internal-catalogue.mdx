@@ -119,12 +119,14 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`lookUpNonprofit`](#lookupnonprofit) | sponsor admin, grants, viewer | no | no | no | `GET /v1/nonprofits/{ein}` (`getNonprofit`) |
 | [`startLookupScreening`](#startlookupscreening) | provider | no | no | no | internal |
 | [`reconcileOrganization`](#reconcileorganization) | operator | no | yes | yes | internal |
-| [`sendInvitation`](#sendinvitation) | sponsor admin, grants | no | no | no | `POST /v1/nonprofits/{ein}/invitations` (`createInvitation`) |
-| [`remindInvitation`](#remindinvitation) | sponsor admin, grants | no | no | no | `POST /v1/invitations/{id}/reminders` (`createReminder`) |
+| [`sendInvitation`](#sendinvitation) | sponsor admin, grants | no | no | no | internal |
+| [`remindInvitation`](#remindinvitation) | sponsor admin, grants | no | no | no | internal |
 | [`recordInvitationDelivery`](#recordinvitationdelivery) | provider | no | no | no | internal |
 | [`recordInvitationsClaimed`](#recordinvitationsclaimed) | provider | no | no | no | internal |
 | [`startInvitationRecheck`](#startinvitationrecheck) | provider | no | no | no | internal |
 | [`markInvitationStalled`](#markinvitationstalled) | job | no | no | no | internal |
+| [`createKynRequest`](#createkynrequest) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests` (`createKynRequest`) |
+| [`remindKynRequest`](#remindkynrequest) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/reminders` (`createKynRequestReminder`) |
 | [`approve`](#approve) | operator | no | yes | yes | internal |
 | [`decline`](#decline) | operator | no | no | yes | internal |
 
@@ -161,13 +163,15 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`identitiesUnderOldKeys`](#identitiesunderoldkeys) | no | internal |
 | [`irsLetter`](#irsletter) | yes | internal |
 | [`documentsUnderOldKeys`](#documentsunderoldkeys) | no | internal |
-| [`lookup`](#lookup) | no | `GET /v1/lookups/{id}` (`getLookup`) |
+| [`lookup`](#lookup) | no | internal |
 | [`currentLookup`](#currentlookup) | no | internal |
 | [`lastRecordedLookup`](#lastrecordedlookup) | no | internal |
 | [`stalledInvitations`](#stalledinvitations) | no | internal |
 | [`lookupsToReconcile`](#lookupstoreconcile) | no | internal |
 | [`sponsorLookup`](#sponsorlookup) | no | internal |
 | [`sponsorNonprofits`](#sponsornonprofits) | no | internal |
+| [`kynRequest`](#kynrequest) | no | `GET /v1/kyn-requests/{id}` (`getKynRequest`) |
+| [`kynRequests`](#kynrequests) | no | `GET /v1/kyn-requests` (`listKynRequests`) |
 | [`sanctionsScreening`](#sanctionsscreening) | no | internal |
 | [`claimsToReview`](#claimstoreview) | no | internal |
 
@@ -3156,7 +3160,7 @@ Refuses: `no_such_claim`, and the engine's own refusals.
 
 ### lookUpNonprofit
 
-A sponsor looks a nonprofit up by EIN: eligible, not_eligible or unclear, with each reason's source and date, its address and officers, and how far it has got. While the sponsor has a current lookup of the nonprofit, it answers that one and records nothing; otherwise it records a new one, which a viewer can't. The sanctions screening finishes in the background: until it does, the answer is null (unless the IRS records already make it not_eligible). It is safe to ask again until the answer isn't null.
+A sponsor looks a nonprofit up by EIN: whether the organization may be funded (eligibility: eligible, not_eligible or unclear, from the IRS records and a sanctions screening, with each reason's source and date), its address and officers, and the lookup as an audit detail. Eligibility is not verification: a KYN request says whether the nonprofit can be paid. While the sponsor has a current lookup of the nonprofit, it answers that one and records nothing; otherwise it records a new one, which a viewer can't. The sanctions screening finishes in the background: until it does, `eligibility.status` is null (unless the IRS records already make it not_eligible). It is safe to ask again until it isn't null.
 
 Params:
 
@@ -3170,21 +3174,26 @@ Answer:
 
 ```
 {
-  lookupId: string (uuid)
   nonprofit: {
     id: string (uuid)
     ein: string
     name: string
   }
-  stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
-  answer: "eligible" | "not_eligible" | "unclear" | null
-  reasons: {
-    check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
-    result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
-    sentence: string
-    source?: string
-    releasedAt?: string
-  }[]
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
   address: {
     line1: string
     line2?: string
@@ -3197,6 +3206,10 @@ Answer:
     title?: string
     principal?: boolean
   }[]
+  lookup: {
+    id: string (uuid)
+    lookedUpAt: string (date-time)
+  }
 }
 ```
 
@@ -3461,6 +3474,169 @@ Answer:
 ```
 
 Refuses: `invitation_not_waiting`, `no_such_invitation`, and the engine's own refusals.
+
+### createKynRequest
+
+A sponsor asks that a nonprofit be verified, by its EIN. Pollen uses your current lookup of the nonprofit, recording one now if you have none, and makes the request only when the organization is eligible with a clear sanctions screening; otherwise it is refused and nothing is recorded. If nobody has invited the nonprofit and it hasn't started claiming itself, the request sends the invitation, by one email or one letter. If another sponsor already invited it, or it is claiming itself or already verified, nothing is sent: the request follows the one verification every sponsor shares, and may answer `verified` at once. Each call makes a new request, except a retry with the same Idempotency-Key. Pay the nonprofit only when `verification.status` is `verified`.
+
+Params:
+
+```
+{
+  ein: string
+  letter?: {
+    address?: {
+      line1: string
+      line2?: string
+      city: string
+      state: string
+      zip: string
+    }
+  }
+  emails?: string (email)[]
+  metadata?: { [key: string]: string }
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
+  lookup: {
+    id: string (uuid)
+    lookedUpAt: string (date-time)
+  }
+  verification: {
+    status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+    waitingOn: "nonprofit" | "pollen" | null
+    decidedAt: string (date-time) | null
+    checks: {
+      name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
+      outcome: "passed" | "requires_review" | "awaiting_result"
+      since: string (date-time)
+    }[]
+    reasons: {
+      check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
+      code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
+      sentence: string
+    }[]
+  }
+  invitation: {
+    id: string (uuid)
+    state: "sent" | "claimed"
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+  } | null
+  metadata: { [key: string]: string }
+  createdAt: string (date-time)
+  updatedAt: string (date-time)
+}
+```
+
+Refuses: `eligibility_checking`, `eligibility_unclear`, `no_address`, `no_invitation_method`, `no_such_ein`, `not_eligible`, `not_looked_up`, `organization_screening_required`, and the engine's own refusals.
+
+### remindKynRequest
+
+Sends the invitation this KYN request sent again, the same way or another: one email or one letter. Allowed three days or more after its last send, while nobody at the nonprofit has claimed it. A request that sent no invitation, because another sponsor's invitation or the nonprofit's claim was already under way, has nothing of its own to resend.
+
+Params:
+
+```
+{
+  id: string (uuid)
+  letter?: {
+    address?: {
+      line1: string
+      line2?: string
+      city: string
+      state: string
+      zip: string
+    }
+  }
+  emails?: string (email)[]
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
+  lookup: {
+    id: string (uuid)
+    lookedUpAt: string (date-time)
+  }
+  verification: {
+    status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+    waitingOn: "nonprofit" | "pollen" | null
+    decidedAt: string (date-time) | null
+    checks: {
+      name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
+      outcome: "passed" | "requires_review" | "awaiting_result"
+      since: string (date-time)
+    }[]
+    reasons: {
+      check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
+      code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
+      sentence: string
+    }[]
+  }
+  invitation: {
+    id: string (uuid)
+    state: "sent" | "claimed"
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+  } | null
+  metadata: { [key: string]: string }
+  createdAt: string (date-time)
+  updatedAt: string (date-time)
+}
+```
+
+Refuses: `invitation_claimed`, `no_address`, `no_invitation_method`, `no_such_invitation`, `no_such_kyn_request`, `not_your_invitation`, `organization_screening_required`, `reminded_recently`, and the engine's own refusals.
 
 ### approve
 
@@ -4315,7 +4491,7 @@ Refuses: `no_such_document`, and the engine's own refusals.
 
 ### lookup
 
-A lookup: the answer with each reason's source and date, the address and officers on record, how far the nonprofit has got, each check's result, and this sponsor's invitations to it.
+A lookup, internal since KYN requests ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)): the answer with each reason's source and date, the address and officers on record, how far the nonprofit has got, each check's result, and this sponsor's invitations to it.
 
 Params:
 
@@ -4397,21 +4573,26 @@ Answer:
 
 ```
 {
-  lookupId: string (uuid)
   nonprofit: {
     id: string (uuid)
     ein: string
     name: string
   }
-  stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
-  answer: "eligible" | "not_eligible" | "unclear" | null
-  reasons: {
-    check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
-    result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
-    sentence: string
-    source?: string
-    releasedAt?: string
-  }[]
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
   address: {
     line1: string
     line2?: string
@@ -4424,6 +4605,10 @@ Answer:
     title?: string
     principal?: boolean
   }[]
+  lookup: {
+    id: string (uuid)
+    lookedUpAt: string (date-time)
+  }
 }
 ```
 
@@ -4602,6 +4787,155 @@ Answer:
 ```
 
 Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### kynRequest
+
+A KYN request: the nonprofit's eligibility (from public records, as your latest lookup of it says) and its verification (whether it can be paid: pay only when `verification.status` is `verified`), with whose move it is, each check since when, the invitation this request sent, and your metadata. Reading it never records anything or starts a screening.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
+  lookup: {
+    id: string (uuid)
+    lookedUpAt: string (date-time)
+  }
+  verification: {
+    status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+    waitingOn: "nonprofit" | "pollen" | null
+    decidedAt: string (date-time) | null
+    checks: {
+      name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
+      outcome: "passed" | "requires_review" | "awaiting_result"
+      since: string (date-time)
+    }[]
+    reasons: {
+      check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
+      code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
+      sentence: string
+    }[]
+  }
+  invitation: {
+    id: string (uuid)
+    state: "sent" | "claimed"
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+  } | null
+  metadata: { [key: string]: string }
+  createdAt: string (date-time)
+  updatedAt: string (date-time)
+}
+```
+
+Refuses: `no_such_kyn_request`, and the engine's own refusals.
+
+### kynRequests
+
+Your KYN requests, oldest change first: ordered by `updatedAt`, then `id`. Filter by verification status or EIN. To follow changes, keep the latest `updatedAt` you've seen and ask with `updatedSince`; a request appears again each time it changes. Follow `nextCursor` for the next page. Reading never records anything or starts a screening.
+
+Params:
+
+```
+{
+  status?: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+  ein?: string
+  updatedSince?: string (date-time)
+  cursor?: string
+  limit?: string
+}
+```
+
+Answer:
+
+```
+{
+  data: {
+    id: string (uuid)
+    nonprofit: {
+      id: string (uuid)
+      ein: string
+      name: string
+    }
+    eligibility: {
+      status: "eligible" | "not_eligible" | "unclear" | null
+      reasons: {
+        check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+        result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+        sentence: string
+        source?: string
+        releasedAt?: string
+      }[]
+      finding: {
+        outcome: "eligible" | "not_eligible"
+        sentence: string
+        at: string
+      } | null
+    }
+    lookup: {
+      id: string (uuid)
+      lookedUpAt: string (date-time)
+    }
+    verification: {
+      status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+      waitingOn: "nonprofit" | "pollen" | null
+      decidedAt: string (date-time) | null
+      checks: {
+        name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
+        outcome: "passed" | "requires_review" | "awaiting_result"
+        since: string (date-time)
+      }[]
+      reasons: {
+        check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
+        code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
+        sentence: string
+      }[]
+    }
+    invitation: {
+      id: string (uuid)
+      state: "sent" | "claimed"
+      sentAt: string (date-time)
+      lastSentAt: string (date-time)
+      stalledAt: string (date-time) | null
+    } | null
+    metadata: { [key: string]: string }
+    createdAt: string (date-time)
+    updatedAt: string (date-time)
+  }[]
+  nextCursor: string | null
+}
+```
+
+Refuses: `no_such_kyn_request`, and the engine's own refusals.
 
 ### sanctionsScreening
 
