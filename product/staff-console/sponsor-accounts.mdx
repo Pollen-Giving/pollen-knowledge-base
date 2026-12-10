@@ -38,6 +38,7 @@ An operator turns a sponsor's API access on or off (`setSponsorApiAccess`) with 
 - **On:** the sponsor's admins can make keys, and their keys work.
 - **Off:** no new keys, and every key of that sponsor stops at once. Turned back on, keys that weren't revoked work again.
 - **One key:** an operator can revoke any single key, at once.
+- **Issue a key:** while access is on, an operator can issue a viewer or grants key for the sponsor (`issueSponsorApiKey`), with a step-up, to hand over. The secret is shown once, to the operator. The sponsor sees only that Pollen issued it. The console's sponsor page shows the issue in the sponsor's history but has no form for it yet; the action is called directly.
 
 Both are in the action log. The designs don't have these controls yet; the built staff console on staging does ([Using the public API](/product/public-api/ways-in#pollen-experience), [The staff host](/reference/runbooks/the-staff-host)).
 
