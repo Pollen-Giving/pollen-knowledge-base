@@ -75,7 +75,7 @@ Not every effect goes to a vendor. The DNS check and the officer and address che
 A third exception, besides signing in and the sign-up, applies only if Plaid is added as a fallback to Stripe; no Plaid adapter exists. Plaid signs its webhooks with a rotating key that comes from an authenticated Plaid call, so the inbox may make that read-only call before accepting a Plaid event. It caches the key for at most 60 seconds, and answers 503 if it can't fetch it, so Plaid retries (ADR 0008, amended by ADR 0029). See [Plaid](/engineering/partners/plaid).
 
 <Info>
-  Still planned: adapters for every interface but email; credentialed acceptance, sender DNS and signed callbacks for Resend (POL-105); contract suites run against vendor sandboxes nightly and at prod approval; and provider reads such as `prepareRelease`, which asks for the facts the release gate needs (the balance must be under 15 minutes old).
+  Still planned: adapters for the `payments` and `vault` interfaces; credentialed acceptance, sender DNS and signed callbacks for Resend (POL-105); contract suites run against vendor sandboxes nightly and at prod approval; and provider reads such as `prepareRelease`, which asks for the facts the release gate needs (the balance must be under 15 minutes old).
 </Info>
 
 ## What this means for your work

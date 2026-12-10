@@ -18,7 +18,7 @@ Before Pollen pays a nonprofit, it must know that the person claiming it is real
 
 The person check and the bank connection run in separate Stripe sessions, so neither is evidence about the other. A **claim** is backed by **evidence**; the KYN rules read it and put the claim in a lane: Verified, Review or Blocked. Stripe never decides a lane.
 
-A completed hosted flow, a redirect, a webhook or a manual override is not a pass. A signed webhook only wakes the worker. The worker then fetches the verified session bound to the claimant and claim, and its latest report. Both must require the matching selfie, and the report must show successful document and selfie checks. If the evidence can't be read or bound to the claimant, the check is retried, not decided.
+A completed hosted flow, a redirect, a webhook or a manual override is not a pass. A signed webhook only wakes the worker, which fetches Stripe's finished result for the claimant's own session. If the evidence can't be read or bound to the claimant, the check is retried, not decided.
 
 ## What Pollen keeps, and what it doesn't
 
