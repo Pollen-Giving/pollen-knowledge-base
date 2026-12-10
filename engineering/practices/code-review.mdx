@@ -82,24 +82,9 @@ If you want early feedback on an approach, open a **draft** pull request and ask
 
 ### Changes to sign-in, links, sessions, keys or personal data
 
-Before you write code for a change to sign-in, invitations, links in emails, sessions, API keys or personal data, fill in a threat list and keep it in the pull request description under `## Threat list`. Each line names the case, what the code does, and the test that shows it. The rule exists because the 2026-12-09 sign-in pull requests (#161, #163, #165 and #167) reached review with 15 important bugs, almost all in failure paths, vendor behaviour our fakes don't have, timing and tokens. Writing the list first moves those bugs into the tests.
+Before you write code for a change to sign-in, invitations, links in emails, sessions, API keys or personal data, fill in a threat list and keep it in the pull request description. Each line names a case, what the code does, and the test that shows it. The list walks through the places these changes have gone wrong before: outside calls that fail or time out, vendor behaviour only our fakes have, links in emails, sessions, timing and races, abuse, and personal data. It also asks whether the ADR still says what the code does. Writing it first moves those bugs out of review and into the tests.
 
-The list asks about:
-
-- **Every outside call** (WorkOS, Google, Resend, Stripe, Plaid): what happens if it fails before, succeeds, or times out after the vendor committed, and what a retry sees.
-- **What the vendor really does**: where each behaviour you rely on is shown (a contract test in `test/providers/`, the vendor's docs, or a staging run). A behaviour only the fake has is an assumption, and the list says so.
-- **Links in emails**: a token is 32 random bytes, stored only as a hash, compared in constant time, used once, expiring, bound to one person or invitation, and replaced by any newer one.
-- **Sessions**: what a password change, reset, removal or revoked key ends, on every host, including a sign-in paused at its second step.
-- **Time and races**: a deadline is judged by when the event happened, and you say which write wins between two tabs or workers.
-- **Abuse**: whether someone can lock another person out through a shared limit, and whether guessable values are counted before they are looked up.
-- **Personal data**: every read is logged once per party or team returned, and none of it reaches a log line, an error, a URL or a bundle.
-- **The ADR**: does it say what the code does? Correct whichever is wrong in the same pull request.
-
-Such a pull request also has a set shape: screen changes and domain logic go in separate pull requests, it aims for under about 800 lines of real code (tests count; the lockfile, vendored packages and generated files don't), and you run `/code-review high` on your branch before opening it, fixing or answering what it finds.
-
-<Info>
-  Not written down yet: the threat list says about 800 lines for these changes, while the first author step above says about 400 for every change. Neither document says which wins for a sign-in change.
-</Info>
+Such a pull request also has a set shape: screens apart from domain logic, and `/code-review high` run on the branch before it opens. The [threat list](/reference/engineering/threat-list) has every question and the full shape.
 
 ## The reviewer
 
