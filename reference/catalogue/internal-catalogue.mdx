@@ -166,6 +166,7 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`sponsorLookup`](#sponsorlookup) | no | internal |
 | [`sponsorNonprofits`](#sponsornonprofits) | no | internal |
 | [`sanctionsScreening`](#sanctionsscreening) | no | internal |
+| [`claimsToReview`](#claimstoreview) | no | internal |
 
 ## The engine's own refusals
 
@@ -4630,3 +4631,30 @@ Answer:
 ```
 
 Refuses: `no_such_screening`, and the engine's own refusals.
+
+### claimsToReview
+
+Open claims whose checks are complete and wait for an operator's final review (step 39), oldest first. A claim leaves the list once its review is recorded.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  claims: {
+    claimId: string (uuid)
+    nonprofitId: string (uuid)
+    name: string
+    ein: string
+    reason: "checks_complete" | "address_confirmed"
+    openedAt: string (date-time)
+  }[]
+}
+```
+
+Refuses: `no_such_queue`, and the engine's own refusals.
