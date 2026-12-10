@@ -39,16 +39,11 @@ Hosted AuthKit offers only TOTP as a second factor. So Pollen builds its own sig
 | Operators (Pollen staff) | Google, then a Pollen passkey |
 | A sponsor's system | A Pollen-issued API key |
 
-The live WorkOS adapter is in `src/providers/signIn/workos.ts`. It is switched on with `POLLEN_WORKOS_CLIENT_ID`, `POLLEN_WORKOS_API_KEY` and `POLLEN_WORKOS_WEBHOOK_SECRET` (staging uses a staging client and key). Staff sign-in, step-up enforcement and factor resets are not built.
+The live WorkOS adapter is in `src/providers/signIn/workos.ts`. It is switched on with `POLLEN_WORKOS_CLIENT_ID`, `POLLEN_WORKOS_API_KEY` and `POLLEN_WORKOS_WEBHOOK_SECRET` (staging uses a staging client and key).
 
 ## Setting up the webhook
 
-Each WorkOS environment sends its events to `/inbox/signIn` on the customer API. The runbook lists what to subscribe it to:
-
-- `magic_auth.created`, so the worker can read the current sign-in code by its ID and send it through the configured Email provider.
-- The existing subscriptions for member acceptance, revocations and failed authentication.
-
-Member invitations use Pollen's own invitation template and worker, even when WorkOS already knows the address. Nonprofit invitation emails and domain confirmation emails link to the nonprofit host. Opening the link, or a delivery receipt, never confirms a domain: the claimant signs in, then confirms in the original tab. Before changing WorkOS email settings, check code delivery and signed Resend receipts with a synthetic staging recipient.
+Each WorkOS environment sends its events to `/inbox/signIn` on the customer API. Subscribing it to `magic_auth.created` lets the worker send each sign-in code itself, through the Email provider. Member invitations always use Pollen's own invitation email. A domain confirmation link never confirms a domain by being opened: the claimant signs in, then confirms. [WorkOS customer Google sign-in in staging](/reference/runbooks/workos-customer-google-sign-in-in-staging) has the subscriptions and how to check delivery before changing WorkOS's email settings.
 
 <Info>
   Not written down yet: when WorkOS's own emails are switched off in each environment. The runbook ties it to verifying Pollen's Resend path for codes and invitations (POL-186).
