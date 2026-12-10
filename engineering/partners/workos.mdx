@@ -25,7 +25,7 @@ Hosted AuthKit offers only TOTP as a second factor. So Pollen builds its own sig
 
 **Audit.** A successful sign-in is an action in the request that creates the session. Failed sign-ins, factor changes and revoked sessions come from WorkOS's Events API through the inbox. Those events carry the person's email and IP address, so the adapter saves only the event id, type, WorkOS user id, outcome and time.
 
-**The person record.** WorkOS holds each person's email, name, phone and factors. Pollen's people table refers to them by WorkOS id. A person's verified identity stays only with Pollen. Pollen keeps no customer's name or email, so the staff console asks WorkOS for each active member's name and email as its People panel is read, and keeps neither (ADR 0008, amended by POL-95). If WorkOS doesn't answer, the panel still shows, with the name unavailable.
+**The person record.** WorkOS holds each person's email, name, phone and factors. Pollen's people table refers to them by WorkOS id. A person's verified identity stays only with Pollen.
 
 ## Who doesn't use WorkOS
 
@@ -48,7 +48,6 @@ None of this is built yet. The `signIn` provider interface is named in `src/envi
 - Never let WorkOS send email. Sign-in codes and invitations go through the outbox like any other email.
 - Save only metadata from WorkOS events. No email, IP address or user agent reaches the inbox.
 - Never route staff sign-in or API keys through WorkOS.
-- Never keep a customer's name or email from WorkOS. Only the `sponsorMembers` read may ask WorkOS for them, as the page reads; a guard test fails any other route, action or read that does.
 
 ## The full detail
 
