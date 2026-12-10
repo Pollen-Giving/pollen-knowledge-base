@@ -3799,13 +3799,14 @@ Refuses: `no_such_member`, and the engine's own refusals.
 
 ### claimInvitation
 
-Public facts about this nonprofit and the signed-in claimant's own next step.
+Public facts about this nonprofit and the signed-in claimant's own next step: their bank account, their latest letter, or that their claim was Blocked. Asked by nonprofit, or by the claimant's own claim (POL-277).
 
 Params:
 
 ```
 {
-  nonprofitId: string (uuid)
+  nonprofitId?: string (uuid)
+  claimId?: string (uuid)
 }
 ```
 
@@ -3813,6 +3814,7 @@ Answer:
 
 ```
 {
+  nonprofitId: string (uuid)
   organization: {
     name: string
     ein: string
@@ -3826,8 +3828,19 @@ Answer:
       status: "needed" | "queued" | "sent" | "confirmed"
     } | null
     connected: boolean
+    bank: "connecting" | "connected" | "failed" | "expired" | null
     letter: string | null
+    notice: {
+      state: "issued" | "redeemed" | "expired" | "replaced" | "voided"
+      delivery: "queued" | "accepted" | "mailed" | "in_transit" | "delivered" | "undeliverable"
+      issuedAt: string (date-time)
+      expiresAt: string (date-time)
+      testLetter: boolean
+      replacesEarlier: boolean
+      reissuesLeft: integer
+    } | null
   } | null
+  blocked: boolean
 }
 ```
 
