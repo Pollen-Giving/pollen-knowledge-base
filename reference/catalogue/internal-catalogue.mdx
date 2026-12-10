@@ -37,12 +37,14 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`revokeSession`](#revokesession) | provider | no | no | no | internal |
 | [`inviteFirstMember`](#invitefirstmember) | operator | no | yes | yes | internal |
 | [`inviteSponsorMember`](#invitesponsormember) | operator | no | yes | yes | internal |
-| [`resendMemberInvitation`](#resendmemberinvitation) | operator | no | yes | yes | internal |
+| [`resendMemberInvitation`](#resendmemberinvitation) | operator; sponsor admin | no | yes | yes | internal |
 | [`inviteMember`](#invitemember) | sponsor admin | no | yes | yes | internal |
 | [`recordMemberInvitation`](#recordmemberinvitation) | provider | no | no | no | internal |
 | [`recordMemberInvitationEmail`](#recordmemberinvitationemail) | provider | no | no | no | internal |
+| [`recordInvitationLink`](#recordinvitationlink) | provider | no | no | no | internal |
 | [`recordMemberInvitationEmailEvent`](#recordmemberinvitationemailevent) | provider | no | no | no | internal |
 | [`recordMemberJoined`](#recordmemberjoined) | provider | no | no | no | internal |
+| [`linkInvitedMember`](#linkinvitedmember) | provider | no | no | no | internal |
 | [`recordPersonProfile`](#recordpersonprofile) | provider | no | no | no | internal |
 | [`refreshPersonProfile`](#refreshpersonprofile) | provider | no | no | no | internal |
 | [`backfillPersonProfiles`](#backfillpersonprofiles) | job | no | no | no | internal |
@@ -810,7 +812,7 @@ Refuses: `already_invited`, `no_such_sponsor`, and the engine's own refusals.
 
 ### resendMemberInvitation
 
-An operator sends an invited member's invitation again: WorkOS is asked again if it never invited them, otherwise Pollen's email goes again.
+An operator, or an admin on the team, sends an invited member's invitation again: WorkOS is asked again if it never invited them, otherwise Pollen's email goes again, with a new signup link that replaces the old one.
 
 Params:
 
@@ -888,7 +890,7 @@ Refuses: `member_not_invited`, `no_such_member`, and the engine's own refusals.
 
 ### recordMemberInvitationEmail
 
-Records the Email provider's answer to a member's invitation email.
+Records the Email provider's answer to a member's invitation email: once it is sent, its signup links work for 7 days.
 
 Params:
 
@@ -914,6 +916,29 @@ Answer:
 {
   memberId: string (uuid)
   emailed: boolean
+}
+```
+
+Refuses: `no_such_member`, and the engine's own refusals.
+
+### recordInvitationLink
+
+Records the hash of the signup link an invitation email is about to carry, before it is sent: the link opens the invitation once that email is the member's newest.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  tokenHash: string
+}
+```
+
+Answer:
+
+```
+{
+  recorded: boolean
 }
 ```
 
@@ -966,6 +991,33 @@ Answer:
 ```
 
 Refuses: `member_not_invited`, `no_such_member_invitation`, and the engine's own refusals.
+
+### linkInvitedMember
+
+An invitee signing up from their invitation link: WorkOS checked a first factor whose verified address is the invited one, so the member waits on that WorkOS user until their sign-in finishes and joins them. A member WorkOS's acceptance already joined, whose WorkOS user no one has signed in to Pollen as, is that user's to finish.
+
+Params:
+
+```
+{
+  tokenHash: string
+  workosUserId: string
+  profile: {
+    email: string
+    emailVerified: boolean
+  }
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+}
+```
+
+Refuses: `invitation_expired`, `invited_address_mismatch`, `member_linked_elsewhere`, `no_such_invitation`, and the engine's own refusals.
 
 ### recordPersonProfile
 
