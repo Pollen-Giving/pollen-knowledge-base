@@ -9,9 +9,11 @@ Auth is two questions. **Authentication** asks who is asking: a member signed in
 
 Three kinds of actor sign in, each in a different way. Keeping the paths apart means a flaw in one can't hand out a session on another.
 
-- **Sponsor and nonprofit members** sign in through WorkOS, with no passwords. The first factor is an email code, Google or Microsoft, or a passkey. The second is a passkey, an authenticator app (TOTP) or SMS (US numbers only). A passkey counts as both. A sponsor can ask for its members to sign in through its own identity provider (SAML).
+- **Sponsor and nonprofit members** sign in through WorkOS. The first factor is an email code, Google or Microsoft, a passkey, or an email and password chosen when joining from an invitation. The second is a passkey, an authenticator app (TOTP) or SMS (US numbers only). A passkey counts as both. A sponsor can ask for its members to sign in through its own identity provider (SAML).
 - **Operators** (Pollen staff) never touch WorkOS. They sign in with Google, accepted only from Pollen's Workspace domain, and then with a passkey registered with Pollen, on a separate admin host. Each operator registers two passkeys. Taking over an operator's Google account is not enough to get in. Becoming staff also takes a one-time enrolment code for that Google account, so a taken-over account can't register a passkey. The first operator's code is issued from the command line (`src/staff/enrol.ts`); later ones by an operator, with a second operator's approval. The staff host is its own Render service, with its own cookie. Verifying Google's ID token uses Google's published keys, fetched and cached, so staff sign-in waits on nothing outside Pollen.
 - **A sponsor's system** acts as an **API client** with an **API key** that Pollen issued. A key belongs to one sponsor and carries one role, `grants` or `viewer`, never admin.
+
+**Joining from an invitation.** A member's invitation email links to the signup page on the sponsor host, `/join#<token>`. Pollen issues the token itself and keeps only a hash of it. It sits after the `#`, so no server or Referer header sees it. The link works for 7 days from the email while the member is still invited, and inviting again retires every older link. The invitee then chooses Google, Microsoft, or an email and password. Opening the link proves nothing about the mailbox, since a link can be forwarded, so a chosen password isn't set yet. Pollen creates the WorkOS user with a password no one knows and the address unverified, and emails a code. Only once the code is typed does Pollen set the chosen password. If the invitee stops before their first Pollen sign-in, the same link opens the signup again and asks for a new code. [ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey) has the rest, including why Pollen never gives WorkOS its invitation token.
 
 **Roles.** A sponsor's members are admins, grants members or viewers. A nonprofit's members are admins, finance members or viewers. A new admin counts only once an operator approves. Admins manage members, API keys and transfer destinations on screen. One admin issues a key of either role, with step-up, once an operator has turned on the sponsor's API access. Any admin, or an operator, can revoke a key alone. Operators gather evidence on claims but never set a lane, and every money action they carry out needs a second operator's approval.
 
@@ -115,6 +117,7 @@ stepUp: true,
 - Never pass a role in. The engine reads it from the member row in the action's own transaction.
 - Treat an API client like a person in every "who may run it" check. Row-level security applies to it the same way.
 - Never filter rows by party yourself. Say who is asking and let RLS decide.
+- Never let a password an invitee chose take effect before the emailed code proves their address, and never pass WorkOS's own invitation token to anyone.
 - Never store a WorkOS event's email, IP address or user agent, and never let WorkOS send email.
 - Use `pollen_test_` keys outside production. Production refuses them, and the sandbox refuses `pollen_live_` keys.
 
