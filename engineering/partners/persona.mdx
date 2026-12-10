@@ -1,6 +1,6 @@
 ---
 title: "Persona"
-description: "Replaced by Plaid for person checks."
+description: "Replaced by Stripe for person checks."
 ---
 
 Before Pollen pays a nonprofit, it must know that the person claiming it is real. A **person check** answers that: it confirms a person's identity from a government ID. ADR 0017 names Persona as the provider that runs person checks. This page explains what Pollen keeps from a check, what it never keeps, and where else a check turns up.
@@ -30,7 +30,7 @@ A person check collects no Social Security number. When the bank needs one, it t
 
 The bank runs its own identity checks too. Under Managed compliance, the bank checks the control person and decides whether each Pollen account opens. That is separate from Pollen's person check.
 
-Person checks are not built yet. The `identity` provider interface is named in `src/environment.ts`, and nothing implements it. Demo will use only a fake.
+Persona is not built and will not be: ADR 0029 replaced it with Stripe Identity, which is built. See [Stripe](/engineering/partners/stripe).
 
 <Info>
   Not written down yet: how the Persona integration works (which inquiry flow, how its answers and webhooks map to actions), and its contract and price.
