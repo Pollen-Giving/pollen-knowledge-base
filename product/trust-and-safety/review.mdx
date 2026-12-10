@@ -45,7 +45,7 @@ The mail route needs one operator and an exception route needs two; that count i
 The default is that nothing moves. Until the rules give Verified, the claim stays in Review. In the pilot there is no daily cap on how many claims one operator works.
 
 <Warning>
-  A claim whose bank account came through Stripe Financial Connections stays in Review even after the mailed code, because Pollen can't yet check whether that account is verified for another nonprofit, and an operator can't waive the check. See [Verification](/product/grant-flow/verification#the-bank-account-reuse-check-with-stripe).
+  A claim whose bank account came through Stripe Financial Connections stays in Review even after the mailed code unless Pollen can compare the account with other nonprofits' accounts. Today it can only in the Stripe sandbox; a live account, a possible duplicate or a missing fingerprint stays in Review. An operator can't waive the check. See [Verification](/product/grant-flow/verification#the-bank-account-reuse-check-with-stripe).
 </Warning>
 
 The nonprofit never sees an outcome framed as a rejection. That holds for Blocked too.

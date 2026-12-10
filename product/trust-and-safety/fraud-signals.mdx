@@ -21,7 +21,7 @@ Any flag holds the claim in Review while operators investigate the evidence that
 
 A colleague trying to start a claim for the same nonprofit is not a flag: they're told to coordinate internally, and the existing claim carries on ([ADR 0028](/reference/decisions/0028-one-active-kyn-claim-per-nonprofit-across-sponsors)).
 
-**An account already verified for another nonprofit** can back a second Verified claim only if two operators find it's a shared parent or chapter account. With a Stripe-connected account, Pollen has no account identity it can compare across nonprofits, so this check can't pass and the claim stays in Review ([ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions), Stripe amendment). See [Verification](/product/grant-flow/verification#the-bank-account-reuse-check-with-stripe).
+**An account already verified for another nonprofit** can back a second Verified claim only if two operators find it's a shared parent or chapter account. With a Stripe-connected account, Pollen can compare the account across nonprofits only in the Stripe sandbox, where it has a fingerprint. Live, this check can't pass and the claim stays in Review ([ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions), Stripe amendment). See [Verification](/product/grant-flow/verification#the-bank-account-reuse-check-with-stripe).
 
 Because an address may have changed recently, a **mailed code** goes only to a qualified address: one found in a record at least 12 months old and still current, or one two operators corroborated.
 
@@ -68,7 +68,7 @@ This is why Pollen strongly prompts every nonprofit to name a second admin.
 
 - Any conflict or recent-change flag holds a claim in Review until two operators resolve it, or confirmed fraud blocks it.
 - Mailed codes go only to a qualified address.
-- An account verified for one nonprofit backs another only as a shared parent account. With Stripe, the check stays open.
+- An account verified for one nonprofit backs another only as a shared parent account. With Stripe, the check can be answered only in the sandbox, where the account has a fingerprint to compare. Live, it stays open.
 - Sanctions and standing are re-checked before every release.
 - A bank change needs a second admin and places a change hold. Email alone never changes where money goes.
 
