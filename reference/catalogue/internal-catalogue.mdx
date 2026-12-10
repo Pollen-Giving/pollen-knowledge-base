@@ -90,6 +90,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`checkDomainRecord`](#checkdomainrecord) | person | no | no | yes | internal |
 | [`recordDomainRecordCheck`](#recorddomainrecordcheck) | provider | no | no | no | internal |
 | [`uploadIrsLetter`](#uploadirsletter) | person | no | no | yes | internal |
+| [`uploadSupportingDocument`](#uploadsupportingdocument) | operator | no | yes | yes | internal |
 | [`reencryptDocument`](#reencryptdocument) | job | no | no | no | internal |
 | [`addOperatorEvidence`](#addoperatorevidence) | operator | no | yes | yes | internal |
 | [`reviewKynEvidence`](#reviewkynevidence) | operator | no | yes | yes | internal |
@@ -2356,6 +2357,36 @@ Answer:
 
 Refuses: `claim_not_open`, `no_such_claim`, and the engine's own refusals.
 
+### uploadSupportingDocument
+
+An operator's supporting document for an exception (a bank statement, a bank letter or a legal-payee document), already sealed and stored by the upload route, is recorded as evidence on the claim. A finding names it to rest on it; the rules decide whether that is enough. The new document joins the evidence a final review must tick, so a final review recorded before it no longer counts and must be done again.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  documentId: string (uuid)
+  kind: "bank statement" | "bank letter" | "legal-payee document"
+  contentType: "application/pdf" | "image/png" | "image/jpeg"
+  bytes: integer
+  sha256: string
+  objectKey: string
+  keyVersion: integer
+}
+```
+
+Answer:
+
+```
+{
+  documentId: string (uuid)
+  evidenceId: string (uuid)
+}
+```
+
+Refuses: `claim_decided`, `claim_not_open`, `no_such_claim`, and the engine's own refusals.
+
 ### reencryptDocument
 
 A job moves a document to where it stored it again, sealed under the newest key version.
@@ -2383,7 +2414,7 @@ Refuses: `already_reencrypted`, `no_such_document`, and the engine's own refusal
 
 ### addOperatorEvidence
 
-An operator records their finding at one step of the decision tree. The final check (step 13) is bound to the claim as the operator saw it and to every piece of its current evidence, ticked. A finding is never edited: an operator corrects their own with an amendment that names it.
+An operator records their finding at one step of the decision tree. An exception's finding can name what it was checked against: the document uploaded on the claim, the IRS record or bank channel, and the signals it resolves; the rules decide whether that is enough. The final check (step 13) is bound to the claim as the operator saw it and to every piece of its current evidence, ticked. A finding is never edited: an operator corrects their own with an amendment that names it.
 
 Params:
 
@@ -2420,6 +2451,21 @@ Params:
   }
   amends?: string (uuid)
   sharedParent?: true
+  documentId?: string (uuid)
+  source?: {
+    kind: "irs record"
+    recordId: string (uuid)
+    letterEin: string
+  } | {
+    kind: "bank channel"
+    channel: "phone" | "branch" | "secure message"
+    foundAt: string (uri)
+    claimantPermission?: true
+  }
+  resolvedSignals?: {
+    signal: "one person, several nonprofits" | "one account, several EINs" | "filing gap" | "amended returns" | "recent changes"
+    evidence: string (uuid)[]
+  }[]
 }
 ```
 
@@ -2433,7 +2479,7 @@ Answer:
 }
 ```
 
-Refuses: `address_only_at_11a`, `amends_not_yours`, `amends_superseded`, `amends_unknown`, `binding_missing`, `binding_only_at_13`, `checks_outstanding`, `claim_decided`, `claim_not_open`, `evidence_changed`, `evidence_not_ticked`, `evidence_ticked_twice`, `letter_recovery_changed`, `no_bank_account`, `no_such_claim`, `no_such_evidence`, `operator_already_found`, `shared_account_in_use`, `shared_parent_only_at_8a`, `ticks_only_at_13`, and the engine's own refusals.
+Refuses: `address_only_at_11a`, `amends_not_yours`, `amends_superseded`, `amends_unknown`, `binding_missing`, `binding_only_at_13`, `checks_outstanding`, `claim_decided`, `claim_not_open`, `document_wrong_kind`, `document_wrong_step`, `evidence_changed`, `evidence_not_ticked`, `evidence_ticked_twice`, `letter_recovery_changed`, `no_bank_account`, `no_such_claim`, `no_such_document`, `no_such_evidence`, `no_such_record`, `operator_already_found`, `shared_account_in_use`, `shared_parent_only_at_8a`, `signal_evidence_unknown`, `signals_only_at_8a`, `source_wrong_step`, `ticks_only_at_13`, and the engine's own refusals.
 
 ### reviewKynEvidence
 
@@ -3470,7 +3516,7 @@ Answer:
   required: number
   evidence: {
     id: string (uuid)
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection"
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
     outcome: string
   }[]
 }
@@ -3529,7 +3575,7 @@ Answer:
   required: number
   evidence: {
     id: string (uuid)
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection"
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
     outcome: string
   }[]
 }
@@ -4117,7 +4163,7 @@ Refuses: `no_such_verified_identity`, and the engine's own refusals.
 
 ### irsLetter
 
-An IRS letter a claimant uploaded, for an operator to check against the IRS's own records. Every read is in the access log.
+An IRS letter a claimant uploaded, for an operator to check against the IRS's own records, or an operator's supporting document, which has no letter type. The answer and the access log name the document's kind. Every read is in the access log.
 
 Params:
 
@@ -4132,7 +4178,8 @@ Answer:
 ```
 {
   documentId: string (uuid)
-  letterType: "147C" | "CP 575" | "4168C" | "determination letter"
+  letterType: "147C" | "CP 575" | "4168C" | "determination letter" | null
+  kind: "irs letter" | "bank statement" | "bank letter" | "legal-payee document"
   contentType: "application/pdf" | "image/png" | "image/jpeg"
   content: string (base64)
   keyVersion: integer
@@ -4205,7 +4252,7 @@ Answer:
   stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
   lane: "Verified" | "Blocked" | "Review" | null
   checks: {
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection"
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
     outcome: string
     step?: "3" | "4" | "13" | "4a" | "irs letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "objection"
     at: string
