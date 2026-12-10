@@ -39,7 +39,15 @@ Hosted AuthKit offers only TOTP as a second factor. So Pollen builds its own sig
 | Operators (Pollen staff) | Google, then a Pollen passkey |
 | A sponsor's system | A Pollen-issued API key |
 
-None of this is built yet. The `signIn` provider interface is named in `src/environment.ts`, and nothing implements it.
+The live WorkOS adapter is in `src/providers/signIn/workos.ts`. It is switched on with `POLLEN_WORKOS_CLIENT_ID`, `POLLEN_WORKOS_API_KEY` and `POLLEN_WORKOS_WEBHOOK_SECRET` (staging uses a staging client and key).
+
+## Setting up the webhook
+
+Each WorkOS environment sends its events to `/inbox/signIn` on the customer API. Subscribing it to `magic_auth.created` lets the worker send each sign-in code itself, through the Email provider. Member invitations always use Pollen's own invitation email. A domain confirmation link never confirms a domain by being opened: the claimant signs in, then confirms. [WorkOS customer Google sign-in in staging](/reference/runbooks/workos-customer-google-sign-in-in-staging) has the subscriptions and how to check delivery before changing WorkOS's email settings.
+
+<Info>
+  Not written down yet: when WorkOS's own emails are switched off in each environment. The runbook ties it to verifying Pollen's Resend path for codes and invitations (POL-186).
+</Info>
 
 ## What this means for your work
 
