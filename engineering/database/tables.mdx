@@ -6,7 +6,7 @@ description: "Every table in Pollen's database today, who owns its rows, and the
 This page lists every table that exists in Pollen's database, from `src/database/schema.ts` and the migrations in `migrations/`. For each one: what it's for, its columns, who owns its rows and what row-level security that gives, which actions write it and which reads read it, and the constraints and triggers that matter. The second half lists the tables the decisions and the glossary call for that aren't built yet. How the schema is written and changed is on [Data model](/engineering/database/data-model); where the database runs is on [The database](/engineering/database/overview).
 
 <Note>
-  **What exists today.** Eight tables: `sponsors`, `people`, `sessions`, `sponsor_members`, `action_log`, `outbox`, `inbox` and `test_emails`. There are nine migrations, `0000` to `0008`; `0000` is empty. No table holds money or protected data yet. The only personal data is an invited member's email address, kept on `sponsor_members` until they join. Nothing is owned by a nonprofit yet. Thirteen actions and four reads use these tables, along with the worker, the inbox route and the session check on every request.
+  **What exists today.** Eight tables: `sponsors`, `people`, `sessions`, `sponsor_members`, `action_log`, `outbox`, `inbox` and `test_emails`. There are nine migrations, `0000` to `0008`; `0000` is empty. No table holds money or protected data yet. The personal data is an invited member's email address, kept on `sponsor_members` until they join, and each person's name, email and phone on `people`. Nothing is owned by a nonprofit yet. Thirteen actions and four reads use these tables, along with the worker, the inbox route and the session check on every request.
 </Note>
 
 ## How to read the owner column
@@ -70,9 +70,9 @@ One human who uses Pollen, known by the WorkOS user id that signs them in. WorkO
 
 **Owner:** `person`, read-only: a person reads their own row and nothing else. A second policy, `teammates_seen_by_sponsor`, applies to `pollen_reader` alone: only the logged read function shows a sponsor's member their active teammates' rows, so the app's own queries never see a teammate's. A hand-written policy, `asked_by_signing_in` (`for all`), lets the `signing_in:<WorkOS user id>` scope see and add only the row with that WorkOS user id.
 
-**Written by** `signIn`, which adds the person on their first sign-in, and `recordMemberJoined`, which adds them if WorkOS's `invitation.accepted` arrives first. **Read by** both, to find the person by `workos_user_id`, and by the session insert policy below.
+**Written by** `signIn`, which adds the person on their first sign-in, and `recordMemberJoined`, which adds them if WorkOS's `invitation.accepted` arrives first. Each sign-in and `recordPersonProfile` (WorkOS's answer after a `user.updated` event) keep the name and email current. **Read by** both, to find the person by `workos_user_id`, and by the session insert policy below.
 
-**Constraints that matter:** `people_workos_user` is a unique index on `workos_user_id`. `pollen_app` holds only `SELECT` and `INSERT`: a person is added once and never changed or removed (migration `0008`).
+**Constraints that matter:** `people_workos_user` is a unique index on `workos_user_id`. `pollen_app` may add a person and update only their name, email, phone and `contact_checked_at`, never remove them. It can't select the name, display name, email or phone: only `read_member_contacts`, which writes the access entry, returns them (migrations `0008`, `0077` and `0078`).
 
 ## `sessions`
 
