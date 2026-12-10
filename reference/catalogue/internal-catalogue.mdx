@@ -6,12 +6,14 @@ title: "Internal catalogue"
   Synced from [`docs/generated/internal-catalogue.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/generated/internal-catalogue.md) in the pollen repo. `npm run docs:gen` writes it from the code, so change the code there: changes made here are overwritten on the next sync.
 </Note>
 
-Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook)): who may run it, whether it takes two people and who approves, whether it needs a step-up, whether only a person may ask for it ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)), and what it takes, answers and refuses with. It is for Pollen staff only, since it says how each one decides; the developer site documents only the public API. Internal actions are served at `POST /actions/<name>`; public ones also at `POST /v1/actions/<public name>`.
+Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook)): who may run it, whether it takes two people and who approves, whether it needs a step-up, whether only a person may ask for it ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)), and what it takes, answers and refuses with. It is for Pollen staff only, since it says how each one decides; the developer site documents only the public API. Every action is served at `POST /actions/<name>`; a public one also at its own path under `/v1/`, which "Served at" gives with its operationId ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue)).
 
 ## Actions
 
-| Action | Who may run it | Two-person: who approves | Step-up | Needs a person | Public name |
+| Action | Who may run it | Two-person: who approves | Step-up | Needs a person | Served at |
 | --- | --- | --- | --- | --- | --- |
+| [`queueWorkosEmail`](#queueworkosemail) | provider | no | no | no | internal |
+| [`recordWorkosEmail`](#recordworkosemail) | provider | no | no | no | internal |
 | [`requestClaimSuccession`](#requestclaimsuccession) | person | no | no | yes | internal |
 | [`closeSuccessionReview`](#closesuccessionreview) | operator | no | yes | yes | internal |
 | [`beginSuccessionReview`](#beginsuccessionreview) | operator | no | yes | yes | internal |
@@ -20,7 +22,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`activateSuccessor`](#activatesuccessor) | operator | operator | yes | yes | internal |
 | [`reviewSuccessionEvidence`](#reviewsuccessionevidence) | operator | no | yes | yes | internal |
 | [`decideClaim`](#decideclaim) | job; operator | no | no | no | internal |
-| [`corroborateStateStanding`](#corroboratestatestanding) | operator | operator | yes | yes | internal |
+| [`corroborateStateStanding`](#corroboratestatestanding) | operator | no | yes | yes | internal |
 | [`confirmAdverseEvidence`](#confirmadverseevidence) | operator | operator | yes | yes | internal |
 | [`addSponsor`](#addsponsor) | operator | no | no | no | internal |
 | [`setSponsorRail`](#setsponsorrail) | operator | operator | yes | yes | internal |
@@ -34,15 +36,24 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`stepUp`](#stepup) | person | no | no | yes | internal |
 | [`revokeSession`](#revokesession) | provider | no | no | no | internal |
 | [`inviteFirstMember`](#invitefirstmember) | operator | no | yes | yes | internal |
+| [`inviteSponsorMember`](#invitesponsormember) | operator | no | yes | yes | internal |
+| [`resendMemberInvitation`](#resendmemberinvitation) | operator; sponsor admin | no | yes | yes | internal |
 | [`inviteMember`](#invitemember) | sponsor admin | no | yes | yes | internal |
 | [`recordMemberInvitation`](#recordmemberinvitation) | provider | no | no | no | internal |
 | [`recordMemberInvitationEmail`](#recordmemberinvitationemail) | provider | no | no | no | internal |
+| [`recordInvitationLink`](#recordinvitationlink) | provider | no | no | no | internal |
+| [`recordMemberInvitationEmailEvent`](#recordmemberinvitationemailevent) | provider | no | no | no | internal |
 | [`recordMemberJoined`](#recordmemberjoined) | provider | no | no | no | internal |
+| [`linkInvitedMember`](#linkinvitedmember) | provider | no | no | no | internal |
+| [`recordPersonProfile`](#recordpersonprofile) | provider | no | no | no | internal |
+| [`refreshPersonProfile`](#refreshpersonprofile) | provider | no | no | no | internal |
+| [`backfillPersonProfiles`](#backfillpersonprofiles) | job | no | no | no | internal |
 | [`changeMemberRole`](#changememberrole) | sponsor admin | no | yes | yes | internal |
 | [`removeMember`](#removemember) | sponsor admin | no | yes | yes | internal |
 | [`resetMemberFactors`](#resetmemberfactors) | sponsor admin | no | yes | yes | internal |
 | [`recordFactorReset`](#recordfactorreset) | provider | no | no | no | internal |
 | [`issueApiKey`](#issueapikey) | sponsor admin | no | yes | yes | internal |
+| [`issueSponsorApiKey`](#issuesponsorapikey) | operator | no | yes | yes | internal |
 | [`rotateApiKey`](#rotateapikey) | sponsor admin | no | yes | yes | internal |
 | [`revokeApiKey`](#revokeapikey) | operator; sponsor admin | no | no | yes | internal |
 | [`openApiKeyCase`](#openapikeycase) | job | no | no | no | internal |
@@ -82,8 +93,10 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`checkDomainRecord`](#checkdomainrecord) | person | no | no | yes | internal |
 | [`recordDomainRecordCheck`](#recorddomainrecordcheck) | provider | no | no | no | internal |
 | [`uploadIrsLetter`](#uploadirsletter) | person | no | no | yes | internal |
+| [`uploadSupportingDocument`](#uploadsupportingdocument) | operator | no | yes | yes | internal |
 | [`reencryptDocument`](#reencryptdocument) | job | no | no | no | internal |
 | [`addOperatorEvidence`](#addoperatorevidence) | operator | no | yes | yes | internal |
+| [`reviewKynEvidence`](#reviewkynevidence) | operator | no | yes | yes | internal |
 | [`startStripeBankLink`](#startstripebanklink) | person | no | yes | yes | internal |
 | [`recordStripeBankLink`](#recordstripebanklink) | provider | no | no | no | internal |
 | [`connectBankAccount`](#connectbankaccount) | person | no | yes | yes | internal |
@@ -97,28 +110,31 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`reissueMailedCode`](#reissuemailedcode) | person; operator | no | no | yes | internal |
 | [`redeemMailedCode`](#redeemmailedcode) | person | no | no | yes | internal |
 | [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
+| [`recordMailedCodeDelivery`](#recordmailedcodedelivery) | provider | no | no | no | internal |
 | [`recordMailedCodeSent`](#recordmailedcodesent) | provider | no | no | no | internal |
 | [`objectToClaim`](#objecttoclaim) | letter holder | no | no | yes | internal |
 | [`recordMisdirectedLetter`](#recordmisdirectedletter) | operator | no | yes | yes | internal |
-| [`confirmReplacementAddress`](#confirmreplacementaddress) | operator | operator | yes | yes | internal |
+| [`confirmReplacementAddress`](#confirmreplacementaddress) | operator | no | yes | yes | internal |
 | [`recordSignals`](#recordsignals) | provider | no | no | no | internal |
-| [`lookUpNonprofit`](#lookupnonprofit) | sponsor admin, grants | no | no | no | `lookUpNonprofit` |
+| [`lookUpNonprofit`](#lookupnonprofit) | sponsor admin, grants, viewer | no | no | no | `GET /v1/nonprofits/{ein}` (`getNonprofit`) |
 | [`startLookupScreening`](#startlookupscreening) | provider | no | no | no | internal |
 | [`reconcileOrganization`](#reconcileorganization) | operator | no | yes | yes | internal |
-| [`sendInvitation`](#sendinvitation) | sponsor admin, grants | no | no | no | `sendInvitation` |
-| [`remindInvitation`](#remindinvitation) | sponsor admin, grants | no | no | no | `remindInvitation` |
+| [`sendInvitation`](#sendinvitation) | sponsor admin, grants | no | no | no | internal |
+| [`remindInvitation`](#remindinvitation) | sponsor admin, grants | no | no | no | internal |
 | [`recordInvitationDelivery`](#recordinvitationdelivery) | provider | no | no | no | internal |
 | [`recordInvitationsClaimed`](#recordinvitationsclaimed) | provider | no | no | no | internal |
 | [`startInvitationRecheck`](#startinvitationrecheck) | provider | no | no | no | internal |
 | [`markInvitationStalled`](#markinvitationstalled) | job | no | no | no | internal |
+| [`createKynRequest`](#createkynrequest) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests` (`createKynRequest`) |
+| [`remindKynRequest`](#remindkynrequest) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/reminders` (`createKynRequestReminder`) |
 | [`approve`](#approve) | operator | no | yes | yes | internal |
 | [`decline`](#decline) | operator | no | no | yes | internal |
 
 ## Reads
 
-Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public name>`), as whoever is asking: row-level security decides what they see ([ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties)).
+Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/`), as whoever is asking: row-level security decides what they see ([ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties)).
 
-| Read | Protected data | Public name |
+| Read | Protected data | Served at |
 | --- | --- | --- |
 | [`mySuccessionRequests`](#mysuccessionrequests) | no | internal |
 | [`successionQueue`](#successionqueue) | no | internal |
@@ -128,7 +144,7 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`handoffOfficerTask`](#handoffofficertask) | yes | internal |
 | [`sponsor`](#sponsor) | no | internal |
 | [`sponsors`](#sponsors) | no | internal |
-| [`whoami`](#whoami) | no | `whoami` |
+| [`whoami`](#whoami) | no | `GET /v1/me` (`getMe`) |
 | [`testEmail`](#testemail) | no | internal |
 | [`teamMembers`](#teammembers) | no | internal |
 | [`memberships`](#memberships) | no | internal |
@@ -136,6 +152,9 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`apiKeys`](#apikeys) | no | internal |
 | [`apiRequests`](#apirequests) | no | internal |
 | [`sponsorApiKeys`](#sponsorapikeys) | no | internal |
+| [`sponsorMembers`](#sponsormembers) | no | internal |
+| [`signedInOperator`](#signedinoperator) | no | internal |
+| [`sponsorHistory`](#sponsorhistory) | no | internal |
 | [`openCases`](#opencases) | no | internal |
 | [`myActiveClaim`](#myactiveclaim) | no | internal |
 | [`myClaimExpiry`](#myclaimexpiry) | no | internal |
@@ -144,10 +163,17 @@ Served at `GET /reads/<name>` (and public ones also at `GET /v1/reads/<public na
 | [`identitiesUnderOldKeys`](#identitiesunderoldkeys) | no | internal |
 | [`irsLetter`](#irsletter) | yes | internal |
 | [`documentsUnderOldKeys`](#documentsunderoldkeys) | no | internal |
-| [`lookup`](#lookup) | no | `lookup` |
+| [`lookup`](#lookup) | no | internal |
+| [`currentLookup`](#currentlookup) | no | internal |
+| [`lastRecordedLookup`](#lastrecordedlookup) | no | internal |
 | [`stalledInvitations`](#stalledinvitations) | no | internal |
 | [`lookupsToReconcile`](#lookupstoreconcile) | no | internal |
+| [`sponsorLookup`](#sponsorlookup) | no | internal |
+| [`sponsorNonprofits`](#sponsornonprofits) | no | internal |
+| [`kynRequest`](#kynrequest) | no | `GET /v1/kyn-requests/{id}` (`getKynRequest`) |
+| [`kynRequests`](#kynrequests) | no | `GET /v1/kyn-requests` (`listKynRequests`) |
 | [`sanctionsScreening`](#sanctionsscreening) | no | internal |
+| [`claimsToReview`](#claimstoreview) | no | internal |
 
 ## The engine's own refusals
 
@@ -169,6 +195,60 @@ Besides its own codes, any action or read can be refused by the engine itself.
 ## What each action does
 
 A two-person action answers its Approval when proposed; this is its answer once carried out.
+
+### queueWorkosEmail
+
+A signed WorkOS event requests an email by object ID.
+
+Params:
+
+```
+{
+  id: string
+}
+```
+
+Answer:
+
+```
+{
+  queued: boolean
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### recordWorkosEmail
+
+Records the Resend answer to a WorkOS-generated email.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  sent: boolean
+}
+```
+
+Refuses: only with the engine's own refusals.
 
 ### requestClaimSuccession
 
@@ -362,7 +442,7 @@ Refuses: `no_such_claim`, and the engine's own refusals.
 
 ### corroborateStateStanding
 
-Two operators verify the nonprofit’s current standing in its state registry when a current feed is unavailable.
+An operator verifies the nonprofit’s current standing in its state registry when a current feed is unavailable.
 
 Params:
 
@@ -569,6 +649,13 @@ Params:
   outcome: "verified"
   workosSessionId: string
   tokenHash: string
+  onSponsorHost?: boolean
+  profile: {
+    name?: string
+    email: string
+    emailVerified: boolean
+    askedAt: string (date-time)
+  }
 } | {
   outcome: "failed"
   workosUserId?: string
@@ -582,6 +669,7 @@ Answer:
   personId: string (uuid)
   sessionId: string (uuid)
   expiresAt: string (date-time)
+  joined: string (uuid)[]
 }
 ```
 
@@ -680,7 +768,7 @@ Refuses: `not_yet_session_started`, `session_ended`, and the engine's own refusa
 
 ### inviteFirstMember
 
-An operator invites the first person to a sponsor that has no admin yet, with a role. WorkOS invites them and Pollen emails them; they join when they sign in. Once the sponsor has an admin, only its admins invite.
+An operator invites the first person to a sponsor that has no admin yet, with a role. WorkOS invites them and Pollen emails them; they join when they sign in. Once the sponsor has an admin, it refuses: inviteSponsorMember adds people from then on.
 
 Params:
 
@@ -702,9 +790,55 @@ Answer:
 
 Refuses: `already_invited`, `no_such_sponsor`, `sponsor_has_admin`, and the engine's own refusals.
 
+### inviteSponsorMember
+
+An operator invites a person to a sponsor's team with a role, admins included, whether or not the sponsor has an admin. WorkOS invites them and Pollen emails them; they join when they sign in.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+  email: string (email)
+  role: "admin" | "grants" | "viewer"
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+}
+```
+
+Refuses: `already_invited`, `no_such_sponsor`, and the engine's own refusals.
+
+### resendMemberInvitation
+
+An operator, or an admin on the team, sends an invited member's invitation again: WorkOS is asked again if it never invited them, otherwise Pollen's email goes again, with a new signup link that replaces the old one.
+
+Params:
+
+```
+{
+  memberId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+}
+```
+
+Refuses: `invitation_pending`, `member_not_invited`, `no_such_member`, and the engine's own refusals.
+
 ### inviteMember
 
-A sponsor admin invites an email address to the team with a role. WorkOS invites it and Pollen emails it; the member joins when they sign in.
+A sponsor admin invites an email address to the team with a role. WorkOS invites it, or finds the user it already is, and Pollen emails it; the member joins when they sign in.
 
 Params:
 
@@ -727,7 +861,7 @@ Refuses: `already_invited`, and the engine's own refusals.
 
 ### recordMemberInvitation
 
-Records WorkOS's answer to a member's invitation, and queues Pollen's invitation email. A declined invitation removes the member.
+Records WorkOS's answer to a member's invitation, and queues Pollen's invitation email. A declined invitation removes the member. An address WorkOS already has a user for stays invited, linked to that user, until they sign in on the sponsor host.
 
 Params:
 
@@ -760,7 +894,7 @@ Refuses: `member_not_invited`, `no_such_member`, and the engine's own refusals.
 
 ### recordMemberInvitationEmail
 
-Records the Email provider's answer to a member's invitation email.
+Records the Email provider's answer to a member's invitation email: once it is sent, its signup links work for 7 days.
 
 Params:
 
@@ -791,9 +925,56 @@ Answer:
 
 Refuses: `no_such_member`, and the engine's own refusals.
 
+### recordInvitationLink
+
+Records the hash of the signup link an invitation email is about to carry, before it is sent: the link opens the invitation once that email is the member's newest.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  tokenHash: string
+}
+```
+
+Answer:
+
+```
+{
+  recorded: boolean
+}
+```
+
+Refuses: `no_such_member`, and the engine's own refusals.
+
+### recordMemberInvitationEmailEvent
+
+Records the Email provider's event about a member's invitation email: delivered or bounced.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  event: "delivered" | "bounced"
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+  recorded: boolean
+}
+```
+
+Refuses: `no_such_member`, and the engine's own refusals.
+
 ### recordMemberJoined
 
-WorkOS reports that an invitee signed in: the member joins the team as that person, added if this is their first sign-in.
+WorkOS reports that an invitee accepted their invitation: the member is linked to that WorkOS user, who is added as a person if this is their first time, and Pollen asks WorkOS who they are. They join once WorkOS has verified the address they were invited at.
 
 Params:
 
@@ -814,6 +995,118 @@ Answer:
 ```
 
 Refuses: `member_not_invited`, `no_such_member_invitation`, and the engine's own refusals.
+
+### linkInvitedMember
+
+An invitee signing up from their invitation link: WorkOS checked a first factor whose verified address is the invited one, so the member waits on that WorkOS user until their sign-in finishes and joins them. A member WorkOS's acceptance already joined, whose WorkOS user no one has signed in to Pollen as, is that user's to finish.
+
+Params:
+
+```
+{
+  tokenHash: string
+  workosUserId: string
+  profile: {
+    email: string
+    emailVerified: boolean
+  }
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+}
+```
+
+Refuses: `invitation_expired`, `invited_address_mismatch`, `member_linked_elsewhere`, `no_such_invitation`, and the engine's own refusals.
+
+### recordPersonProfile
+
+Records who WorkOS says a person is now: their name, and their email once WorkOS has verified it, unless a later answer was already kept. Invitations linked to them that this lookup was for, or that are held, join if WorkOS shows the invited address, verified, recorded as now; otherwise each records why it's held.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    name?: string
+    email: string
+    emailVerified: boolean
+    askedAt: string (date-time)
+  }
+}
+```
+
+Answer:
+
+```
+{
+  personId: string (uuid)
+  recorded: boolean
+  joined: string (uuid)[]
+}
+```
+
+Refuses: `no_such_person`, and the engine's own refusals.
+
+### refreshPersonProfile
+
+WorkOS reports that a user's name, email or factors changed: Pollen asks WorkOS who they are now, if they are someone Pollen knows.
+
+Params:
+
+```
+{
+  workosUserId: string
+}
+```
+
+Answer:
+
+```
+{
+  asked: boolean
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### backfillPersonProfiles
+
+Asks WorkOS about each person with a WorkOS user, so Pollen keeps the name and email of everyone who signed in before it kept them (POL-264). Run from the command line; it asks about at most 500 people a run, in order of person id, after the person given.
+
+Params:
+
+```
+{
+  after?: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  asked: number
+  last: string (uuid) | null
+}
+```
+
+Refuses: only with the engine's own refusals.
 
 ### changeMemberRole
 
@@ -946,6 +1239,36 @@ Answer:
 
 Refuses: `api_access_not_enabled`, and the engine's own refusals.
 
+### issueSponsorApiKey
+
+An operator issues an API key for a sponsor, grants or viewer, with a label and an optional IP allowlist, once the sponsor's API access is on: as an admin of the sponsor would, to hand to the sponsor. The secret is in this answer only: Pollen keeps its hash and last four characters.
+
+Params:
+
+```
+{
+  label: string
+  allowlist?: string[]
+  sponsorId: string (uuid)
+  role: "grants" | "viewer"
+}
+```
+
+Answer:
+
+```
+{
+  keyId: string (uuid)
+  lastFour: string
+  label: string
+  role: "grants" | "viewer"
+  environment: "live" | "test"
+  secret: string
+}
+```
+
+Refuses: `api_access_not_enabled`, `no_such_sponsor`, and the engine's own refusals.
+
 ### rotateApiKey
 
 A sponsor admin rotates an API key, grants or viewer, while the sponsor's API access is on: a new key with the same role, label and allowlist is issued, its secret in this answer only, and the old key keeps working for 7 days.
@@ -1051,6 +1374,7 @@ Params:
 ```
 {
   email: string (email)
+  name?: string
   enrolmentCodeHash?: string
   challenge: string
   tokenHash: string
@@ -1204,13 +1528,15 @@ Refuses: `no_such_session`, `no_such_sign_in`, `passkey_not_verified`, and the e
 
 ### signInStaffWithGoogle
 
-Where staff sign in with Google alone (staging only, POL-259): after Google verifies a Pollen Workspace account, starts a staff session, making the account an operator on its first sign-in. Someone removed from staff stays out.
+Where staff sign in with Google alone (staging only, POL-259): after Google verifies a Pollen Workspace account, whose ID token carries a sign-in nonce Pollen issued to this browser, starts a staff session, making the account an operator on its first sign-in. Each nonce signs in once, so a replayed token is refused. Someone removed from staff stays out.
 
 Params:
 
 ```
 {
   sessionTokenHash: string
+  nonceHash: string
+  name?: string
 }
 ```
 
@@ -1225,7 +1551,7 @@ Answer:
 }
 ```
 
-Refuses: `not_staff`, and the engine's own refusals.
+Refuses: `no_such_sign_in`, `not_staff`, and the engine's own refusals.
 
 ### finishStaffGoogleStepUp
 
@@ -1920,7 +2246,7 @@ Refuses: `address_without_result`, `no_such_claim`, and the engine's own refusal
 
 ### sendDomainEmail
 
-The claimant asks for a single-use link at a mailbox on the nonprofit's domain.
+The claimant asks for a single-use link at a mailbox on the nonprofit's domain. A new request expires previous unconfirmed email links for the claim.
 
 Params:
 
@@ -2119,6 +2445,36 @@ Answer:
 
 Refuses: `claim_not_open`, `no_such_claim`, and the engine's own refusals.
 
+### uploadSupportingDocument
+
+An operator's supporting document for an exception (a bank statement, a bank letter or a legal-payee document), already sealed and stored by the upload route, is recorded as evidence on the claim. A finding names it to rest on it; the rules decide whether that is enough. The new document joins the evidence a final review must tick, so a final review recorded before it no longer counts and must be done again.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  documentId: string (uuid)
+  kind: "bank statement" | "bank letter" | "legal-payee document"
+  contentType: "application/pdf" | "image/png" | "image/jpeg"
+  bytes: integer
+  sha256: string
+  objectKey: string
+  keyVersion: integer
+}
+```
+
+Answer:
+
+```
+{
+  documentId: string (uuid)
+  evidenceId: string (uuid)
+}
+```
+
+Refuses: `claim_decided`, `claim_not_open`, `no_such_claim`, and the engine's own refusals.
+
 ### reencryptDocument
 
 A job moves a document to where it stored it again, sealed under the newest key version.
@@ -2146,7 +2502,7 @@ Refuses: `already_reencrypted`, `no_such_document`, and the engine's own refusal
 
 ### addOperatorEvidence
 
-An operator records their finding at one step of the decision tree. A step that needs two operators needs two different ones. The final check (step 13) is bound to the claim as the operator saw it and to every piece of its current evidence, ticked. A finding is never edited: an operator corrects their own with an amendment that names it.
+An operator records their finding at one step of the decision tree. An exception's finding can name what it was checked against: the document uploaded on the claim, the IRS record or bank channel, and the signals it resolves; the rules decide whether that is enough. The final check (step 13) is bound to the claim as the operator saw it and to every piece of its current evidence, ticked. A finding is never edited: an operator corrects their own with an amendment that names it.
 
 Params:
 
@@ -2162,6 +2518,7 @@ Params:
     state: string
     zip: string
   }
+  undeliverableLetterId?: string (uuid)
   checkedEvidence?: string (uuid)[]
   binding?: {
     claimant: string (uuid)
@@ -2182,6 +2539,21 @@ Params:
   }
   amends?: string (uuid)
   sharedParent?: true
+  documentId?: string (uuid)
+  source?: {
+    kind: "irs record"
+    recordId: string (uuid)
+    letterEin: string
+  } | {
+    kind: "bank channel"
+    channel: "phone" | "branch" | "secure message"
+    foundAt: string (uri)
+    claimantPermission?: true
+  }
+  resolvedSignals?: {
+    signal: "one person, several nonprofits" | "one account, several EINs" | "filing gap" | "amended returns" | "recent changes"
+    evidence: string (uuid)[]
+  }[]
 }
 ```
 
@@ -2195,7 +2567,31 @@ Answer:
 }
 ```
 
-Refuses: `address_only_at_11a`, `amends_not_yours`, `amends_superseded`, `amends_unknown`, `binding_missing`, `binding_only_at_13`, `checks_outstanding`, `claim_decided`, `claim_not_open`, `evidence_changed`, `evidence_not_ticked`, `evidence_ticked_twice`, `no_bank_account`, `no_such_claim`, `no_such_evidence`, `operator_already_found`, `shared_account_in_use`, `shared_parent_only_at_8a`, `ticks_only_at_13`, and the engine's own refusals.
+Refuses: `address_only_at_11a`, `amends_not_yours`, `amends_superseded`, `amends_unknown`, `binding_missing`, `binding_only_at_13`, `checks_outstanding`, `claim_decided`, `claim_not_open`, `document_wrong_kind`, `document_wrong_step`, `evidence_changed`, `evidence_not_ticked`, `evidence_ticked_twice`, `letter_recovery_changed`, `no_bank_account`, `no_such_claim`, `no_such_document`, `no_such_evidence`, `no_such_record`, `operator_already_found`, `shared_account_in_use`, `shared_parent_only_at_8a`, `signal_evidence_unknown`, `signals_only_at_8a`, `source_wrong_step`, `ticks_only_at_13`, and the engine's own refusals.
+
+### reviewKynEvidence
+
+Record the signed-in operator’s final check of an ordinary claim against the current checklist. The decision job evaluates the recorded finding.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  basis: string
+  checkedEvidence: (string (uuid) | string)[]
+}
+```
+
+Answer:
+
+```
+{
+  reviewed: true
+}
+```
+
+Refuses: `checks_outstanding`, `evidence_changed`, `evidence_not_ticked`, `no_such_claim`, and the engine's own refusals.
 
 ### startStripeBankLink
 
@@ -2206,7 +2602,7 @@ Params:
 ```
 {
   claimId: string (uuid)
-  consentVersion: "stripe-bank-verification-v1"
+  consentVersion: "stripe-bank-verification-v1" | "stripe-bank-reuse-v2"
   ownAccountWarned: true
 }
 ```
@@ -2310,6 +2706,7 @@ Params:
     keyVersion: integer
     lastFour: string
     loginSize: 1
+    stripeFingerprintIndex?: string
     stripeAccountAlias: string
   }
 }
@@ -2513,6 +2910,16 @@ Params:
 ```
 {
   claimId: string (uuid)
+  recovery?: {
+    letterId: string (uuid)
+    address: {
+      line1: string
+      line2?: string
+      city: string
+      state: string
+      zip: string
+    }
+  }
 }
 ```
 
@@ -2525,7 +2932,7 @@ Answer:
 }
 ```
 
-Refuses: `claim_not_open`, `claim_objected`, `mailed_code_not_ready`, `mailed_code_redeemed`, `no_mailed_code`, `no_such_claim`, `reissue_limit`, and the engine's own refusals.
+Refuses: `claim_not_open`, `claim_objected`, `letter_recovery_changed`, `mailed_code_not_ready`, `mailed_code_redeemed`, `no_mailed_code`, `no_such_claim`, `reissue_limit`, and the engine's own refusals.
 
 ### redeemMailedCode
 
@@ -2574,6 +2981,29 @@ Answer:
 ```
 
 Refuses: `mailed_code_settled`, `no_such_mailed_code`, and the engine's own refusals.
+
+### recordMailedCodeDelivery
+
+Records postal progress. A returned verification letter requires fresh address corroboration.
+
+Params:
+
+```
+{
+  reference: string
+  event: "letter.mailed" | "letter.in_transit" | "letter.delivered" | "letter.returned"
+}
+```
+
+Answer:
+
+```
+{
+  recorded: boolean
+}
+```
+
+Refuses: `mail_only`, `not_yet_letter`, and the engine's own refusals.
 
 ### recordMailedCodeSent
 
@@ -2659,7 +3089,7 @@ Refuses: `claim_not_open`, `letter_not_available`, `no_such_claim`, and the engi
 
 ### confirmReplacementAddress
 
-Two operators independently corroborate the current address after a misdirected letter.
+An operator independently corroborates the current address after a returned or misdirected letter.
 
 Params:
 
@@ -2730,7 +3160,7 @@ Refuses: `no_such_claim`, and the engine's own refusals.
 
 ### lookUpNonprofit
 
-A sponsor looks a nonprofit up by EIN: eligible, not eligible or unclear, with each reason's source and date, its address and officers, and how far it has got.
+A sponsor looks a nonprofit up by EIN: whether the organization may be funded (eligibility: eligible, not_eligible or unclear, from the IRS records and a sanctions screening, with each reason's source and date), its address and officers, and the lookup as an audit detail. Eligibility is not verification: a KYN request says whether the nonprofit can be paid. While the sponsor has a current lookup of the nonprofit, it answers that one and records nothing; otherwise it records a new one, which a viewer can't. The sanctions screening finishes in the background: until it does, `eligibility.status` is null (unless the IRS records already make it not_eligible). It is safe to ask again until it isn't null.
 
 Params:
 
@@ -2744,21 +3174,26 @@ Answer:
 
 ```
 {
-  lookupId: string (uuid)
   nonprofit: {
     id: string (uuid)
     ein: string
     name: string
   }
-  stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
-  answer: "eligible" | "not eligible" | "unclear" | null
-  reasons: {
-    check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
-    result: "pass" | "fail" | "unclear" | "noted" | "not checked"
-    sentence: string
-    source?: string
-    releasedAt?: string
-  }[]
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
   address: {
     line1: string
     line2?: string
@@ -2771,10 +3206,14 @@ Answer:
     title?: string
     principal?: boolean
   }[]
+  lookup: {
+    id: string (uuid)
+    lookedUpAt: string (date-time)
+  }
 }
 ```
 
-Refuses: `no_such_ein`, and the engine's own refusals.
+Refuses: `lookup_needs_grants`, `no_such_ein`, and the engine's own refusals.
 
 ### startLookupScreening
 
@@ -2818,7 +3257,7 @@ Params:
 ```
 {
   lookupId: string (uuid)
-  outcome: "eligible" | "not eligible"
+  outcome: "eligible" | "not eligible" | "not_eligible"
   sanctionsFinding?: "cleared" | "prohibited"
   candidateReviews?: {
     candidateId: string
@@ -2848,13 +3287,13 @@ Refuses: `conflicting_finding`, `invalid_candidate_review`, `lookup_not_unclear`
 
 ### sendInvitation
 
-A sponsor invites an eligible nonprofit it looked up to claim itself: by one letter or one email.
+A sponsor invites an eligible nonprofit it looked up to claim itself, by one letter or one email, on its current lookup of the nonprofit. With no current lookup, look the nonprofit up again first. The answer names the lookup the invitation rests on.
 
 Params:
 
 ```
 {
-  lookupId: string (uuid)
+  ein: string
   letter?: {
     address?: {
       line1: string
@@ -2874,10 +3313,13 @@ Answer:
 {
   invitationId: string (uuid)
   deliveries: integer
+  lookup: {
+    id: string (uuid)
+  }
 }
 ```
 
-Refuses: `already_in_progress`, `eligibility_checking`, `eligibility_unclear`, `no_address`, `no_invitation_method`, `no_such_lookup`, `not_eligible`, `organization_screening_required`, and the engine's own refusals.
+Refuses: `already_in_progress`, `eligibility_checking`, `eligibility_unclear`, `no_address`, `no_invitation_method`, `no_such_ein`, `not_eligible`, `not_looked_up`, `organization_screening_required`, and the engine's own refusals.
 
 ### remindInvitation
 
@@ -2887,7 +3329,7 @@ Params:
 
 ```
 {
-  invitationId: string (uuid)
+  id: string (uuid)
   letter?: {
     address?: {
       line1: string
@@ -3033,6 +3475,169 @@ Answer:
 
 Refuses: `invitation_not_waiting`, `no_such_invitation`, and the engine's own refusals.
 
+### createKynRequest
+
+A sponsor asks that a nonprofit be verified, by its EIN. Pollen uses your current lookup of the nonprofit, recording one now if you have none, and makes the request only when the organization is eligible with a clear sanctions screening; otherwise it is refused and nothing is recorded. If nobody has invited the nonprofit and it hasn't started claiming itself, the request sends the invitation, by one email or one letter. If another sponsor already invited it, or it is claiming itself or already verified, nothing is sent: the request follows the one verification every sponsor shares, and may answer `verified` at once. Each call makes a new request, except a retry with the same Idempotency-Key. Pay the nonprofit only when `verification.status` is `verified`.
+
+Params:
+
+```
+{
+  ein: string
+  letter?: {
+    address?: {
+      line1: string
+      line2?: string
+      city: string
+      state: string
+      zip: string
+    }
+  }
+  emails?: string (email)[]
+  metadata?: { [key: string]: string }
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
+  lookup: {
+    id: string (uuid)
+    lookedUpAt: string (date-time)
+  }
+  verification: {
+    status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+    waitingOn: "nonprofit" | "pollen" | null
+    decidedAt: string (date-time) | null
+    checks: {
+      name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
+      outcome: "passed" | "requires_review" | "awaiting_result"
+      since: string (date-time)
+    }[]
+    reasons: {
+      check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
+      code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
+      sentence: string
+    }[]
+  }
+  invitation: {
+    id: string (uuid)
+    state: "sent" | "claimed"
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+  } | null
+  metadata: { [key: string]: string }
+  createdAt: string (date-time)
+  updatedAt: string (date-time)
+}
+```
+
+Refuses: `eligibility_checking`, `eligibility_unclear`, `no_address`, `no_invitation_method`, `no_such_ein`, `not_eligible`, `not_looked_up`, `organization_screening_required`, and the engine's own refusals.
+
+### remindKynRequest
+
+Sends the invitation this KYN request sent again, the same way or another: one email or one letter. Allowed three days or more after its last send, while nobody at the nonprofit has claimed it. A request that sent no invitation, because another sponsor's invitation or the nonprofit's claim was already under way, has nothing of its own to resend.
+
+Params:
+
+```
+{
+  id: string (uuid)
+  letter?: {
+    address?: {
+      line1: string
+      line2?: string
+      city: string
+      state: string
+      zip: string
+    }
+  }
+  emails?: string (email)[]
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
+  lookup: {
+    id: string (uuid)
+    lookedUpAt: string (date-time)
+  }
+  verification: {
+    status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+    waitingOn: "nonprofit" | "pollen" | null
+    decidedAt: string (date-time) | null
+    checks: {
+      name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
+      outcome: "passed" | "requires_review" | "awaiting_result"
+      since: string (date-time)
+    }[]
+    reasons: {
+      check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
+      code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
+      sentence: string
+    }[]
+  }
+  invitation: {
+    id: string (uuid)
+    state: "sent" | "claimed"
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+  } | null
+  metadata: { [key: string]: string }
+  createdAt: string (date-time)
+  updatedAt: string (date-time)
+}
+```
+
+Refuses: `invitation_claimed`, `no_address`, `no_invitation_method`, `no_such_invitation`, `no_such_kyn_request`, `not_your_invitation`, `organization_screening_required`, `reminded_recently`, and the engine's own refusals.
+
 ### approve
 
 A second person approves a proposed two-person action. It then runs as its proposer, with its guards checked again; the answer carries its outcome.
@@ -3171,7 +3776,7 @@ Answer:
   required: number
   evidence: {
     id: string (uuid)
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection"
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
     outcome: string
   }[]
 }
@@ -3196,13 +3801,41 @@ Answer:
 ```
 {
   basis: string
+  reviewBasis: string
+  lane: "Verified" | "Review" | "Blocked" | null
+  ordinaryReviewReady: boolean
+  mailRecovery: {
+    letterId: string (uuid)
+    readyToReissue: boolean
+    address: {
+      line1: string
+      line2?: string
+      city: string
+      state: string
+      zip: string
+    } | null
+    confirmations: number
+    ownFindingId: string (uuid) | null
+    confirmedByMe: boolean
+    disagreement: boolean
+  } | null
+  disagreement: boolean
+  eligibility: "eligible" | "not eligible" | "unclear"
+  reviewChecklist: {
+    id: string
+    kind: string
+    outcome: string
+    reference: string
+    source: string
+    recordedAt: string (date-time) | null
+  }[]
   missing: string[]
   adverse: string[]
   reviewers: number
   required: number
   evidence: {
     id: string (uuid)
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection"
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
     outcome: string
   }[]
 }
@@ -3265,7 +3898,7 @@ Refuses: `no_such_request`, and the engine's own refusals.
 
 ### sponsor
 
-One sponsor: its name, its rail, whether Pollen has turned on its API access, and when it was added.
+One sponsor: its name, its rail, whether Pollen has turned on its API access and since when, when it was added, and the name of the operator who added it.
 
 Params:
 
@@ -3283,7 +3916,9 @@ Answer:
   name: string
   rail: "pull" | "push"
   apiAccess: boolean
+  apiAccessSince: string (date-time) | null
   addedAt: string (date-time)
+  addedBy: string | null
 }
 ```
 
@@ -3291,7 +3926,7 @@ Refuses: `no_such_sponsor`, and the engine's own refusals.
 
 ### sponsors
 
-Every sponsor you may see, by name: its name, its rail, whether Pollen has turned on its API access, and when it was added.
+Every sponsor you may see, by name: its name, its rail, whether Pollen has turned on its API access, when it was added, how many people it has (everyone invited and not removed, and how many of them have joined), and how many nonprofits it has looked up or invited.
 
 Params:
 
@@ -3308,6 +3943,11 @@ Answer:
   rail: "pull" | "push"
   apiAccess: boolean
   addedAt: string (date-time)
+  people: {
+    members: number
+    joined: number
+  }
+  nonprofits: number
 }[]
 ```
 
@@ -3366,7 +4006,7 @@ Refuses: `no_such_test_email`, and the engine's own refusals.
 
 ### teamMembers
 
-The members of the team you act for: their roles and states, and an invitee's address until they join.
+The members of the team you act for: their roles and states, each member's name, email and phone as Pollen keeps them (an invitee's address until they join), how an invitee's invitation email stands, and when each joined. Each read of members' names, emails and phones is in the access log.
 
 Params:
 
@@ -3381,7 +4021,11 @@ Answer:
   id: string (uuid)
   role: "admin" | "grants" | "viewer"
   state: string
+  name: string | null
   email: string | null
+  phone: string | null
+  invitationEmail: "queued" | "sent" | "delivered" | "bounced" | "refused" | null
+  joinHeld: "invited_address_mismatch" | "invited_address_unverified" | null
   joinedAt: string (date-time) | null
 }[]
 ```
@@ -3390,7 +4034,7 @@ Refuses: `no_such_team`, and the engine's own refusals.
 
 ### memberships
 
-Acting for no team: the teams you belong to that this host acts for, so you can choose one with the Pollen-Member header.
+Acting for no team: the teams you belong to that this host acts for, with each sponsor's name, so you can choose one with the Pollen-Member header.
 
 Params:
 
@@ -3404,6 +4048,7 @@ Answer:
 {
   memberId: string (uuid)
   sponsorId: string (uuid)
+  sponsorName: string
   role: "admin" | "grants" | "viewer"
   state: string
 }[]
@@ -3413,13 +4058,14 @@ Refuses: `no_such_member`, and the engine's own refusals.
 
 ### claimInvitation
 
-Public facts about this nonprofit and the signed-in claimant's own next step.
+Public facts about this nonprofit and the signed-in claimant's own next step: their bank account, their latest letter, or that their claim was Blocked. Asked by nonprofit, or by the claimant's own claim (POL-277).
 
 Params:
 
 ```
 {
-  nonprofitId: string (uuid)
+  nonprofitId?: string (uuid)
+  claimId?: string (uuid)
 }
 ```
 
@@ -3427,6 +4073,7 @@ Answer:
 
 ```
 {
+  nonprofitId: string (uuid)
   organization: {
     name: string
     ein: string
@@ -3435,9 +4082,24 @@ Answer:
     id: string (uuid)
     lane: "Verified" | "Review" | "Blocked" | null
     personCheck: "passed" | "failed" | "preparing" | "ready"
+    domainEmail: {
+      domain: string
+      status: "needed" | "queued" | "sent" | "confirmed"
+    } | null
     connected: boolean
+    bank: "connecting" | "connected" | "failed" | "expired" | null
     letter: string | null
+    notice: {
+      state: "issued" | "redeemed" | "expired" | "replaced" | "voided"
+      delivery: "queued" | "accepted" | "mailed" | "in_transit" | "delivered" | "undeliverable"
+      issuedAt: string (date-time)
+      expiresAt: string (date-time)
+      testLetter: boolean
+      replacesEarlier: boolean
+      reissuesLeft: integer
+    } | null
   } | null
+  blocked: boolean
 }
 ```
 
@@ -3464,7 +4126,8 @@ Answer:
   lastFour: string
   allowlist: string[]
   state: string
-  issuedByMemberId: string (uuid)
+  issuedByMemberId: string (uuid) | null
+  issuedByPollen: boolean
   issuedAt: string (date-time)
   replacesId: string (uuid) | null
   retiresAt: string (date-time) | null
@@ -3532,12 +4195,97 @@ Answer:
   lastFour: string
   allowlist: string[]
   state: string
-  issuedByMemberId: string (uuid)
+  issuedByMemberId: string (uuid) | null
+  issuedByPollen: boolean
   issuedAt: string (date-time)
   replacesId: string (uuid) | null
   retiresAt: string (date-time) | null
   revokedAt: string (date-time) | null
   lastUsedAt: string (date-time) | null
+}[]
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### sponsorMembers
+
+One sponsor's members, oldest invitation first: their roles and states, each member's name, email and phone as Pollen keeps them (an invitee's address until they join), how an invitee's invitation email stands, and when each was invited, joined and last signed in. Each read of members' names, emails and phones is in the access log. For operators, who act for no team.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  role: "admin" | "grants" | "viewer"
+  state: string
+  name: string | null
+  email: string | null
+  phone: string | null
+  invitationEmail: "queued" | "sent" | "delivered" | "bounced" | "refused" | null
+  joinHeld: "invited_address_mismatch" | "invited_address_unverified" | null
+  invitedAt: string (date-time)
+  joinedAt: string (date-time) | null
+  lastSignInAt: string (date-time) | null
+}[]
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### signedInOperator
+
+The operator asking: their name, as their Google account gave it when they last signed in, for the staff console to show who is signed in. None when Google gave none.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  name: string | null
+}
+```
+
+Refuses: `no_such_operator`, and the engine's own refusals.
+
+### sponsorHistory
+
+A sponsor's account history, for Pollen's operators: the latest actions done to its account, newest first, each with when, who (an operator's name, or a member's id) and what changed: API access on or off, a role, or a key's label and environment.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  action: "addSponsor" | "setSponsorRail" | "setSponsorApiAccess" | "inviteFirstMember" | "inviteSponsorMember" | "inviteMember" | "resendMemberInvitation" | "changeMemberRole" | "removeMember" | "resetMemberFactors" | "issueApiKey" | "issueSponsorApiKey" | "rotateApiKey" | "revokeApiKey"
+  at: string (date-time)
+  operatorName: string | null
+  byOperator: boolean
+  memberId: string (uuid) | null
+  apiAccess: boolean | null
+  role: "admin" | "grants" | "viewer" | null
+  rail: "pull" | "push" | null
+  keyLabel: string | null
+  keyEnvironment: "live" | "test" | null
 }[]
 ```
 
@@ -3690,7 +4438,7 @@ Refuses: `no_such_verified_identity`, and the engine's own refusals.
 
 ### irsLetter
 
-An IRS letter a claimant uploaded, for an operator to check against the IRS's own records. Every read is in the access log.
+An IRS letter a claimant uploaded, for an operator to check against the IRS's own records, or an operator's supporting document, which has no letter type. The answer and the access log name the document's kind. Every read is in the access log.
 
 Params:
 
@@ -3705,7 +4453,8 @@ Answer:
 ```
 {
   documentId: string (uuid)
-  letterType: "147C" | "CP 575" | "4168C" | "determination letter"
+  letterType: "147C" | "CP 575" | "4168C" | "determination letter" | null
+  kind: "irs letter" | "bank statement" | "bank letter" | "legal-payee document"
   contentType: "application/pdf" | "image/png" | "image/jpeg"
   content: string (base64)
   keyVersion: integer
@@ -3742,7 +4491,7 @@ Refuses: `no_such_document`, and the engine's own refusals.
 
 ### lookup
 
-A lookup: the answer with each reason's source and date, the address and officers on record, how far the nonprofit has got, each check's result, and this sponsor's invitations to it.
+A lookup, internal since KYN requests ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)): the answer with each reason's source and date, the address and officers on record, how far the nonprofit has got, each check's result, and this sponsor's invitations to it.
 
 Params:
 
@@ -3762,25 +4511,25 @@ Answer:
     ein: string
     name: string
   }
-  answer: "eligible" | "not eligible" | "unclear" | null
+  answer: "eligible" | "not_eligible" | "unclear" | null
   reasons: {
-    check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
-    result: "pass" | "fail" | "unclear" | "noted" | "not checked"
+    check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+    result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
     sentence: string
     source?: string
     releasedAt?: string
   }[]
   finding: {
-    outcome: "eligible" | "not eligible"
+    outcome: "eligible" | "not_eligible"
     sentence: string
     at: string
   } | null
-  stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
-  lane: "Verified" | "Blocked" | "Review" | null
+  stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
+  lane: "verified" | "blocked" | "review" | null
   checks: {
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection"
+    kind: "person_check" | "officer_match" | "qualified_standing" | "confirmed_adverse" | "qualified_address" | "domain_email" | "domain_record" | "irs_letter" | "operator_finding" | "bank_ownership" | "prior_payment_match" | "mailed_code" | "recent_change" | "account_history" | "signals" | "objection" | "supporting_document"
     outcome: string
-    step?: "3" | "4" | "13" | "4a" | "irs letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "objection"
+    step?: "3" | "4" | "13" | "4a" | "irs_letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "objection"
     at: string
   }[]
   address: {
@@ -3803,6 +4552,85 @@ Answer:
     stalledAt: string (date-time) | null
   }[]
   lookedUpAt: string (date-time)
+}
+```
+
+Refuses: `no_such_lookup`, and the engine's own refusals.
+
+### currentLookup
+
+A sponsor's current lookup of a nonprofit by EIN: its latest, while that lookup's sanctions screening is still running or is the organization's current one, and the IRS records haven't changed since. Nothing when looking it up again would record a new lookup.
+
+Params:
+
+```
+{
+  ein: string
+}
+```
+
+Answer:
+
+```
+{
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
+  address: {
+    line1: string
+    line2?: string
+    city: string
+    state: string
+    zip: string
+  } | null
+  officers: {
+    name: string
+    title?: string
+    principal?: boolean
+  }[]
+  lookup: {
+    id: string (uuid)
+    lookedUpAt: string (date-time)
+  }
+}
+```
+
+Refuses: `no_such_lookup`, and the engine's own refusals.
+
+### lastRecordedLookup
+
+The id of a sponsor's latest lookup of a nonprofit by EIN, current or not, or null when it has none.
+
+Params:
+
+```
+{
+  ein: string
+}
+```
+
+Answer:
+
+```
+{
+  lookupId: string (uuid) | null
 }
 ```
 
@@ -3854,8 +4682,8 @@ Answer:
     sponsorId: string (uuid)
     nonprofitId: string (uuid)
     reasons: {
-      check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
-      result: "pass" | "fail" | "unclear" | "noted" | "not checked"
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
       sentence: string
       source?: string
       releasedAt?: string
@@ -3866,6 +4694,248 @@ Answer:
 ```
 
 Refuses: `no_such_lookup`, and the engine's own refusals.
+
+### sponsorLookup
+
+A sponsor's lookup with verification results by category and no evidence metadata.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  lookupId: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  answer: "eligible" | "not_eligible" | "unclear" | null
+  reasons: {
+    check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+    result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+    sentence: string
+    source?: string
+    releasedAt?: string
+  }[]
+  finding: {
+    outcome: "eligible" | "not_eligible"
+    sentence: string
+    at: string
+  } | null
+  stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
+  lane: "verified" | "blocked" | "review" | null
+  address: {
+    line1: string
+    line2?: string
+    city: string
+    state: string
+    zip: string
+  } | null
+  officers: {
+    name: string
+    title?: string
+    principal?: boolean
+  }[]
+  invitations: {
+    id: string (uuid)
+    state: string
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+  }[]
+  lookedUpAt: string (date-time)
+  verificationChecks: {
+    kind: string
+    outcome: string
+  }[]
+}
+```
+
+Refuses: `no_such_lookup`, and the engine's own refusals.
+
+### sponsorNonprofits
+
+The nonprofits this sponsor has looked up, with their latest lookup and current stage.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  lookupId: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
+  answer: "eligible" | "not_eligible" | "unclear" | null
+}[]
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### kynRequest
+
+A KYN request: the nonprofit's eligibility (from public records, as your latest lookup of it says) and its verification (whether it can be paid: pay only when `verification.status` is `verified`), with whose move it is, each check since when, the invitation this request sent, and your metadata. Reading it never records anything or starts a screening.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
+  lookup: {
+    id: string (uuid)
+    lookedUpAt: string (date-time)
+  }
+  verification: {
+    status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+    waitingOn: "nonprofit" | "pollen" | null
+    decidedAt: string (date-time) | null
+    checks: {
+      name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
+      outcome: "passed" | "requires_review" | "awaiting_result"
+      since: string (date-time)
+    }[]
+    reasons: {
+      check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
+      code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
+      sentence: string
+    }[]
+  }
+  invitation: {
+    id: string (uuid)
+    state: "sent" | "claimed"
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+  } | null
+  metadata: { [key: string]: string }
+  createdAt: string (date-time)
+  updatedAt: string (date-time)
+}
+```
+
+Refuses: `no_such_kyn_request`, and the engine's own refusals.
+
+### kynRequests
+
+Your KYN requests, oldest change first: ordered by `updatedAt`, then `id`. Filter by verification status or EIN. To follow changes, keep the latest `updatedAt` you've seen and ask with `updatedSince`; a request appears again each time it changes. Follow `nextCursor` for the next page. Reading never records anything or starts a screening.
+
+Params:
+
+```
+{
+  status?: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+  ein?: string
+  updatedSince?: string (date-time)
+  cursor?: string
+  limit?: string
+}
+```
+
+Answer:
+
+```
+{
+  data: {
+    id: string (uuid)
+    nonprofit: {
+      id: string (uuid)
+      ein: string
+      name: string
+    }
+    eligibility: {
+      status: "eligible" | "not_eligible" | "unclear" | null
+      reasons: {
+        check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+        result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+        sentence: string
+        source?: string
+        releasedAt?: string
+      }[]
+      finding: {
+        outcome: "eligible" | "not_eligible"
+        sentence: string
+        at: string
+      } | null
+    }
+    lookup: {
+      id: string (uuid)
+      lookedUpAt: string (date-time)
+    }
+    verification: {
+      status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+      waitingOn: "nonprofit" | "pollen" | null
+      decidedAt: string (date-time) | null
+      checks: {
+        name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
+        outcome: "passed" | "requires_review" | "awaiting_result"
+        since: string (date-time)
+      }[]
+      reasons: {
+        check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
+        code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
+        sentence: string
+      }[]
+    }
+    invitation: {
+      id: string (uuid)
+      state: "sent" | "claimed"
+      sentAt: string (date-time)
+      lastSentAt: string (date-time)
+      stalledAt: string (date-time) | null
+    } | null
+    metadata: { [key: string]: string }
+    createdAt: string (date-time)
+    updatedAt: string (date-time)
+  }[]
+  nextCursor: string | null
+}
+```
+
+Refuses: `no_such_kyn_request`, and the engine's own refusals.
 
 ### sanctionsScreening
 
@@ -3993,3 +5063,30 @@ Answer:
 ```
 
 Refuses: `no_such_screening`, and the engine's own refusals.
+
+### claimsToReview
+
+Open claims whose checks are complete and wait for an operator's final review (step 39), oldest first. A claim leaves the list once its review is recorded.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  claims: {
+    claimId: string (uuid)
+    nonprofitId: string (uuid)
+    name: string
+    ein: string
+    reason: "checks_complete" | "address_confirmed"
+    openedAt: string (date-time)
+  }[]
+}
+```
+
+Refuses: `no_such_queue`, and the engine's own refusals.

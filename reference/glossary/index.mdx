@@ -36,8 +36,12 @@ A nonprofit that receives money for projects that have no tax-exempt status of t
 _Avoid_: Sponsor (on its own, for this meaning)
 
 **Person**:
-One human who uses Pollen, on any side.
+One human who uses Pollen, on any side. Pollen knows a customer's name and email as their sign-in account last gave them, their phone once they add one for sign-in codes, and their display name.
 _Avoid_: User, account (for this meaning)
+
+**Display name**:
+The name a person chooses to be shown by. Until they choose one, Pollen shows their name as their sign-in account gives it. It is never a legal name: only a person check verifies one.
+_Avoid_: Nickname, preferred name
 
 **Member**:
 A person's place on one sponsor's or one nonprofit's team, with a role. A sponsor's members are admins, grants members or viewers. A nonprofit's members are admins, finance members or viewers. A new admin counts only once an operator approves.
@@ -73,13 +77,25 @@ _Avoid_: Proof of exemption, IRS document
 A sponsor looking a nonprofit up by EIN. It answers eligible, not eligible or unclear from the IRS records and a sanctions screening, with each reason's source and date, and shows how far the nonprofit has got with Pollen, never which sponsor started it. Unclear goes to an operator. A lookup is never a claim and never evidence.
 _Avoid_: Search, check, KYN
 
+**Current lookup**:
+The lookup a sponsor's next look at a nonprofit gets instead of a new one: its latest, while the records and screening it rests on are still the ones Pollen holds. A sponsor has at most one current lookup of a nonprofit, and invites the nonprofit on it.
+_Avoid_: Latest lookup, cached lookup
+
 **Invitation**:
 A sponsor's request that a nonprofit claim itself in Pollen, started by looking the nonprofit up. The sponsor chooses one contact and sends either one email to one address or one letter to one postal destination. Officers' emails wait for a source (POL-100). An invitation is never evidence, and its letter is not a mailed code.
 _Avoid_: Invite, outreach, member invitation (for this meaning)
 
+**KYN request**:
+A sponsor's request, through the public API, that a nonprofit be verified: one record per request, with the sponsor's own metadata. It sends an invitation only when the nonprofit has none and no claim; otherwise it follows the invitation a sponsor already sent and the one claim, so several sponsors' requests for one nonprofit share one invitation and one verification. It reads the nonprofit's eligibility from the sponsor's latest lookup. Never evidence, and never an invitation itself ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)).
+_Avoid_: Verification request, KYC request, application
+
 **Member invitation**:
-An email asking a person to join a sponsor's or nonprofit's team with a role. They become a member when they first sign in.
+An email asking a person to join a sponsor's or nonprofit's team with a role. A team's admins invite; for a sponsor, Pollen staff may also invite anyone, in any role, stepped up and recorded in its account history. Pollen sends it to every invitee, whether or not WorkOS already knows them, and shows whether it was sent, delivered or bounced. Its link opens the signup, and works only for that invitee, for 7 days, until they join; sending the invitation again replaces the link. They join, becoming an active member, by signing in themselves with the address they were invited at: never before, and never with another address. An invitee who accepts with another address, or one not yet verified, has a held join: Pollen staff see why, and so will their team, and they join once their sign-in account shows the invited address, verified.
 _Avoid_: Invitation (on its own, for this meaning)
+
+**Signup**:
+What a member invitation's link opens: the invitee sees who invited them, to which team and in what role, chooses how they'll sign in, adds their authenticator app, and lands on that team, joined. Someone who already signs in to Pollen only signs in.
+_Avoid_: Registration, onboarding, accepting the invitation
 
 **Claim state**:
 Where a claim is in its life: open, withdrawn, or superseded by a later claim for the same nonprofit. An open claim is active unless its latest decision is Blocked. A Verified claim stays active through a handoff. See [ADR 0028](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0028-one-active-kyn-claim-per-nonprofit-across-sponsors.md#expiry-and-succession) for expiry and succession.
@@ -279,7 +295,7 @@ What the Dashboard shows a visitor who isn't signed in: what Pollen is, and a wa
 _Avoid_: Website, marketing site, homepage
 
 **Public API**:
-The actions and reads Pollen promises to outside systems, under stable names and a version. Changing one in a way that breaks a caller needs a new version and notice. Everything not in it is internal. Not in the MVP.
+The actions and reads Pollen promises to outside systems, at stable paths of their own and under a version, never under their internal names. Changing one in a way that breaks a caller needs a new version and notice. Everything not in it is internal. Not in the MVP.
 _Avoid_: External API, integration API, v1 (as a name for the whole)
 
 **Breaking change**:

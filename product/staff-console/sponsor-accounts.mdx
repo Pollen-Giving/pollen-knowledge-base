@@ -7,7 +7,7 @@ description: "Add a sponsor, see its people, reset a sign-in."
   Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). This part is still a proposal.
 </Info>
 
-Pollen adds every sponsor by hand during the pilot.
+Pollen adds every sponsor by hand during the pilot. Built today, on staging only: the sponsors list with a search, **Add a sponsor** (`addSponsor`), and a sponsor's page with its **API access** switch and its API keys. The rest of this page is the design. A sponsor's page also lists its **People**, where **Add a member** invites anyone to its team, in any role, admins included (`inviteSponsorMember`), whether or not it has an admin yet.
 
 <Steps>
   <Step title="Sponsors">
@@ -33,19 +33,19 @@ Pollen adds every sponsor by hand during the pilot.
 
 ## API access
 
-An operator turns a sponsor's API access on or off, confirming with their passkey. It starts off for every new sponsor.
+An operator turns a sponsor's API access on or off (`setSponsorApiAccess`) with a step-up: a passkey in production, a fresh Google sign-in on staging. It starts off for every new sponsor.
 
 - **On:** the sponsor's admins can make keys, and their keys work.
 - **Off:** no new keys, and every key of that sponsor stops at once. Turned back on, keys that weren't revoked work again.
 - **One key:** an operator can revoke any single key, at once.
 
-Both are recorded in the sponsor's history. The designs don't have these controls yet. Until the staff console exists, engineering does this on staging ([Using the public API](/product/public-api/ways-in#pollen-experience)).
+Both are in the action log. The designs don't have these controls yet; the built staff console on staging does ([Using the public API](/product/public-api/ways-in#pollen-experience), [The staff host](/reference/runbooks/the-staff-host)).
 
 ## Reset a sign-in
 
 <Steps>
   <Step title="Only when there's no other admin">
-    The operator calls the person who signed the contract, on the contract's number, and a second operator approves. Password, data and keys are kept.
+    Decided in [ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey), not built: the operator calls the person who signed the contract, on the contract's number, and a second operator approves. Password, data and keys are kept. Today only another admin on the sponsor's team can reset a member's factors (`resetMemberFactors`).
 
     <Frame>
       <img src="/images/staff-console/reset-sign-in.png" alt="Reset sign-in" />

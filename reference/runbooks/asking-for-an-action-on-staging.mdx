@@ -24,7 +24,9 @@ curl "https://staging.pollengiving.com/reads/sponsor?id=<sponsor id>" \
 
 ### A new sponsor's first admin
 
-A new sponsor has no member, so no one on its team can invite. The operator invites its first person (`inviteFirstMember`, POL-175), until the sponsor has an active admin; after that it answers 422 `sponsor_has_admin`, and only the sponsor's own admins invite ([ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties)). Before anyone joins, the operator may invite again, to fix a wrong address.
+A new sponsor has no member, so no one on its team can invite. The operator invites its first person (`inviteFirstMember`, POL-175), until the sponsor has an active admin; after that it answers 422 `sponsor_has_admin`. Before anyone joins, the operator may invite again, to fix a wrong address.
+
+To add someone to a sponsor that already has an admin, a second admin say, or yourself, use `inviteSponsorMember` with the same body: it takes any role, whether or not the sponsor has an admin ([ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties), as amended by #152). The staff console's **Add a member**, on a sponsor's People panel, calls it. The sponsor's own admins invite with `inviteMember`.
 
 ```sh
 curl -X POST https://staging.pollengiving.com/actions/inviteFirstMember \
@@ -33,7 +35,18 @@ curl -X POST https://staging.pollengiving.com/actions/inviteFirstMember \
   -d '{"sponsorId": "<sponsor id>", "email": "<their Google address>", "role": "admin"}'
 ```
 
-The worker asks WorkOS (the staging environment, `sandbox`) to invite the address, then queues Pollen's own invitation email, which links to `https://sponsor-staging.pollengiving.com/`. Staging's Email provider is the fake, so that email never leaves Pollen; WorkOS's own emails are off (step 1 above). Expect no email: the person goes straight to `https://sponsor-staging.pollengiving.com/sign-in` and signs in with Google as that address. WorkOS's `invitation.accepted` event makes them an active admin. If they land signed in but on no team, check the WorkOS dashboard's invitation for that address and the webhook's deliveries.
+The worker asks WorkOS (the staging environment, `sandbox`) to invite the address, then queues Pollen's own invitation email, which links to `https://sponsor-staging.pollengiving.com/`. Staging's Email provider is Resend's sandbox, which sends only to `@pollengiving.com` addresses (`POLLEN_EMAIL_ALLOWED_DOMAINS` on the staging worker) and Resend's test addresses; any other address is refused, and the member's row says the email wasn't sent. WorkOS's own emails are off (step 1 above). Outside `pollengiving.com`, expect no email: the person goes straight to `https://sponsor-staging.pollengiving.com/sign-in` and signs in with Google as that address. WorkOS's `invitation.accepted` event makes them an active admin once WorkOS shows the invited address, verified; otherwise the People panel says why their join is held (POL-264). If WorkOS already has a user for the address (they signed in to staging before), WorkOS won't invite it; Pollen finds that user instead and they join at once, before signing in ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)).
+
+If WorkOS refused the invitation, the outbox says why: `last_reason` holds WorkOS's code, as `workos_<code>`. To send a member's invitation again, while they are still invited:
+
+```sh
+curl -X POST https://staging.pollengiving.com/actions/resendMemberInvitation \
+  -H "Authorization: Bearer $(cat ~/.config/pollen/staging-stub-operator-secret)" \
+  -H "Idempotency-Key: $(uuidgen)" -H "Content-Type: application/json" \
+  -d '{"memberId": "<member id>"}'
+```
+
+It asks WorkOS again if WorkOS never invited them, and otherwise sends Pollen's email again. It answers 422 `invitation_pending` while the last one is still being sent, and `member_not_invited` once they have joined.
 
 To use the public API, turn on the sponsor's API access (POL-254) with `setSponsorApiAccess` and `{"sponsorId": "<sponsor id>", "enabled": true}`; the admin then issues a key on the Developers page.
 

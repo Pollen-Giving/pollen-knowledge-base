@@ -3,22 +3,22 @@ title: "KYN rules"
 description: "Know-your-nonprofit rules: what they read, the decision they make, and why each rules version is frozen."
 ---
 
-<Warning>
-Parts of this page predate the current KYN rules: its list of what the rules read is out of date. Until it's rewritten, trust the step-by-step flow, [KYN from a sponsor's lookup](/reference/flows/kyn-from-sponsor-lookup), which is synced from the code repository, and its [interactive chart](https://claude.ai/artifact/8hUH2LjWSwMo1idLEZgpzp): select any box to see what that step does and its source.
-</Warning>
-
 The KYN rules decide whether Pollen can pay a nonprofit. They read the evidence on a claim and give a **decision**: a lane, a route when the lane is Verified, the reasons, and the rules version that made it. No person picks the lane. People can add evidence, and then the rules decide again.
 
 ## What the rules read
 
 The rules read only **evidence**: facts recorded on a claim and never edited. Evidence is one of these:
 
-- a person check (only its outcome and the provider's reference, never the ID images)
+- the nonprofit's eligibility from its organization records, and its sanctions screening
+- a person check (only its outcome and the provider's reference, never the ID images), and the claimant's sanctions screening
+- an officer match against the latest return, or an IRS letter
+- a domain record or a confirmed email link on the nonprofit's domain
 - a bank ownership match
-- a match with a prior payment the sponsor made before Pollen
-- a redeemed mailed code
-- a recent-change signal (see [Fraud signals](/product/trust-and-safety/fraud-signals))
-- an operator's finding (see [Review](/product/trust-and-safety/review))
+- a redeemed mailed code, and any objection
+- a recent-change or conflict signal (see [Fraud signals](/product/trust-and-safety/fraud-signals))
+- an operator's finding or check (see [Review](/product/trust-and-safety/review))
+
+A match with a prior payment the sponsor made before Pollen is in the glossary too, but waits for POL-101 and isn't used in the MVP. The order and detail of every check are in the flow, [KYN from a sponsor's lookup](/reference/flows/kyn-from-sponsor-lookup).
 
 The rules never ask a provider anything while deciding. If evidence hasn't arrived, or a provider errored, no decision is made yet: the claim sits in no lane and is tried again.
 
@@ -38,7 +38,7 @@ Each check in a rules version gives one of four results, with reasons. It passes
 There are no tiers: every Verified claim meets one standard ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by the KYN decision tree). What differs is the **route** it took, and the decision records it:
 
 - **Standard:** an account at least 12 months old and a verified domain, no flags, no operator. Not available in the MVP.
-- **Mail:** a redeemed mailed code and one operator.
+- **Mail:** a redeemed mailed code and one operator. Every MVP claim takes this route or an exception.
 - **Exception:** any exception step, such as an IRS letter, no domain or a domain mismatch, and two operators.
 
 How many operators a route needs is a check inside the rules version, not a rule in an action. An operator's check is evidence the rules read, not an approval. Only Pollen sees a route; a sponsor sees only Verified.

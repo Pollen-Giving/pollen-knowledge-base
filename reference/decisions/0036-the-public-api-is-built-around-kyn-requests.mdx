@@ -1,0 +1,82 @@
+---
+title: "0036: The public API is built around KYN requests"
+---
+
+<Note>
+  Synced from [`docs/adr/0036-the-public-api-is-built-around-kyn-requests.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0036-the-public-api-is-built-around-kyn-requests.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+_Scope: after the MVP (Foundation, POL-283; part of POL-285; POL-288). Amends [ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue) (the surface: v1 is built around KYN requests, and `GET /v1/nonprofits/{ein}` answers eligibility only) and [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) (an action may answer what it reads after its edits, `answerAfter`). Decided 2026-12-10 (Arjun)._
+
+A sponsor's developer couldn't tell from v1 where a nonprofit was in KYN, or from one field whether it could be paid. `GET /v1/nonprofits/{ein}` mixed three statuses that answer different questions (`answer`, `stage`, `lane`), `checks` gave internal evidence kinds and step codes, and inviting, reminding and reading were spread over three resources keyed on three ids. Chariot (`verification_requests`) and Goodstack (`validation_submissions`) each give a developer one thing to create, read, list and monitor. v1 now does too. Only staging serves `/v1/`, and nobody outside Pollen holds a key ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue)), so it changes in place.
+
+## The surface
+
+| Path                                                                | Runs                                                                     | Who                                                   |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `GET /v1/nonprofits/{ein}` (`getNonprofit`)                         | `lookUpNonprofit`: eligibility only                                      | any role; only grants or admin records a fresh lookup |
+| `POST /v1/kyn-requests` (`createKynRequest`)                        | `createKynRequest`                                                       | grants, admin                                         |
+| `GET /v1/kyn-requests/{id}` (`getKynRequest`)                       | `kynRequest`                                                             | any role                                              |
+| `GET /v1/kyn-requests` (`listKynRequests`)                          | `kynRequests`: the list and the change feed                              | any role                                              |
+| `POST /v1/kyn-requests/{id}/reminders` (`createKynRequestReminder`) | `remindKynRequest`: takes `emails` or `letter`, as a reminder does today | grants, admin                                         |
+
+`GET /v1/lookups/{id}`, `POST /v1/nonprofits/{ein}/invitations` and `POST /v1/invitations/{id}/reminders` leave v1. The dashboard keeps inviting and reminding at `/actions/` as it does today; moving it onto KYN requests is a follow-up.
+
+## A KYN request is a new record
+
+A **KYN request** (GLOSSARY.md) is a sponsor's request that a nonprofit be verified: one record per `POST`, with the sponsor's metadata. It is not the Invitation renamed. Today a nonprofit gets one invitation, from whichever sponsor asks first, and a second sponsor's invitation is refused (`already_in_progress`). A request is the second sponsor's own record all the same. It sends the invitation only when the nonprofit has none and no claim; otherwise it records only the request, sends nothing, and follows the one invitation and the one claim. A nonprofit already verified through another sponsor reads `verified` at once: there is one verification of a nonprofit, which every sponsor's request reads. This is not O-08 (verify once, reuse across sponsors): there was never a second claim to reuse, and any sponsor could already see the stage.
+
+`createKynRequest` refuses as inviting does today, with no `already_in_progress`: `no_such_ein`, `not_looked_up`, `not_eligible`, `eligibility_unclear`, `eligibility_checking`, `organization_screening_required`, `no_invitation_method`, `no_address`. With no current lookup, it records one only when the nonprofit is eligible on a clear screening; otherwise it is refused `not_looked_up`, since a refusal records nothing and so would start no screening and show no operator an unclear answer. The caller looks the nonprofit up with `GET /v1/nonprofits/{ein}`, which does both, and makes the request once it is eligible (the code review, POL-290). A reminder takes `emails` or `letter`, as reminding does today, since it says how to resend; it is refused with `not_your_invitation` when the request sent no invitation. `metadata` is at most 20 keys of 1–40 characters, each value a string of at most 500, returned as sent; Pollen never reads it and never shows it to the nonprofit (POL-288). A viewer key reads and lists requests but doesn't make them.
+
+`remindKynRequest` resends the invitation this request sent. A request that sent none is refused with `not_your_invitation`. An id that isn't the sponsor's is `no_such_kyn_request` (404).
+
+## What a request answers
+
+`{ id, nonprofit, eligibility, lookup, verification, invitation, metadata, createdAt, updatedAt }`. `eligibility` (`status`, `reasons`, `finding`) comes from the sponsor's latest lookup of the nonprofit, current or not, and `lookup` names it (`id`, `lookedUpAt`). Reading never records a lookup or starts a screening; `GET /v1/nonprofits/{ein}` is where eligibility is refreshed, and it may record a fresh lookup when the last has gone stale ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue)), which is expected. `invitation` is only the one this request sent, or null.
+
+`verification` is the nonprofit's, the same for every sponsor:
+
+| Stage                        | `status`      | `waitingOn`                                                                   |
+| ---------------------------- | ------------- | ----------------------------------------------------------------------------- |
+| none                         | `not_started` | null                                                                          |
+| invited                      | `invited`     | `nonprofit`                                                                   |
+| claim opened, checks running | `in_progress` | `nonprofit` while it owes a step (identity, bank, mailed code), else `pollen` |
+| Review                       | `in_review`   | `pollen`, or `nonprofit` when Review waits for it to act                      |
+| Verified                     | `verified`    | null                                                                          |
+| Blocked                      | `blocked`     | null                                                                          |
+
+`verified` is the only status in which the nonprofit can be paid (GLOSSARY.md: Verified). `decidedAt` is when the claim's current lane was decided. `checks` are the ten categories the dashboard already shows a sponsor (migration 0073), each with `passed`, `requires_review` or `awaiting_result` and `since`, when it got that outcome (the claim's opening for `awaiting_result`). They show only to a sponsor with a lookup of the nonprofit, as [ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties) has it.
+
+`verification.reasons` say why a request isn't verified, with four public codes and no others:
+
+| Code                     | When                                                      |
+| ------------------------ | --------------------------------------------------------- |
+| `needs_nonprofit_action` | `in_review`: the nonprofit must provide something         |
+| `evidence_unclear`       | `in_review`: what Pollen has doesn't settle the check     |
+| `under_review`           | `in_review`: an operator is deciding; any unmapped reason |
+| `not_verifiable`         | `blocked`: the only reason, with no check named           |
+
+Every internal decision reason maps onto one of them. The confirmed adverse findings (impersonation, fabricated evidence, no officer authority, insisting on an unrelated account) are never public: a sponsor's view must not tip off a fraudster.
+
+## The list is the change feed
+
+`GET /v1/kyn-requests?status=&ein=&updatedSince=&cursor=&limit=` answers `{ data, nextCursor }`, ordered by `updatedAt` then `id`, 50 a page and at most 100. `updatedSince` is strictly after. The cursor is opaque and carries `updatedAt` to the microsecond. `updatedAt` moves when anything in the answer does: the latest lookup or its finding, the organization screening, an invitation sent, resent or claimed, the claim opened, evidence recorded on it, or a decision (`nonprofit_changed_at`, migration 0089, which gives a time and never what or whose). A developer keeps the last `updatedAt` seen and asks again; a request reappears whenever it changes. This is POL-285's monitor.
+
+## A first request shows its checks
+
+A sponsor sees a nonprofit's checks only once it has a lookup of it ([ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties)). A request that records the sponsor's first lookup would otherwise answer before that lookup exists. An action may declare `answerAfter`: the engine calls it once the action's edits are written, as the asker, in the same transaction, and the action answers (and logs) what it returns. `createKynRequest` and `remindKynRequest` answer the request as `kynRequest` reads it, so the first answer is the one every later read gets, and the gate stays as it is.
+
+## Considered options
+
+- **`verification-requests`.** Familiar from Chariot, but Arjun chose `kyn-requests`: KYN is what Pollen calls the whole check, and the term is now the glossary's.
+- **The Invitation renamed for the API.** One table, but a second sponsor would have no row: inviting refuses it today, and changing that changes what the dashboard ships.
+- **Refuse the second sponsor, as inviting does.** Then a developer couldn't follow a nonprofit another sponsor invited, or learn that it is already verified.
+- **Internal reason codes, as Goodstack's `failureReasons`.** Precise, but a sponsor could learn that Pollen confirmed impersonation, and tell the person.
+- **No reasons.** `checks` and `waitingOn` say what is stuck and whose move it is, but not whether the nonprofit or Pollen must resolve it.
+
+## Consequences
+
+- PR #195 (eligibility apart from verification on `GET /v1/nonprofits/{ein}`) is closed. Its field descriptions, the status mapping, `decidedAt` (`nonprofit_decided_at`) and the first-answer checks carry over here; its `verification` block on the nonprofit does not.
+- `docs/api/v1.json` and the internal catalogue are regenerated, with a dated changelog entry (2026-12-10).
+- Follow-ups: POL-285 (the rest of the monitor; that a poll never starts a screening stays open there), POL-286 (an integration guide and a KYN stages page), POL-287 (whether verified can revert, and how a sponsor learns of it), POL-289 (test EINs). The dashboard moving onto KYN requests is its own issue.
+- **Known gaps in the feed, from the review before merge.** `updatedAt` rests on the times the facts record, stamped when an action starts, not when it commits, so a client polls with its last `updatedAt` minus a minute and keys on `id`; `updatedSince`'s description says so. A claim withdrawn or superseded, and a bank account that fails or expires, record no time yet, so they move `updatedAt` only with the next fact that does. A stored, indexed change sequence that every such write moves would close both gaps and let the list seek rather than compute every request's `updatedAt` per poll; it is a follow-up under POL-285. A Blocked claim shows no checks, since which one failed would name the finding.

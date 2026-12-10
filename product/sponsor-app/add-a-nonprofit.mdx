@@ -7,7 +7,7 @@ description: "Look a nonprofit up, see what Pollen knows, and request verificati
   Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92).
 </Info>
 
-A lookup contacts nobody. Pollen only reaches out once the sponsor requests verification.
+A lookup contacts nobody. Pollen only reaches out once the sponsor sends an invitation. In the MVP a sponsor's system does this through the public API (`lookUpNonprofit`, `sendInvitation`); these screens are the design.
 
 <Steps>
   <Step title="Look up">
@@ -25,7 +25,7 @@ A lookup contacts nobody. Pollen only reaches out once the sponsor requests veri
     </Frame>
   </Step>
   <Step title="Request verification">
-    The sponsor adds its own reference and picks how Pollen reaches the nonprofit: a contact, its published email, or a letter. **Add to list only** skips this.
+    The sponsor adds its own reference and picks how Pollen reaches the nonprofit: one email to its own contact there, or one letter to one postal address. Never both, and officers' emails wait for a source (POL-100), so the design's "published email" isn't offered. **Add to list only** skips this. See [Invitations](/product/grant-flow/invitations#sending-the-invitation).
 
     <Frame>
       <img src="/images/sponsor-app/request-verification.png" alt="Request verification" />
@@ -37,7 +37,7 @@ A lookup contacts nobody. Pollen only reaches out once the sponsor requests veri
 
 <Steps>
   <Step title="Upload a CSV">
-    Up to 500 rows, each looked up the same way.
+    Up to 500 rows, each looked up the same way. Not in the MVP: every lookup is one nonprofit.
 
     <Frame>
       <img src="/images/sponsor-app/csv-upload.png" alt="Upload your nonprofits" />
