@@ -9,14 +9,14 @@ This page explains the checks in plain words. The exact steps, with the code eac
 
 ## Who does each check
 
-Pollen buys each check from a provider and keeps the job of deciding what the answer means ([ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions)).
+Pollen buys each check from a provider and keeps the job of deciding what the answer means ([ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery)).
 
 | Check | Provider | In the MVP |
 | --- | --- | --- |
 | Federal status, filings and officers | The IRS's own releases | Loaded daily. See [IRS records](/reference/runbooks/irs-records). |
 | Sanctions (both OFAC lists) | OpenSanctions | A hosted trial, kept out of production until Pollen approves it. See [OpenSanctions OFAC trial](/reference/runbooks/opensanctions-ofac-trial). |
-| The person check | Stripe Identity | An ID document, a matching selfie and liveness. Replaced Plaid (ADR 0029's Stripe amendment). |
-| The bank account | Stripe Financial Connections | ADR 0029 chose Plaid; its amendment adds Stripe Financial Connections for the mail route, and that is the only bank-data adapter built. See [Stripe Financial Connections on staging](/reference/runbooks/stripe-financial-connections-on-staging). |
+| The person check | Stripe Identity | An ID document, a matching selfie and liveness. Replaced Plaid, which stays only as a fallback (ADR 0029). |
+| The bank account | Stripe Financial Connections | ADR 0029 chose Stripe Financial Connections for the mail route, and that is the only bank-data adapter built. See [Stripe Financial Connections on staging](/reference/runbooks/stripe-financial-connections-on-staging). |
 | Letters (invitations and mailed codes) | Lob | Chosen in ADR 0029. Its adapter isn't built yet. |
 | Email | Resend | Never evidence. |
 
@@ -130,6 +130,6 @@ The result is explained in plain language, and no result is a "rejection" screen
 - [Glossary: Verifying](/reference/glossary/index#verifying): evidence, mailed code, objection, decision, lane, route, rules version.
 - [ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code): rules as frozen versions, and operators adding evidence.
 - [ADR 0028](/reference/decisions/0028-one-active-kyn-claim-per-nonprofit-across-sponsors): one active claim, objections, misdirected letters and succession.
-- [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions): the providers, and the Stripe amendments.
+- [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery): the providers, Stripe first, and what was considered.
 - [KYN rules](/product/trust-and-safety/kyn-rules), [Review](/product/trust-and-safety/review) and [Fraud signals](/product/trust-and-safety/fraud-signals).
 - [Claims](/product/grant-flow/claims): who claims, and the life of a claim.

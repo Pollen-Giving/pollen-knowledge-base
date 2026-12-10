@@ -1,0 +1,59 @@
+---
+title: "Stripe"
+description: "Person checks and bank data: what Stripe does for Pollen."
+---
+
+Before Pollen pays a nonprofit, it must know that the person claiming it is real and that the bank account is the nonprofit's. ADR 0029 picks Stripe for both, each in its own product: Stripe Identity for the person check, and Stripe Financial Connections for the bank account. Stripe replaced Plaid on 2026-12-08 to ship the MVP sooner; Plaid stays only as a fallback for a gap Stripe leaves (see [Plaid](/engineering/partners/plaid)). Sanctions screening is not Stripe's: it is an OpenSanctions hosted trial limited to OFAC (see [Partners & vendors](/engineering/partners/overview)). Pollen buys the answers and keeps the job of deciding what they mean.
+
+<Note>
+  **What exists today.** Both adapters are built: `src/providers/identity/stripe.ts` for the person check and `src/providers/bankData/stripe.ts` for the bank account. Staging uses Stripe's sandbox for synthetic acceptance (POL-218 tracks it), production uses live mode, and demo uses only fakes. Choosing a provider is separate from having its product enabled and from deploying it (POL-105 and POL-111).
+</Note>
+
+## Two checks, two sessions
+
+| Check | Stripe product | What it gives Pollen |
+| --- | --- | --- |
+| Person check (POL-213) | Identity | A hosted document check with a required matching selfie, which Pollen accepts as the evidence for document, selfie and liveness |
+| Bank account (POL-214/215) | Financial Connections | The exact account the claimant picks, so Pollen can run its ownership check and send a mailed code |
+
+The person check and the bank connection run in separate Stripe sessions, so neither is evidence about the other. A **claim** is backed by **evidence**; the KYN rules read it and put the claim in a lane: Verified, Review or Blocked. Stripe never decides a lane.
+
+A completed hosted flow, a redirect, a webhook or a manual override is not a pass. A signed webhook only wakes the worker, which fetches Stripe's finished result for the claimant's own session. If the evidence can't be read or bound to the claimant, the check is retried, not decided.
+
+## What Pollen keeps, and what it doesn't
+
+**Evidence.** A person check's evidence is its outcome and Stripe's reference for it. It is never the ID images. Stripe keeps its own images, and Pollen keeps none.
+
+**The verified identity.** This is the name and date of birth, recorded once. It is **protected data**: Pollen stores it only as ciphertext under a key only the app holds, and every read of it is recorded in the access log. The address stays unverified, so a person check yields no home address. When account opening needs the control person's home address, they type it in (ADR 0014 allows this).
+
+**The hosted link.** The customer API fetches a fresh single-use link from the claim's bound session when the signed-in claimant asks for it. It never stores the link or logs it. That synchronous provider read is the exception POL-213 proposes to ADR 0008.
+
+A person check collects no Social Security number. When the bank needs one, it travels through the vault, never through Stripe or Pollen.
+
+## The bank account, and the check Stripe can't do
+
+Financial Connections identifies the account the claimant picks, for the ownership check and the mailed code. The MVP takes the mail route. One check Stripe can't supply is the independent check that the same receiving account isn't verified for another nonprofit (ADR 0014). Stripe's account ID, account-holder names and last four digits don't establish that identity across separate customers. When there is no supported equivalent, the claimant may still receive and redeem the letter, but the decision stays in Review, and an operator cannot waive the check. The bank-history shortcut stays disabled.
+
+A missing product never relaxes a check: where Stripe can't supply evidence, the check stays open.
+
+<Info>
+  Not written down yet: Stripe's contract and price. Stripe's test mode only simulates the outcome, so a sandbox run proves the integration and the evidence binding, not a real document or selfie pass. A real pass needs live Identity and a consenting person.
+</Info>
+
+## What this means for your work
+
+- Store a person check's outcome and Stripe's reference as evidence. Never store ID images, and never edit evidence once recorded.
+- Treat the verified identity as protected data: ciphertext in a `bytea` column, read only through the functions that log the read.
+- Never add a blind index unless a rule reads it.
+- Keep personal data out of the outbox, the inbox and every log. Stripe's events can carry personal fields, so the inbox checks the signature on the raw body and saves only the event id, type, Pollen's reference, outcome and time.
+- Treat an unfinished check, a provider error or a missing comparable account identity as "not decided", never as a pass.
+- Use a separate restricted Stripe key per service and environment.
+
+## The full detail
+
+- [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery): every KYN provider choice, including sanctions screening, and what was considered.
+- [Glossary: Verifying](/reference/glossary/index#verifying): claim, evidence, lane and the rest of the verification words.
+- [Glossary: Seeing anything](/reference/glossary/index#seeing-anything): protected data, personal data and the access log.
+- [ADR 0014](/reference/decisions/0014-protected-data-is-ciphertext-under-an-app-held-key): how the verified identity is encrypted, and the blind indexes.
+- [ADR 0017](/reference/decisions/0017-what-only-the-bank-needs-goes-through-a-vault): why the SSN never goes through a person check.
+- [Protected data](/engineering/security/protected-data): the handbook page on protected data.

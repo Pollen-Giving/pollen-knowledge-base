@@ -245,6 +245,7 @@
             "pages": [
               "engineering/partners/overview",
               "engineering/partners/banking",
+              "engineering/partners/stripe",
               "engineering/partners/plaid",
               "engineering/partners/workos",
               "engineering/partners/render",
