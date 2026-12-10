@@ -3073,7 +3073,7 @@ Refuses: `no_such_claim`, and the engine's own refusals.
 
 ### lookUpNonprofit
 
-A sponsor looks a nonprofit up by EIN: eligible, not eligible or unclear, with each reason's source and date, its address and officers, and how far it has got. While the sponsor has a current lookup of the nonprofit, it answers that one and records nothing; otherwise it records a new one, which a viewer can't. The sanctions screening finishes in the background: until it does, the answer is null (unless the IRS records already say not eligible). It is safe to ask again until the answer isn't null.
+A sponsor looks a nonprofit up by EIN: eligible, not_eligible or unclear, with each reason's source and date, its address and officers, and how far it has got. While the sponsor has a current lookup of the nonprofit, it answers that one and records nothing; otherwise it records a new one, which a viewer can't. The sanctions screening finishes in the background: until it does, the answer is null (unless the IRS records already make it not_eligible). It is safe to ask again until the answer isn't null.
 
 Params:
 
@@ -3093,11 +3093,11 @@ Answer:
     ein: string
     name: string
   }
-  stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
-  answer: "eligible" | "not eligible" | "unclear" | null
+  stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
+  answer: "eligible" | "not_eligible" | "unclear" | null
   reasons: {
-    check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
-    result: "pass" | "fail" | "unclear" | "noted" | "not checked"
+    check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+    result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
     sentence: string
     source?: string
     releasedAt?: string
@@ -3161,7 +3161,7 @@ Params:
 ```
 {
   lookupId: string (uuid)
-  outcome: "eligible" | "not eligible"
+  outcome: "eligible" | "not eligible" | "not_eligible"
   sanctionsFinding?: "cleared" | "prohibited"
   candidateReviews?: {
     candidateId: string
@@ -4250,25 +4250,25 @@ Answer:
     ein: string
     name: string
   }
-  answer: "eligible" | "not eligible" | "unclear" | null
+  answer: "eligible" | "not_eligible" | "unclear" | null
   reasons: {
-    check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
-    result: "pass" | "fail" | "unclear" | "noted" | "not checked"
+    check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+    result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
     sentence: string
     source?: string
     releasedAt?: string
   }[]
   finding: {
-    outcome: "eligible" | "not eligible"
+    outcome: "eligible" | "not_eligible"
     sentence: string
     at: string
   } | null
-  stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
-  lane: "Verified" | "Blocked" | "Review" | null
+  stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
+  lane: "verified" | "blocked" | "review" | null
   checks: {
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
+    kind: "person_check" | "officer_match" | "qualified_standing" | "confirmed_adverse" | "qualified_address" | "domain_email" | "domain_record" | "irs_letter" | "operator_finding" | "bank_ownership" | "prior_payment_match" | "mailed_code" | "recent_change" | "account_history" | "signals" | "objection" | "supporting_document"
     outcome: string
-    step?: "3" | "4" | "13" | "4a" | "irs letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "objection"
+    step?: "3" | "4" | "13" | "4a" | "irs_letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "objection"
     at: string
   }[]
   address: {
@@ -4318,11 +4318,11 @@ Answer:
     ein: string
     name: string
   }
-  stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
-  answer: "eligible" | "not eligible" | "unclear" | null
+  stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
+  answer: "eligible" | "not_eligible" | "unclear" | null
   reasons: {
-    check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
-    result: "pass" | "fail" | "unclear" | "noted" | "not checked"
+    check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+    result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
     sentence: string
     source?: string
     releasedAt?: string
@@ -4412,8 +4412,8 @@ Answer:
     sponsorId: string (uuid)
     nonprofitId: string (uuid)
     reasons: {
-      check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
-      result: "pass" | "fail" | "unclear" | "noted" | "not checked"
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
       sentence: string
       source?: string
       releasedAt?: string
@@ -4447,21 +4447,21 @@ Answer:
     ein: string
     name: string
   }
-  answer: "eligible" | "not eligible" | "unclear" | null
+  answer: "eligible" | "not_eligible" | "unclear" | null
   reasons: {
-    check: "exemption" | "classification" | "revocation" | "publication 78" | "state standing" | "sanctions"
-    result: "pass" | "fail" | "unclear" | "noted" | "not checked"
+    check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+    result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
     sentence: string
     source?: string
     releasedAt?: string
   }[]
   finding: {
-    outcome: "eligible" | "not eligible"
+    outcome: "eligible" | "not_eligible"
     sentence: string
     at: string
   } | null
-  stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
-  lane: "Verified" | "Blocked" | "Review" | null
+  stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
+  lane: "verified" | "blocked" | "review" | null
   address: {
     line1: string
     line2?: string
@@ -4511,8 +4511,8 @@ Answer:
     ein: string
     name: string
   }
-  stage: "none" | "invited" | "claim opened" | "checks running" | "Review" | "Verified" | "Blocked"
-  answer: "eligible" | "not eligible" | "unclear" | null
+  stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
+  answer: "eligible" | "not_eligible" | "unclear" | null
 }[]
 ```
 
