@@ -36,9 +36,9 @@ The rules that hold on both sides:
 
 1. Pollen records Sam as invited, with that role, and asks WorkOS to let Sam's address sign in.
 2. Pollen sends Sam the email itself. WorkOS's own emails are turned off.
-3. Sam signs in with that address. WorkOS tells Pollen that Sam accepted, and only then does Sam join the team. If this is Sam's first time, Pollen adds Sam as a person too.
+3. Sam signs in with that address. WorkOS tells Pollen that Sam accepted, and only then does Sam join the team, and only if WorkOS has verified that the address is the one Sam was invited at. If it hasn't, the join is held and the People panel says why. If this is Sam's first time, Pollen adds Sam as a person too.
 
-Pollen never joins someone to a team just because an email address matches. The join comes only from WorkOS confirming that the person invited is the person who signed in. The address is kept only until Sam joins, and never appears in Pollen's records of what happened.
+Pollen never joins someone to a team just because an email address matches. The join comes only from WorkOS confirming that the person invited is the person who signed in. The invitation keeps the address only until Sam joins; from then on it is Sam's email on their person (below). It never appears in Pollen's records of what happened.
 
 An admin can change a member's role, or remove a member, at any time. Removing someone who hasn't joined yet cancels their place before they ever sign in. A person who belongs to several teams sees all of them after signing in, and chooses which one to act for.
 
@@ -51,6 +51,10 @@ An admin can change a member's role, or remove a member, at any time. Removing s
 Members sign in through WorkOS, an outside sign-in provider. The first factor is Google, Microsoft, or an email and password, which WorkOS checks. The second is an authenticator app's code, asked for on every sign-in. Some actions, such as changing a role or issuing an API key, ask for the code again (a step-up). A person can't yet set or reset their own password in Pollen: until they can, that happens in WorkOS or through Pollen support. ADR 0016 also plans passkeys, SMS and single sign-on per sponsor; none is built yet.
 
 If a member loses their authenticator, another admin on the same team resets their factors (`resetMemberFactors`), and they enrol a new one at their next sign-in. No one resets their own, and a team can't reset someone who is also active on another party. ADR 0016 says such a person, or one with no other admin, contacts Pollen support and two operators reset them; that reset isn't built yet. Operators sign in a different way. See [Sign-in](/engineering/security/auth).
+
+## What Pollen knows about a person
+
+Pollen keeps each person's name, email and phone itself, so a page that names a team member never has to ask WorkOS. The name and email follow WorkOS: they are set at each sign-in and whenever WorkOS reports a change, and the email only once WorkOS has verified it. A person may also choose a display name, which screens show in place of their name. It is never a legal name: only a person check gives a verified one. Nothing fills the phone yet. Looking at another person's name, email or phone is logged.
 
 ## API clients
 
@@ -71,6 +75,7 @@ Large sponsors want to send grants from their own systems. Such a system acts fo
 - A new admin counts only once an operator approves: decided, not built.
 - A team always keeps at least one active admin.
 - A member joins only when WorkOS confirms the invited person signed in, never by matching an email.
+- Pollen keeps each person's name and email, which follow WorkOS. A display name is the person's own choice, never a legal name.
 - An operator is never a member.
 - An API client acts for one sponsor with one role, and can never release a batch alone.
 
