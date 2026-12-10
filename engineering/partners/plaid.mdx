@@ -34,7 +34,7 @@ A person check collects no Social Security number. When the bank needs one, it t
 
 ## How Plaid's events reach Pollen
 
-Plaid's webhooks land in the inbox like any provider's. They are signed with a key that rotates, and Pollen fetches it from an authenticated Plaid call. That makes this the second exception, after signing in, to the rule that nothing in a request handler calls a provider (ADR 0008, amended by ADR 0029). The call is read-only, the key is cached for at most 60 seconds, and if it can't be fetched the inbox answers 503 so Plaid retries. Every effect still goes through the worker. The inbox saves only the event id, type, Pollen's reference, outcome and time, never personal fields.
+Plaid's webhooks land in the inbox like any provider's. They are signed with a key that rotates, and Pollen fetches it from an authenticated Plaid call. That makes this the third exception, after signing in and the landing page's sign-up, to the rule that nothing in a request handler calls a provider (ADR 0008, amended by ADR 0029). The call is read-only, the key is cached for at most 60 seconds, and if it can't be fetched the inbox answers 503 so Plaid retries. Every effect still goes through the worker. The inbox saves only the event id, type, Pollen's reference, outcome and time, never personal fields.
 
 ## Other places a person check is used
 
