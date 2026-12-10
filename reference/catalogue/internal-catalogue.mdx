@@ -51,6 +51,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`resetMemberFactors`](#resetmemberfactors) | sponsor admin | no | yes | yes | internal |
 | [`recordFactorReset`](#recordfactorreset) | provider | no | no | no | internal |
 | [`issueApiKey`](#issueapikey) | sponsor admin | no | yes | yes | internal |
+| [`issueSponsorApiKey`](#issuesponsorapikey) | operator | no | yes | yes | internal |
 | [`rotateApiKey`](#rotateapikey) | sponsor admin | no | yes | yes | internal |
 | [`revokeApiKey`](#revokeapikey) | operator; sponsor admin | no | no | yes | internal |
 | [`openApiKeyCase`](#openapikeycase) | job | no | no | no | internal |
@@ -1181,6 +1182,36 @@ Answer:
 ```
 
 Refuses: `api_access_not_enabled`, and the engine's own refusals.
+
+### issueSponsorApiKey
+
+An operator issues an API key for a sponsor, grants or viewer, with a label and an optional IP allowlist, once the sponsor's API access is on: as an admin of the sponsor would, to hand to the sponsor. The secret is in this answer only: Pollen keeps its hash and last four characters.
+
+Params:
+
+```
+{
+  label: string
+  allowlist?: string[]
+  sponsorId: string (uuid)
+  role: "grants" | "viewer"
+}
+```
+
+Answer:
+
+```
+{
+  keyId: string (uuid)
+  lastFour: string
+  label: string
+  role: "grants" | "viewer"
+  environment: "live" | "test"
+  secret: string
+}
+```
+
+Refuses: `api_access_not_enabled`, `no_such_sponsor`, and the engine's own refusals.
 
 ### rotateApiKey
 
@@ -3867,7 +3898,8 @@ Answer:
   lastFour: string
   allowlist: string[]
   state: string
-  issuedByMemberId: string (uuid)
+  issuedByMemberId: string (uuid) | null
+  issuedByPollen: boolean
   issuedAt: string (date-time)
   replacesId: string (uuid) | null
   retiresAt: string (date-time) | null
@@ -3935,7 +3967,8 @@ Answer:
   lastFour: string
   allowlist: string[]
   state: string
-  issuedByMemberId: string (uuid)
+  issuedByMemberId: string (uuid) | null
+  issuedByPollen: boolean
   issuedAt: string (date-time)
   replacesId: string (uuid) | null
   retiresAt: string (date-time) | null
@@ -4015,7 +4048,7 @@ Answer:
 ```
 {
   id: string (uuid)
-  action: "addSponsor" | "setSponsorRail" | "setSponsorApiAccess" | "inviteFirstMember" | "inviteSponsorMember" | "inviteMember" | "resendMemberInvitation" | "changeMemberRole" | "removeMember" | "resetMemberFactors" | "issueApiKey" | "rotateApiKey" | "revokeApiKey"
+  action: "addSponsor" | "setSponsorRail" | "setSponsorApiAccess" | "inviteFirstMember" | "inviteSponsorMember" | "inviteMember" | "resendMemberInvitation" | "changeMemberRole" | "removeMember" | "resetMemberFactors" | "issueApiKey" | "issueSponsorApiKey" | "rotateApiKey" | "revokeApiKey"
   at: string (date-time)
   operatorName: string | null
   byOperator: boolean
