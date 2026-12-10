@@ -9,7 +9,7 @@ WorkOS signs in the people on sponsor and nonprofit teams. ADR 0016 chose it bec
 
 WorkOS checks who a person is. Pollen decides what they may do.
 
-- **First factor.** An email code, Google or Microsoft, or a passkey. An invitee who joins with an email and password gets a WorkOS user whose address stays unverified until the emailed code is typed. Pollen sets the chosen password only after that.
+- **First factor.** An email code, Google or Microsoft, a passkey, or an email and password chosen when joining from an invitation. An invitee who joins with an email and password gets a WorkOS user whose address stays unverified until the emailed code is typed. Pollen sets the chosen password only after that.
 - **Second factor.** A passkey, an authenticator app (TOTP) or SMS. A passkey counts as both factors. SMS goes through WorkOS's MFA API, which takes US numbers only.
 - **SAML per sponsor.** A sponsor can sign in through its own identity provider, at $125 a connection a month. Its members' MFA then happens at their identity provider.
 
