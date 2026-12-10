@@ -14,7 +14,7 @@ The worker (`src/worker/main.ts`) runs two loops side by side: the outbox and in
 | `claim decisions` | every 15 minutes | Runs `decideClaim` on every open claim still without a lane or in Review, so the KYN rules apply to new evidence. |
 | `claim expiry` | hourly | Withdraws claims whose person check stayed unfinished past 14 days, and frees the invitations they consumed (ADR 0028). |
 | `mailed codes` | daily | Expires every mailed code still issued past its 30 days, through `expireMailedCode`. |
-| `api requests` | daily | Deletes request log entries (`api_requests`) older than 30 days. Deleting one is not an action (ADR 0019). |
+| `api requests` | daily | Deletes request log entries (`api_requests`) older than 30 days, as ADR 0019 keeps them. Deleting one is not an action. |
 | `invitations` | daily | Marks an invitation stalled 14 days after its latest send, through `markInvitationStalled`. Nothing is resent. |
 | `dead letters` | every 15 minutes | Counts outbox effects and inbox events dead-lettered since the check before, and alerts if there are any. |
 | `irs` | daily | Downloads, archives and loads the IRS files. See [The IRS job](/engineering/jobs/irs). |
