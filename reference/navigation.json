@@ -29,7 +29,7 @@
       "reference/decisions/0026-staging-has-its-own-planetscale-database",
       "reference/decisions/0027-the-dashboard-serves-the-landing-page-at-www",
       "reference/decisions/0028-one-active-kyn-claim-per-nonprofit-across-sponsors",
-      "reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions",
+      "reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery",
       "reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party",
       "reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook",
       "reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify",

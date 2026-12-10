@@ -302,7 +302,7 @@ _Source: Decision tree step 2 · Action recordPersonCheck_
 
 Pollen sends the verified claimant’s name and the person schema for screening. It compares the verified date of birth with issuer-linked candidate records locally. The nonprofit's clearance from the lookup can be reused if it is under 30 days old and still applies to the same EIN and screened facts, with no later evidence that invalidates it. Refresh a missing, stale or invalid clearance. A complete search with zero candidates clears sanctions for that subject. An incomplete search stays pending for retry or resolution. An operator reviews a possible match. A confirmed prohibited match ends the claim under the KYN rules.
 
-_Source: Decision tree step 3 · [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions) · POL-191_
+_Source: Decision tree step 3 · [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery) · POL-191_
 
 ### 21a · Operator reviews screening
 
@@ -310,7 +310,7 @@ _Source: Decision tree step 3 · [ADR 0029](/reference/decisions/0029-plaid-chec
 
 A possible match on the claimant or the nonprofit goes straight to an operator, and so does a screening still incomplete after the worker's attempts (eight by default). The claim waits in Review. The operator compares the candidate's source, designation and attributes with the verified facts, and records what they compared. They can ask for a fresh screen, which returns to step 21, or record a supported finding. A candidate ruled out returns to step 21 with that subject cleared. A confirmed prohibited match ends the claim as Blocked. An unclear record alone never blocks.
 
-_Source: Decision tree step 3 · [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions) · POL-217_
+_Source: Decision tree step 3 · [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery) · POL-217_
 
 ### 22 · Listed as an officer (990 or 990-N)?
 
