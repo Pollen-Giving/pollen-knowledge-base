@@ -58,11 +58,14 @@ Each [provider interface](/reference/glossary/index#outside-providers) has a set
 
 To send through Resend, set `POLLEN_RESEND_API_KEY` (a sending-only key) and `POLLEN_RESEND_FROM` (a sender on a verified Resend domain) in the worker's environment. The worker refuses to start with only one of them, or with `POLLEN_EMAIL_PROVIDER=sandbox` and neither. Local and staging use the fake by default; set `POLLEN_EMAIL_PROVIDER=sandbox` there to use Resend with only [its test addresses](https://resend.com/changelog/sending-test-emails). Demo uses the fake. Prod uses Resend when both settings are present. `render.yaml` doesn't declare either yet.
 
+The emails' templates live in the repo, not in Resend's dashboard: React Email components under `src/emails/`, which the worker renders when it sends, so staging and prod send the same email. `npm run email:preview` lets you look at one locally. Leave Resend's open and click tracking off on the sending domain. See [Resend invitation emails](/reference/runbooks/resend-invitation-emails).
 Whether an invitation email was delivered or bounced comes from Resend's webhooks, which reach the customer API at `/inbox/email`. Their signing secret, `POLLEN_RESEND_WEBHOOK_SECRET`, goes on the customer API, not the worker. Without it, an email shows as sent at most. For the setup, see [Resend invitation emails](/reference/runbooks/resend-invitation-emails).
 
 <Info>
   Not written down yet: a live Resend send. POL-105 tracks credentialed acceptance, sender DNS and signed callbacks.
 </Info>
+
+To try the OpenSanctions OFAC trial, run a local or staging worker with `POLLEN_SANCTIONS_PROVIDER=sandbox`, the worker secret `POLLEN_OPENSANCTIONS_TRIAL_API_KEY`, and `POLLEN_OPENSANCTIONS_TRIAL_FIXTURE_IDS`: the comma-separated UUIDs of the synthetic nonprofits and claims to screen. The worker refuses to start in that mode without both. A request for anything else is declined and stays unresolved. Before you start, confirm that the trial account has free credits and paid auto-recharge is off; Pollen cannot check either. Demo and prod cannot activate the trial. The steps are in [the runbook](/reference/runbooks/opensanctions-ofac-trial). `render.yaml` doesn't declare these settings yet.
 
 `POLLEN_TEST_EMAIL_RECIPIENT` is where an operator's test email goes (`sendTestEmail`). It must be one email address. Only the worker reads it, when it sends, and the address is never stored or logged. Without it, a test email is declined with `test_email_recipient_missing`, which still proves the round trip. `render.yaml` doesn't declare it yet.
 
