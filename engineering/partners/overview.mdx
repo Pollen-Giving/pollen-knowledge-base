@@ -23,13 +23,13 @@ Pollen relies on outside companies to do what it can't do itself: hold bank acco
 | PlanetScale | Postgres in AWS `us-east-1` | Decided (ADR 0015) | [PlanetScale](/engineering/partners/planetscale) |
 | Better Stack | Checks `/health` every minute and pages people | In use ([the runbook](/reference/runbooks/paging)) | [Incidents](/engineering/practices/incidents) |
 | Resend | Sends Pollen's email: the `email` provider interface, including sign-in codes and invitations from WorkOS | Chosen; the adapter is built (`src/providers/email/resend.ts`), credentials, sender DNS and signed callbacks are not (POL-105) | None yet |
-| Lob | Prints and posts mailed codes and invitation letters to a nonprofit's address on record: the `mail` provider interface | Chosen in ADR 0029; the adapter is built for Lob's Test mode only (`src/providers/mail/lob.ts`); no Live key | None yet |
+| Lob | Prints and posts mailed codes to a nonprofit's address on record: the `mail` provider interface | Under evaluation | None yet |
 | OpenSanctions | Screens nonprofits and the people acting for them against the two U.S. Treasury OFAC lists, as a hosted trial: the `sanctions` provider interface | Chosen for the trial (ADR 0029, POL-217); not wired up yet | None yet |
 | Airtable | Holds the team's list of landing-page sign-ups, saved by `POST /interest` while the visitor waits (not through the outbox) | In use (ADR 0008 and 0027); [the runbook](/reference/runbooks/landing-page-sign-ups) | [Outbox and inbox](/engineering/architecture/outbox-and-inbox#the-exceptions-signing-in-and-the-landing-pages-sign-up) |
 | Greptile | Reviews every pull request on the pollen repo and posts its findings | In use | [Code review](/engineering/practices/code-review#how-we-use-greptile) |
 
 <Info>
-  Not written down yet: an ADR recording Lob. Plaid, Resend and OpenSanctions are recorded in [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions). Their interfaces exist in `src/environment.ts`. The only adapters so far are Pollen's fakes, the Resend email adapter and the Lob adapter, which works with a Test key only; the `sanctions` interface has only a fake, and no OpenSanctions adapter yet.
+  Not written down yet: an ADR recording Lob. Plaid, Resend and OpenSanctions are recorded in [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions). Their interfaces exist in `src/environment.ts`. The only adapters so far are Pollen's fakes and the Resend email adapter; the `sanctions` interface has only a fake, and no OpenSanctions adapter yet.
 </Info>
 
 ## How Pollen talks to a provider
@@ -48,7 +48,7 @@ flowchart LR
 
 So a slow provider never holds a transaction open, and the effect's id, used as the provider's idempotency key, stops a retry sending a payment twice.
 
-Pollen's own fakes exist for Email, Sign-in, Identity, Sanctions, Mail and BankData (`src/providers/<interface>/fake.ts`), and serve them on staging and demo. Only the Email and Mail providers have real adapters: Resend (`src/providers/email/resend.ts`, used when `POLLEN_RESEND_API_KEY` and `POLLEN_RESEND_FROM` are set) and Lob in Test mode (`src/providers/mail/lob.ts`, used when `POLLEN_MAIL_PROVIDER` is `sandbox`); an operator's `sendTestEmail` goes through the outbox, the worker and the adapter, and comes back as actions. Where an interface has no adapter in an environment's mode, as in prod today, the worker never claims its effects and they wait as pending. Resend remembers an idempotency key for 24 hours, so the worker stops retrying a send before that ends and dead-letters it as `send_outcome_unknown` for a person to reconcile. See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
+Pollen's own fakes exist for Email, Sign-in, Identity, Sanctions, Mail and BankData (`src/providers/<interface>/fake.ts`), and serve them on staging and demo. Only the Email provider has a real adapter, Resend (`src/providers/email/resend.ts`, used when `POLLEN_RESEND_API_KEY` and `POLLEN_RESEND_FROM` are set); an operator's `sendTestEmail` goes through the outbox, the worker and the adapter, and comes back as actions. Where an interface has no adapter in an environment's mode, as in prod today, the worker never claims its effects and they wait as pending. Resend remembers an idempotency key for 24 hours, so the worker stops retrying a send before that ends and dead-letters it as `send_outcome_unknown` for a person to reconcile. See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
 
 ## Fakes, sandboxes and live keys
 

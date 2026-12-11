@@ -17,7 +17,7 @@ Pollen buys each check from a provider and keeps the job of deciding what the an
 | Sanctions (both OFAC lists) | OpenSanctions | A hosted trial, kept out of production until Pollen approves it. See [OpenSanctions OFAC trial](/reference/runbooks/opensanctions-ofac-trial). |
 | The person check | Stripe Identity | An ID document, a matching selfie and liveness. Replaced Plaid (ADR 0029's Stripe amendment). |
 | The bank account | Stripe Financial Connections | ADR 0029 chose Plaid; its amendment adds Stripe Financial Connections for the mail route, and that is the only bank-data adapter built. See [Stripe Financial Connections on staging](/reference/runbooks/stripe-financial-connections-on-staging). |
-| Letters (invitations and mailed codes) | Lob | Chosen in ADR 0029. The adapter is built for Lob's Test mode only, so no real letter is posted yet. |
+| Letters (invitations and mailed codes) | Lob | Chosen in ADR 0029. Its adapter isn't built yet. |
 | Email | Resend | Never evidence. |
 
 ## The checks, in order
