@@ -3615,6 +3615,17 @@ Answer:
     status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
+    byMail: boolean | null
+    steps: {
+      step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
+      status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
+      waitingOn: "nonprofit" | "pollen" | null
+      since: string (date-time) | null
+      attempts?: {
+        result: "passed" | "failed"
+        at: string (date-time)
+      }[]
+    }[]
     checks: {
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
@@ -3696,6 +3707,17 @@ Answer:
     status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
+    byMail: boolean | null
+    steps: {
+      step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
+      status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
+      waitingOn: "nonprofit" | "pollen" | null
+      since: string (date-time) | null
+      attempts?: {
+        result: "passed" | "failed"
+        at: string (date-time)
+      }[]
+    }[]
     checks: {
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
@@ -4916,6 +4938,7 @@ Params:
 ```
 {
   id: string (uuid)
+  expand?: "attempts"
 }
 ```
 
@@ -4952,6 +4975,17 @@ Answer:
     status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
+    byMail: boolean | null
+    steps: {
+      step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
+      status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
+      waitingOn: "nonprofit" | "pollen" | null
+      since: string (date-time) | null
+      attempts?: {
+        result: "passed" | "failed"
+        at: string (date-time)
+      }[]
+    }[]
     checks: {
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
@@ -4991,6 +5025,7 @@ Params:
   updatedSince?: string (date-time)
   cursor?: string
   limit?: string
+  expand?: "attempts"
 }
 ```
 
@@ -5028,6 +5063,17 @@ Answer:
       status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
       waitingOn: "nonprofit" | "pollen" | null
       decidedAt: string (date-time) | null
+      byMail: boolean | null
+      steps: {
+        step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
+        status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
+        waitingOn: "nonprofit" | "pollen" | null
+        since: string (date-time) | null
+        attempts?: {
+          result: "passed" | "failed"
+          at: string (date-time)
+        }[]
+      }[]
       checks: {
         name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
         outcome: "passed" | "requires_review" | "awaiting_result"

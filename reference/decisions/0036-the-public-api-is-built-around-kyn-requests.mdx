@@ -58,6 +58,33 @@ A **KYN request** (GLOSSARY.md) is a sponsor's request that a nonprofit be verif
 
 Every internal decision reason maps onto one of them. The confirmed adverse findings (impersonation, fabricated evidence, no officer authority, insisting on an unrelated account) are never public: a sponsor's view must not tip off a fraudster. In a Review, a finding that concerns one check (impersonation, no officer authority, an unrelated account, an ineligible organization) marks only `final_review`, in `checks` and `reasons` alike: its own check paired with `under_review` would name it, since no ordinary reason gives that pair. Nor does such a Review mark any other check `passed`, the one the finding is about included, nor fall back to a passed person check for `identity_check`: they read `awaiting_result`, which names no finding and claims nothing passed. So it differs from an ordinary final review in `checks`, never in `status` or `reasons`. A Review always has a reason, `under_review` on `final_review` when none is recorded. A Blocked claim shows no checks at all. Reasons come most actionable first: `needs_nonprofit_action`, then `evidence_unclear`, then `under_review`, then by check (POL-290).
 
+## Every step of KYN (POL-291)
+
+Arjun asked for each step of the nonprofit's KYN, and the result of each, on the request. `verification.steps` lists nine, always all of them, in this order (Q4: a fixed list, so a progress bar never checks whether a step is there):
+
+| Step                | What it covers (docs/flows/kyn-from-sponsor-lookup.md)                 |
+| ------------------- | ---------------------------------------------------------------------- |
+| `invitation`        | invited, then claimed                                                  |
+| `identity`          | ID document, selfie and liveness                                       |
+| `person_sanctions`  | the claimant's screening and its review                                |
+| `officer_authority` | listed as an officer, another officer confirms, or an IRS letter       |
+| `domain`            | an email link or DNS record, no domain, or a mismatch                  |
+| `bank_account`      | connected, owned by the charity, and a mailed code                     |
+| `conflicts`         | conflicts and account reuse across nonprofits, and their investigation |
+| `operator_review`   | the exception review; `not_needed` on the ordinary route               |
+| `decision`          | the final recheck, then Verified or Blocked                            |
+
+Each step is `{ step, status, waitingOn, since }`, with `status` one of `not_started`, `in_progress`, `passed`, `blocked`, `not_needed`. Step numbers stay internal, and eligibility stays in `eligibility.reasons`, not a step.
+
+- **Where the steps come from.** `decideClaim` applies the KYN rules and records each change to a step in `claim_steps` (append-only): every internal reason code belongs to one step (`src/kyn/steps.ts`), a step the rules still miss is owed. An owed step is `in_progress`, with its own `waitingOn`, once the steps it needs have passed (every step needs `identity`, `conflicts` needs `bank_account`, `operator_review` needs all the others), and `not_started` before: checks run side by side, so several can be in progress at once. The code never leaves the database or that module: only the step, its status and whose move it is. `kyn_request_steps` answers a sponsor with a lookup, as `kyn_request_checks` does, and adds `invitation` and `decision` from the invitations and the claim's lane. Pollen writes the rows in the action, and no trigger writes them.
+- **A blocked request marks the step that blocked it** (Q1, Arjun's answer: B). Its reasons stay the single `not_verifiable`. Known cost: the step can point at the finding. A blocked `bank_account` says the account wasn't the charity's, and a blocked `identity` points to impersonation. Arjun chose it so a sponsor can tell the person what to bring next time. Before the claim is Blocked, a confirmed adverse finding never shows: its step is `in_progress` on `pollen`, as an ordinary review of that step reads, and never `passed` (from the POL-286 review of #212).
+- **`conflicts` is a step of its own** (Arjun, against the recommendation to fold it into `decision`): a sponsor can tell Pollen is checking the claim against others. It shows only its status and whose move it is, never which pattern was found.
+- **No route name; `byMail`** (Q2). Once `verified`, `byMail` says whether the decision rested on a redeemed mailed code, never which route: the rules have no standard route yet, so every claim mails a code and an exception reads `true` like the mail route, and stays private. `false` waits for the standard route (an account at least 12 months old). Null before `verified`. GLOSSARY.md's Route entry says so.
+- **Attempts behind `expand=attempts`** (Q3), on get and on list: each step gains `attempts`, `{ result, at }`, every time it passed or an attempt at it failed (each failed ID check, at the time it was recorded; a step that stopped passing; a block). A pending check is no attempt. Left out, a step shows only where it stands.
+- **Every step change moves `updatedAt`** (Q5): `claim_steps` is a noted table, so a step's change reaches the change feed whether or not the caller expands.
+- **Claims from before POL-291.** An open claim gets its rows on the decision job's next run, so a step that passed earlier shows `since` the deploy. A Blocked one gets them once, from its finding (the job runs it once more). A Verified one has none: each step shows `passed` since its decision, and `operator_review` `not_needed` unless it took an exception.
+- **`decision`'s `since`** is when its lane began: deciding Review again on new evidence doesn't move it.
+
 ## The list is the change feed
 
 `GET /v1/kyn-requests?status=&ein=&updatedSince=&cursor=&limit=` answers `{ data, nextCursor, pollCursor }`, 50 a page and at most 100, in the order the requests' latest changes were made. A developer keeps the last page's `pollCursor` and asks again with it as `cursor`; a request reappears each time it changes. This is POL-285's monitor. `updatedSince` (strictly after `updatedAt`) is for a first catch-up, not for following.
