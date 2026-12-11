@@ -8,11 +8,11 @@ title: "Invitation limits and alerts"
 
 Invitations and reminders send a nonprofit a letter or an email, and through `/v1/` a sponsor's own system sends them with an API key (POL-246). So that a leaked key or a runaway script can't mass-mail nonprofits:
 
-- **The `invitations` limit** (`src/engine/rateLimits.ts`) counts `sendInvitation` and `remindInvitation` together: 50 an hour and 250 a day per key; 100 an hour and 500 a day per sponsor, its keys and members together. Past it, the action is refused with `rate_limited` (429) and the refusal is in the action log. A repeat with the same idempotency key isn't counted. A sponsor that needs more asks; the numbers change in review.
+- **The `invitations` limit** (`src/engine/rateLimits.ts`) counts `sendInvitation`, `remindInvitation`, `createKynRequest` and `remindKynRequest` together (a KYN request that only follows a nonprofit already invited spares the sponsor's count): 50 an hour and 250 a day per key; 100 an hour and 500 a day per sponsor, its keys and members together. Past it, the action is refused with `rate_limited` (429) and the refusal is in the action log. A repeat with the same idempotency key isn't counted. A sponsor that needs more asks; the numbers change in review.
 - **A nonprofit is invited once**, by any sponsor, and a reminder waits 72 hours after the last send.
 - **App log lines**, each with ids only and never an address: `api_key.action_done` (`action`, `keyId`, `sponsorId`) for every action a key runs, and `actions.rate_limited` (`action`, `limit`, `by`, `sponsorId`) for every refusal past a rate limit. `by` is the action log's `asked_by`: `api_client:<key id>` or `member:<member id>`.
 - **The `invitation volume` check** runs every 15 minutes and pings its heartbeat's `/fail`, with `last_reason` naming each cause:
-  - `invitations_rate_limited`: an invitation or reminder was refused past the limit. Each check counts refusals requested from 5 minutes before the last check started until 5 minutes before it started, so a refusal still committing as a check runs reaches the next one; the alert comes up to 20 minutes after the refusal. Someone is sending more than any real outreach needs.
+  - `invitations_rate_limited`: an invitation, a KYN request or a reminder of either was refused past the limit, from the dashboard or a key. Each check counts refusals requested from 5 minutes before the last check started until 5 minutes before it started, so a refusal still committing as a check runs reaches the next one; the alert comes up to 20 minutes after the refusal. Someone is sending more than any real outreach needs.
   - `invitation_surge`: a sponsor queued at least 40 letters and emails in the last hour, and more than three times its usual hour across the 28 days before. `jobs.invitation_surge` in the worker's logs names the sponsor.
 
   The next quiet check pings green again, so the alert resolves on its own; the incident in Better Stack is the record.
@@ -33,7 +33,7 @@ Invitations and reminders send a nonprofit a letter or an email, and through `/v
    ```sql
    select asked_by, sponsor_id, action, outcome, count(*)
    from action_log
-   where action in ('sendInvitation', 'remindInvitation')
+   where action in ('sendInvitation', 'remindInvitation', 'createKynRequest', 'remindKynRequest')
      and requested_at > now() - interval '1 day'
    group by 1, 2, 3, 4 order by 5 desc;
    ```

@@ -22,6 +22,8 @@ A sponsor's developer couldn't tell from v1 where a nonprofit was in KYN, or fro
 
 `GET /v1/lookups/{id}`, `POST /v1/nonprofits/{ein}/invitations` and `POST /v1/invitations/{id}/reminders` leave v1. The dashboard keeps inviting and reminding at `/actions/` as it does today; moving it onto KYN requests is a follow-up.
 
+_Amended by POL-307: the dashboard requests verification with `createKynRequest`, at `/actions/createKynRequest` with its session, so its request is the one `GET /v1/kyn-requests` lists, with the sponsor's reference in its metadata under `reference`. It still contacts a nonprofit again with `remindInvitation`, on the invitation its read shows: `remindKynRequest` is that same reminder on a request's invitation, and an invitation sent before POL-307 has no request to remind through._
+
 ## A KYN request is a new record
 
 A **KYN request** (GLOSSARY.md) is a sponsor's request that a nonprofit be verified: one record per `POST`, with the sponsor's metadata. It is not the Invitation renamed. Today a nonprofit gets one invitation, from whichever sponsor asks first, and a second sponsor's invitation is refused (`already_in_progress`). A request is the second sponsor's own record all the same. It sends the invitation only when the nonprofit has none and no claim; otherwise it records only the request, sends nothing, and follows the one invitation and the one claim. A nonprofit already verified through another sponsor reads `verified` at once: there is one verification of a nonprofit, which every sponsor's request reads. This is not O-08 (verify once, reuse across sponsors): there was never a second claim to reuse, and any sponsor could already see the stage.
