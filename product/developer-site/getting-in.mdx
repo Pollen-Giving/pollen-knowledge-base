@@ -26,6 +26,10 @@ The developer site has no sign-in of its own. People arrive from Pollen, already
   </Step>
 </Steps>
 
+<Info>
+  ADR 0037 moves the developer site to Fern, public and with no sign-in. Fern serves it at `docs-staging.pollengiving.com` first; at the cutover (POL-304) `developers.pollengiving.com` moves too. Until then this page describes our own site, which still serves `developers.` with its sign-in hand-off. After the cutover, anyone can read the docs, and only calling the API needs a key.
+</Info>
+
 <Note>
-  The staff console link isn't built yet. Staff use a test sponsor on staging. Rules: [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify)
+  The staff console link isn't built yet. Staff use a test sponsor on staging. Rules: [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify), amended by [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key)
 </Note>
