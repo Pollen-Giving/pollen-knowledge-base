@@ -7,7 +7,7 @@ description: "Look a nonprofit up, see what Pollen knows, and request verificati
   Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92).
 </Info>
 
-A lookup contacts nobody. Pollen only reaches out once the sponsor sends an invitation. In the MVP a sponsor's system does this through the public API (`lookUpNonprofit`, `sendInvitation`); these screens are the design.
+A lookup contacts nobody. Pollen only reaches out once the sponsor sends an invitation. A sponsor's system does this through the public API (`lookUpNonprofit`, then `createKynRequest`). The dashboard's **Request verification** runs the same `createKynRequest`, so a request made there is the one the API lists ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)). The screens below are the design.
 
 <Steps>
   <Step title="Look up">
@@ -25,7 +25,7 @@ A lookup contacts nobody. Pollen only reaches out once the sponsor sends an invi
     </Frame>
   </Step>
   <Step title="Request verification">
-    The sponsor adds its own reference and picks how Pollen reaches the nonprofit: one email to its own contact there, or one letter to one postal address. Never both, and officers' emails wait for a source (POL-100), so the design's "published email" isn't offered. **Add to list only** skips this. See [Invitations](/product/grant-flow/invitations#sending-the-invitation).
+    The sponsor adds its own reference and picks how Pollen reaches the nonprofit: one email to its own contact there, or one letter to one postal address. Never both, and officers' emails wait for a source (POL-100), so the design's "published email" isn't offered. **Add to list only** skips this. The sponsor's reference is kept on the request. If another sponsor already invited the nonprofit, the request follows that invitation and sends nothing. See [Invitations](/product/grant-flow/invitations#sending-the-invitation).
 
     <Frame>
       <img src="/images/sponsor-app/request-verification.png" alt="Request verification" />

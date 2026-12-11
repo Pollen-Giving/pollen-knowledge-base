@@ -38,7 +38,11 @@ Never both. Pollen checks the nonprofit's clearance and eligibility again before
 | `already_in_progress` | An invitation or claim for this nonprofit is already under way. |
 | `no_address`, `no_invitation_method` | No postal address for a letter, or no channel chosen. |
 
-Sending and reminding also count against a rate limit. See [Invitation limits and alerts](/reference/runbooks/invitation-limits-and-alerts).
+<Info>
+  The dashboard now requests verification with `createKynRequest`, as the public API does (ADR 0036, POL-307). It sends the invitation only when the nonprofit has none and no claim; otherwise it records the sponsor's request and follows the invitation already sent. It still reminds with `remindInvitation`; `remindKynRequest` is that same reminder on a request's invitation. The refusals above are `sendInvitation`'s; [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests) lists `createKynRequest`'s.
+</Info>
+
+Sending, requesting and reminding also count against a rate limit, from the dashboard or an API key. See [Invitation limits and alerts](/reference/runbooks/invitation-limits-and-alerts).
 
 ## When no one claims it
 
