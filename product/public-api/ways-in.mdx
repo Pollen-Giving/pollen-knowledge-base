@@ -7,7 +7,9 @@ description: "How a sponsor connects its systems to Pollen, and how we run the s
   Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). The developer site and staff console screens are proposed.
 </Info>
 
-A sponsor's systems call Pollen with an API key. With it they can look nonprofits up (`lookUpNonprofit`, `lookup`), invite them and remind them (`sendInvitation`, `remindInvitation`), and check who they are (`whoami`). Looking up and inviting need a grants key; a viewer key only reads. They can't move money or change who has access.
+A sponsor's systems call Pollen with an API key. With it they can look nonprofits up (`GET /v1/nonprofits/{ein}`), start KYN and remind with a KYN request (`POST /v1/kyn-requests`, `POST /v1/kyn-requests/{id}/reminders`), read requests (`GET /v1/kyn-requests`) and check who they are (`whoami`). Making a request needs a grants key; a viewer key only reads. They can't move money or change who has access.
+
+One call starts KYN: a sponsor needs no lookup first. If the EIN is on the IRS files, the request is made at once (`201`, with eligibility empty while the screening runs). If the nonprofit has no invitation yet, Pollen sends it once the screening says the nonprofit is eligible and clear. Not eligible or unclear, nothing is ever sent, and the sponsor asks again later ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)).
 
 ## Sponsor experience
 
