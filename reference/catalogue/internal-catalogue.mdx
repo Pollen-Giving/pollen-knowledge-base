@@ -177,6 +177,7 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`sponsorNonprofits`](#sponsornonprofits) | no | internal |
 | [`kynRequest`](#kynrequest) | no | `GET /v1/kyn-requests/{id}` (`getKynRequest`) |
 | [`kynRequests`](#kynrequests) | no | `GET /v1/kyn-requests` (`listKynRequests`) |
+| [`kynHistory`](#kynhistory) | no | internal |
 | [`sanctionsScreening`](#sanctionsscreening) | no | internal |
 | [`claimsToReview`](#claimstoreview) | no | internal |
 
@@ -5227,6 +5228,34 @@ Answer:
 ```
 
 Refuses: `no_such_kyn_request`, and the engine's own refusals.
+
+### kynHistory
+
+The history of a nonprofit's verification, for a sponsor, by its lookup of the nonprofit: each event newest first, with when, a plain sentence, who acted (your team by name, Pollen, Pollen's automatic checks, or the nonprofit) and its step. Never another sponsor, the claimant's name, an account or the route. Reading names your team's members, so each read is in the access log.
+
+Params:
+
+```
+{
+  lookupId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  events: {
+    at: string (date-time)
+    sentence: string
+    actor: "team" | "pollen" | "pollen_automatic" | "nonprofit"
+    memberName: string | null
+    step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision" | null
+  }[]
+}
+```
+
+Refuses: `no_such_lookup`, and the engine's own refusals.
 
 ### sanctionsScreening
 
