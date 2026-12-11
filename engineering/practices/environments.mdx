@@ -62,6 +62,8 @@ To send through Resend, set `POLLEN_RESEND_API_KEY` (a sending-only key) and `PO
   Not written down yet: a live Resend send. POL-105 tracks credentialed acceptance, sender DNS and signed callbacks.
 </Info>
 
+To try the OpenSanctions OFAC trial, run a local or staging worker with `POLLEN_SANCTIONS_PROVIDER=sandbox`, the worker secret `POLLEN_OPENSANCTIONS_TRIAL_API_KEY`, and `POLLEN_OPENSANCTIONS_TRIAL_FIXTURE_IDS`: the comma-separated UUIDs of the synthetic nonprofits and claims to screen. The worker refuses to start in that mode without both. A request for anything else is declined and stays unresolved. Before you start, confirm that the trial account has free credits and paid auto-recharge is off; Pollen cannot check either. Demo and prod cannot activate the trial. The steps are in [the runbook](/reference/runbooks/opensanctions-ofac-trial). `render.yaml` doesn't declare these settings yet.
+
 `POLLEN_TEST_EMAIL_RECIPIENT` is where an operator's test email goes (`sendTestEmail`). It must be one email address. Only the worker reads it, when it sends, and the address is never stored or logged. Without it, a test email is declined with `test_email_recipient_missing`, which still proves the round trip. `render.yaml` doesn't declare it yet.
 
 Every environment refuses a `DATABASE_URL` that connects as `postgres`. In a deployed one, the process also checks at start that its role isn't a superuser, has no `BYPASSRLS`, owns no table and belongs to `pollen_app`. Only the API gets `MIGRATION_DATABASE_URL`, the role that owns the tables.
