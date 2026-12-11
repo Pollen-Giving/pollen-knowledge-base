@@ -40,6 +40,8 @@ Operators sign in apart from sponsors and nonprofits, on a separate staff host. 
 
 On staging (`admin-staging.pollengiving.com`), staff sign in with their Pollen Google account alone: anyone at Pollen is an operator from their first sign-in, with no code and no passkey. Each sign-in uses a one-time nonce that Pollen issues, so a replayed Google token signs no one in. A step-up is a fresh Google sign-in. See [The staff host](/reference/runbooks/the-staff-host) and [Sign-in](/engineering/security/auth).
 
+Pollen keeps an operator's name, as their Google account gives it at each sign-in, so the staff console can show who is signed in and the record can name an operator in a sponsor's history. It never keeps their address, and the action log shows `[personal]` in the name's place.
+
 Operators can see across sponsors and nonprofits. Every action goes in the action log, and every read of protected data goes in the access log.
 
 <Info>

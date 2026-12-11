@@ -29,7 +29,7 @@ Hosted AuthKit offers only TOTP as a second factor. So Pollen builds its own sig
 
 ## Who doesn't use WorkOS
 
-**Pollen staff.** Operators sign in with Google, limited to Pollen's Workspace domain, then with a passkey registered with Pollen, on a separate admin host. A flaw in member sign-in can't produce a staff session.
+**Pollen staff.** Operators sign in with Google, limited to Pollen's Workspace domain, then with a passkey registered with Pollen, on a separate admin host. A flaw in member sign-in can't produce a staff session. Because Pollen can't ask WorkOS about staff, it keeps each operator's name, as their Google ID token gives it at each sign-in, on their staff record, and never their address (ADR 0016, amended by POL-95).
 
 **Sponsors' systems.** An **API client** authenticates with an **API key** Pollen issues, sent as `Authorization: Bearer` and checked against a hash in Pollen's own database (ADR 0018). WorkOS API keys were rejected: every request would need a call to WorkOS, so a WorkOS outage would take the API down, and WorkOS would see every secret.
 
