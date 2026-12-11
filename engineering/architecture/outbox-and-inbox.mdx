@@ -3,7 +3,7 @@ title: "Outbox and inbox"
 description: "How Pollen talks to providers without calling them inside an action."
 ---
 
-Pollen depends on outside providers: the bank that holds Pollen accounts, identity checks, bank data, print-and-mail, sanctions screening and email. Every exchange with them takes one of two paths. Pollen asks through the **outbox**, and providers speak to Pollen through the **inbox**. Nothing a provider says changes Pollen except through an action, and nothing in a request handler or an action waits on a provider, with two exceptions so far: signing in, and the landing page's sign-up. A third, for Plaid webhooks, is decided but not built.
+Pollen depends on outside providers: the bank that holds Pollen accounts, identity checks, bank data, print-and-mail, sanctions screening and email. Every exchange with them takes one of two paths. Pollen asks through the **outbox**, and providers speak to Pollen through the **inbox**. Nothing a provider says changes Pollen except through an action, and nothing in a request handler or an action waits on a provider, with two exceptions so far: signing in, and the landing page's sign-up. A third, for Plaid webhooks, is decided but not built, and a fourth, the Stripe Identity handoff link, is proposed.
 
 ## Why not just call the provider
 
@@ -54,6 +54,8 @@ The worker turns each event into an action keyed `inbox:<provider>:<event id>`. 
 
 A person signing in is waiting for their session, so they can't wait on the outbox. `POST /sign-in` (`src/api/sessions.ts`) calls the Sign-in provider interface to verify the code from WorkOS's sign-in, then runs the `signIn` action, which stays pure. It writes nothing unless WorkOS verified the code. Failed sign-ins arrive later as WorkOS events through the inbox.
 
+Customer sign-in has since grown (ADR 0008, amended by POL-160). The Google callback exchanges its code with WorkOS and starts an authenticator-app (TOTP) challenge, and submitting the code verifies that challenge against the same WorkOS user before `signIn` runs. A signed-in customer completing a fresh challenge before connecting a bank is the same exception.
+
 The landing page's sign-up is the other route that calls out while the visitor waits. `POST /interest` (`src/api/interest.ts`) saves the visitor's email and details to the team's Airtable list. A visitor isn't a party and runs no action, so there is no action to write an effect, and keeping their address in Pollen's database only to hand it on would store personal data Pollen doesn't need. If Airtable doesn't answer, the route answers 503 and the page offers an email to the team. The route imports only the sign-up list's interface (`src/providers/signUps/signUps.ts`).
 
 A guard test keeps every other route and every action from calling a provider (ADR 0008, amended by POL-69 and by the landing page's sign-up).
@@ -73,6 +75,8 @@ A dead effect or dead inbox event is not silent: a dead letters check in the wor
 Not every effect goes to a vendor. The DNS check and the officer and address checks are effects the worker answers itself (`dns` and `internal`). A claimant's sealed IRS letter reaches Pollen's own documents bucket through `POST /uploads/irsLetter` before `uploadIrsLetter` runs, because the bytes can't ride in an action's params ([ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)). That bucket is Pollen's own storage, not a provider interface.
 
 A third exception, besides signing in and the sign-up, is decided but not built. Plaid signs its webhooks with a rotating key that comes from an authenticated Plaid call, so the inbox may make that read-only call before accepting a Plaid event. It caches the key for at most 60 seconds, and answers 503 if it can't fetch it, so Plaid retries (ADR 0008, amended by ADR 0029). See [Plaid](/engineering/partners/plaid).
+
+A fourth is proposed, not decided (ADR 0008, POL-213). Once the authorization action has checked the signed-in claimant, `POST /identity/:claimId/handoff` reads the current Stripe Identity session for its single-use URL and hands it to the claimant without storing it, as Stripe directs. Creating the session and every evidence read still go through the worker. See [Stripe](/engineering/partners/stripe).
 
 <Info>
   Still planned: adapters for every interface but email; credentialed acceptance, sender DNS and signed callbacks for Resend (POL-105); contract suites run against vendor sandboxes nightly and at prod approval; and provider reads such as `prepareRelease`, which asks for the facts the release gate needs (the balance must be under 15 minutes old).

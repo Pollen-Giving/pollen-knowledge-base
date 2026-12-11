@@ -1,0 +1,48 @@
+---
+title: "Stripe"
+description: "Person checks and bank connection through Stripe, tried first on staging."
+---
+
+Before Pollen pays a nonprofit, it must know the person claiming it is real and that the bank account is the nonprofit's. ADR 0029 first picked Plaid for both. Its Stripe amendment (POL-213, POL-214) adds Stripe: Identity for the person check, and Financial Connections for the claimant's bank account on the ordinary mail route. Pollen buys the answers and keeps the job of deciding what they mean.
+
+<Note>
+  **What exists today.** Adapters exist in `src/providers/identity/stripe.ts` and `src/providers/bankData/stripe.ts`. Staging runs Identity in `sandbox` mode only, on Stripe's test keys, for synthetic acceptance (POL-218). Production would use live keys. Demo uses fakes.
+</Note>
+
+## The person check: Stripe Identity
+
+Pollen requires a government ID, a matching selfie and liveness. It accepts Stripe Identity's hosted document check with a required matching selfie as the evidence for all three.
+
+<Steps>
+  <Step title="A claim opens">The worker starts a Stripe session bound to the claim and the claimant's opaque Pollen id.</Step>
+  <Step title="The claimant completes it">A signed-in claimant asks the customer API for the hosted link at `POST /identity/:claimId/handoff`. The link is single-use and is never stored.</Step>
+  <Step title="Stripe tells Pollen">A signed webhook reaches `POST /inbox/identity`. It only wakes the worker.</Step>
+  <Step title="The worker checks">It fetches the session and its latest report itself. Both must require the matching selfie, and the report must belong to that session and show the document and selfie checks passed.</Step>
+</Steps>
+
+Pollen records the verified name and date of birth once, as protected data. The images stay with Stripe, and the person check yields no address. If the evidence can't be read or bound to the claimant, the worker retries, and a canceled session records a failed check. The link handoff is a proposed exception to ADR 0008 (see [Outbox and inbox](/engineering/architecture/outbox-and-inbox)).
+
+## The bank account: Financial Connections
+
+On the ordinary mail route, a Stripe collection identifies the account the claimant picks, limited to one checking or savings account, after a fresh WorkOS challenge. The worker creates the Stripe Customer and session, reads the exact account, and refreshes and reads its ownership. A connected account can receive the verification letter while ownership is pending.
+
+There is a limit. The independent check that the same receiving account isn't used by other nonprofits needs comparable bank-account identity (ADR 0014). Stripe's account id, holder names and last four digits don't establish that across separate Customers. With no supported equivalent, the claimant may still receive and redeem the letter, but the decision stays in Review, and an operator can't waive the check. The 180-day history shortcut stays off.
+
+<Info>
+  Not written down yet: Stripe's contract and price, and whether Stripe's bank collection replaces Plaid's account checks (ADR 0029's Plaid Link description) beyond the ordinary mail route.
+</Info>
+
+## What this means for your work
+
+- Store the outcome and Stripe's reference as evidence. Never store ID images.
+- Treat the verified name and date of birth as protected data. Stripe's results need a restricted key on the worker, and each service and environment gets its own key.
+- Never treat a finished hosted flow, a webhook or a redirect as a pass. The worker's own read of the session and report is the evidence.
+- Keep Stripe's single-use link out of the database and logs.
+- Both bank keys must belong to the same sandbox. A re-encryption run reports Stripe bank links still under an old key as refused, and they expire after 15 minutes ([the runbook](/reference/runbooks/stripe-financial-connections-on-staging)).
+
+## The full detail
+
+- [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions): the Stripe amendments and the Plaid original.
+- [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox): the proposed handoff exception.
+- [Plaid](/engineering/partners/plaid): the original design and sanctions.
+- [Glossary: Verifying](/reference/glossary/index#verifying): claim, evidence and lane.
