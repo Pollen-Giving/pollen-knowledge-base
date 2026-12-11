@@ -4863,7 +4863,7 @@ Refuses: `no_such_lookup`, and the engine's own refusals.
 
 ### sponsorLookup
 
-A sponsor's lookup with verification results by category and no evidence metadata.
+A sponsor's lookup with verification results by category and no evidence metadata, and the nonprofit's eligibility, verification, invitation, city and metadata as the API gives them (POL-306).
 
 Params:
 
@@ -4922,6 +4922,56 @@ Answer:
     kind: string
     outcome: string
   }[]
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
+  verification: {
+    status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+    waitingOn: "nonprofit" | "pollen" | null
+    decidedAt: string (date-time) | null
+    byMail: boolean | null
+    steps: {
+      step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
+      status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
+      waitingOn: "nonprofit" | "pollen" | null
+      since: string (date-time) | null
+      attempts?: {
+        result: "passed" | "failed"
+        at: string (date-time)
+      }[]
+    }[]
+    checks: {
+      name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
+      outcome: "passed" | "requires_review" | "awaiting_result"
+      since: string (date-time)
+    }[]
+    reasons: {
+      check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
+      code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
+      sentence: string
+    }[]
+  }
+  invitation: {
+    id: string (uuid)
+    state: "sent" | "claimed"
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+  } | null
+  city: string | null
+  metadata: { [key: string]: string }
 }
 ```
 
@@ -4929,7 +4979,7 @@ Refuses: `no_such_lookup`, and the engine's own refusals.
 
 ### sponsorNonprofits
 
-The nonprofits this sponsor has looked up, with their latest lookup and current stage.
+The nonprofits this sponsor has looked up, with their latest lookup and current stage, and each one's eligibility, verification, invitation, city and metadata as the API gives them (POL-306).
 
 Params:
 
@@ -4949,6 +4999,56 @@ Answer:
   }
   stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
   answer: "eligible" | "not_eligible" | "unclear" | null
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
+  verification: {
+    status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+    waitingOn: "nonprofit" | "pollen" | null
+    decidedAt: string (date-time) | null
+    byMail: boolean | null
+    steps: {
+      step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
+      status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
+      waitingOn: "nonprofit" | "pollen" | null
+      since: string (date-time) | null
+      attempts?: {
+        result: "passed" | "failed"
+        at: string (date-time)
+      }[]
+    }[]
+    checks: {
+      name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
+      outcome: "passed" | "requires_review" | "awaiting_result"
+      since: string (date-time)
+    }[]
+    reasons: {
+      check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
+      code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
+      sentence: string
+    }[]
+  }
+  invitation: {
+    id: string (uuid)
+    state: "sent" | "claimed"
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+  } | null
+  city: string | null
+  metadata: { [key: string]: string }
 }[]
 ```
 
