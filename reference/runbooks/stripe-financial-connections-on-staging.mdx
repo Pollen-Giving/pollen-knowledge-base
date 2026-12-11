@@ -8,9 +8,11 @@ title: "Stripe Financial Connections on staging"
 
 Use a Stripe sandbox for the ordinary KYN mail route (POL-214, POL-218). Set
 `POLLEN_BANK_DATA_PROVIDER=sandbox` on the customer API and worker. Set
-`POLLEN_STRIPE_BANK_PUBLISHABLE_KEY` on the API and
-`POLLEN_STRIPE_BANK_DATA_SECRET_KEY` in the worker’s Render secret store.
-Both keys must belong to the same sandbox. The worker creates a Customer and
+`POLLEN_STRIPE_PUBLISHABLE_KEY` on the API and `POLLEN_STRIPE_API_KEY` in the
+worker’s Render secret store. These are the same two settings Stripe Identity
+uses: one Stripe account serves every Stripe product, so Identity and BankData
+must be in the same mode, and the worker's one restricted key needs both
+products' permissions. The worker creates a Customer and
 a Financial Connections Session, retrieves the session and exact account,
 and refreshes and reads ownership under API version `2026-11-18.endive`.
 The claimant's bank screen requires a fresh WorkOS challenge. Its Stripe.js
@@ -18,3 +20,45 @@ collection is limited to one checking or savings account. A connected account
 can receive the verification letter while ownership is pending. The ordinary
 decision still requires cross-nonprofit reuse evidence. The 180-day shortcut
 is disabled.
+
+### Run the backend mail walkthrough locally
+
+With Node 24, the repository dependencies and local Postgres available, set
+`DATABASE_URL` to the local test server and run:
+
+```sh
+node --test test/stripe-verified-walkthrough.test.ts
+```
+
+The runner creates a disposable database, applies the full migration chain and
+opens a synthetic claim. It confirms the organization email, records a selected
+bank account, redeems the code from the local post office and submits step 13
+as an operator. It checks the recorded mail decision and reviewer count. Cases
+with a second claimant, an unsupported identifier or a different comparison
+scope exercise the Review outcome.
+
+For a fresh hosted Stripe bank selection, use Google Chrome and two keys from
+one sandbox. The environment file should define
+`POLLEN_STRIPE_PUBLISHABLE_KEY` and, as `POLLEN_STRIPE_API_KEY`, a restricted
+test secret with access to Customers, Financial Connections sessions, accounts
+and ownership, and PaymentMethods.
+
+```sh
+POLLEN_TEST_HOSTED_STRIPE_BANK=1 node --env-file=.env.local --test test/stripe-verified-walkthrough.test.ts
+```
+
+This run creates a test Customer, opens Stripe.js, selects the Law Partnership
+fixture and checks its bank-reported owner against the synthetic directory
+entry. It creates an unattached test PaymentMethod to read the fingerprint. A second synthetic nonprofit connects the same test account in a fresh session. The runner checks that the account references differ, both protected instrument indexes match and the second claim stays in Review.
+The production bank adapter, worker, assessment and operator action all run
+locally. Identity, step-up, public records, sanctions, email and postal mail
+use fixtures in this walkthrough.
+
+The sandbox consent version `stripe-bank-reuse-v2` permits comparing an ordinary
+account-number fingerprint. The worker stores keyed indexes for the sandbox
+credential scope and instrument. A different credential could point to another
+sandbox, so rotation requires re-establishing comparison coverage. A missing
+fingerprint, a tokenized number, a legacy routing/account index on another
+nonprofit, or a detected duplicate holds the new claim in Review. Existing
+ownership-only grants continue to support letters. The live integration uses
+ownership-only sessions pending a separate production decision.

@@ -46,7 +46,7 @@ Solid lines are declared in the repo. Dashed lines are decided, partly built, or
 
 ## The shield: Cloudflare
 
-ADR 0020 puts Cloudflare in front of every public host that reaches Render, from the first deploy. Each environment's API answers at its own hosts: staging at `staging.`, `sponsor-staging.` and `nonprofit-staging.`, demo at `demo.`, `sponsor-demo.` and `nonprofit-demo.`, and prod at `www.pollengiving.com` (ADR 0030; there is no `app.`). Each customer host acts for one party. The staff hosts (`admin.` and so on) come with POL-95, and `api.` later. Cloudflare handles floods, managed firewall rules and bots. The app still decides who is calling. On prod, `www.` serves the landing page, and the apex redirects there (ADR 0027). See [The Cloudflare shield](/engineering/networking/cloudflare).
+ADR 0020 puts Cloudflare in front of every public host that reaches Render, from the first deploy. Each environment's API answers at its own hosts: staging at `staging.`, `sponsor-staging.` and `nonprofit-staging.`, demo at `demo.`, `sponsor-demo.` and `nonprofit-demo.`, and prod at `www.pollengiving.com` (ADR 0030; there is no `app.`). Each customer host acts for one party. Staging has a staff host, `admin-staging.` (POL-257), served by its own service, `pollen-staff-staging`. Prod's `admin.` isn't set up, and `api.` comes later. Cloudflare handles floods, managed firewall rules and bots. The app still decides who is calling. On prod, `www.` serves the landing page, and the apex redirects there (ADR 0027). See [The Cloudflare shield](/engineering/networking/cloudflare).
 
 ## The front door: a Render custom domain
 
