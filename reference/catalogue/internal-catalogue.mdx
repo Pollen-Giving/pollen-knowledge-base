@@ -4141,7 +4141,7 @@ Refuses: `no_such_member`, and the engine's own refusals.
 
 ### claimInvitation
 
-Public facts about this nonprofit and the signed-in claimant's own next step: their bank account, their latest letter, or that their claim was Blocked. Asked by nonprofit, or by the claimant's own claim (POL-277).
+Public facts about this nonprofit and the signed-in claimant's own next step: their bank account, their latest letter, or that their claim was Blocked. Asked by nonprofit, by the claimant's own claim (POL-277), or by the claimant's own domain check, for its emailed link's page (POL-202).
 
 Params:
 
@@ -4149,6 +4149,7 @@ Params:
 {
   nonprofitId?: string (uuid)
   claimId?: string (uuid)
+  domainCheckId?: string (uuid)
 }
 ```
 

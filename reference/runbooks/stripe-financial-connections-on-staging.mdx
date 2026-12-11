@@ -8,9 +8,11 @@ title: "Stripe Financial Connections on staging"
 
 Use a Stripe sandbox for the ordinary KYN mail route (POL-214, POL-218). Set
 `POLLEN_BANK_DATA_PROVIDER=sandbox` on the customer API and worker. Set
-`POLLEN_STRIPE_BANK_PUBLISHABLE_KEY` on the API and
-`POLLEN_STRIPE_BANK_DATA_SECRET_KEY` in the worker’s Render secret store.
-Both keys must belong to the same sandbox. The worker creates a Customer and
+`POLLEN_STRIPE_PUBLISHABLE_KEY` on the API and `POLLEN_STRIPE_API_KEY` in the
+worker’s Render secret store. These are the same two settings Stripe Identity
+uses: one Stripe account serves every Stripe product, so Identity and BankData
+must be in the same mode, and the worker's one restricted key needs both
+products' permissions. The worker creates a Customer and
 a Financial Connections Session, retrieves the session and exact account,
 and refreshes and reads ownership under API version `2026-11-18.endive`.
 The claimant's bank screen requires a fresh WorkOS challenge. Its Stripe.js
@@ -37,10 +39,9 @@ scope exercise the Review outcome.
 
 For a fresh hosted Stripe bank selection, use Google Chrome and two keys from
 one sandbox. The environment file should define
-`POLLEN_STRIPE_BANK_PUBLISHABLE_KEY` and a restricted test secret with access
-to Customers, Financial Connections sessions, accounts and ownership, and
-PaymentMethods. The runner reads `POLLEN_STRIPE_BANK_DATA_SECRET_KEY` or the
-existing sandbox `POLLEN_STRIPE_IDENTITY_API_KEY` when it has those permissions.
+`POLLEN_STRIPE_PUBLISHABLE_KEY` and, as `POLLEN_STRIPE_API_KEY`, a restricted
+test secret with access to Customers, Financial Connections sessions, accounts
+and ownership, and PaymentMethods.
 
 ```sh
 POLLEN_TEST_HOSTED_STRIPE_BANK=1 node --env-file=.env.local --test test/stripe-verified-walkthrough.test.ts
