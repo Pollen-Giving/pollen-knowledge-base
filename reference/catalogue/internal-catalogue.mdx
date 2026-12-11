@@ -12,6 +12,9 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 
 | Action | Who may run it | Two-person: who approves | Step-up | Needs a person | Served at |
 | --- | --- | --- | --- | --- | --- |
+| [`askForHelp`](#askforhelp) | visitor | no | no | yes | internal |
+| [`recordHelpRequestEmail`](#recordhelprequestemail) | provider | no | no | no | internal |
+| [`recordHelpRequestEmailEvent`](#recordhelprequestemailevent) | provider | no | no | no | internal |
 | [`queueWorkosEmail`](#queueworkosemail) | provider | no | no | no | internal |
 | [`recordWorkosEmail`](#recordworkosemail) | provider | no | no | no | internal |
 | [`requestClaimSuccession`](#requestclaimsuccession) | person | no | no | yes | internal |
@@ -195,6 +198,86 @@ Besides its own codes, any action or read can be refused by the engine itself.
 ## What each action does
 
 A two-person action answers its Approval when proposed; this is its answer once carried out.
+
+### askForHelp
+
+Someone who can't sign in asks Pollen for help: their work email, what it's about and what happened. Pollen support gets it by email and replies to that address.
+
+Params:
+
+```
+{
+  email: string
+  about: "second step" | "password email" | "invitation" | "something else"
+  details: string
+  party?: "sponsor" | "nonprofit"
+}
+```
+
+Answer:
+
+```
+{
+  sent: true
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### recordHelpRequestEmail
+
+Records the Email provider's answer to a help request emailed to Pollen support: sent, or declined, which alerts.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  sent: boolean
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### recordHelpRequestEmailEvent
+
+Records the Email provider's event about a help request's email to Pollen support: a bounce, which alerts, since the person was told it was sent.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  event: "delivered" | "bounced"
+}
+```
+
+Answer:
+
+```
+{
+  recorded: boolean
+}
+```
+
+Refuses: only with the engine's own refusals.
 
 ### queueWorkosEmail
 
