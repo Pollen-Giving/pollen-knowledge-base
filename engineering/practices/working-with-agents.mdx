@@ -24,9 +24,9 @@ The domain docs are what an agent reads before it builds or changes a feature:
 - `GLOSSARY.md` holds the words, and `docs/adr/` the hard-to-reverse decisions.
 - `docs/rules/<version>.md` holds what a KYN rules version decides. It is generated from the rules code, so change the code and regenerate.
 
-An agent reads only what is merged on `main`. An open pull request on `docs/product/` is a proposal under discussion. It cites requirement IDs (such as `F-A7`) in issue titles, commit messages and test names, builds the **MVP** requirements now, and asks the owner about anything marked **To confirm**. If the code shows a requirement is wrong, it changes `docs/product/<area>.md` in the same pull request and says so in the description. When its work contradicts a requirement or an ADR, or those disagree with each other or the code, it says so rather than silently picking one.
+An agent reads only what is merged on `main`: an open pull request on `docs/product/` is still a proposal. The agent cites requirement IDs (such as `F-A7`) in its work, builds to each requirement's scope, and asks about what is still undecided. If the code shows a requirement is wrong, it fixes the requirement in the same pull request. When its work contradicts a requirement or an ADR, or those disagree with each other or the code, it says so rather than silently picking one. [Domain docs](/reference/engineering/domain) has the detail.
 
-All of these files are synced into this handbook under **Reference**, so you can read them here. The handbook has its own `AGENTS.md` too, for agents that edit the handbook. It says that pages under `reference/` are synced from pollen and must never be edited here. The site's assistant follows `.mintlify/Assistant.md`, which tells it to trust the reference pages over handbook pages and never guess at a rule.
+The files in the table are synced into this handbook under **Reference**, so you can read them here. The handbook has its own `AGENTS.md` too, for agents that edit the handbook. It says that pages under `reference/` are synced from pollen and must never be edited here. The site's assistant follows `.mintlify/Assistant.md`, which tells it to trust the reference pages over handbook pages and never guess at a rule.
 
 ## The skills we plan and build with
 
@@ -59,7 +59,6 @@ Agents keep issues readable for people. Long agent detail, such as plans, file l
 - Only label an issue `ready-for-agent` when it is fully specified. Otherwise use `needs-info` or `ready-for-human`.
 - An agent's pull request needs the same one approval as anyone's before it reaches `main`.
 - To change a rule an agent follows, change its file in pollen through a pull request. Never edit the copy under `reference/` in the handbook: the next sync overwrites it and a check fails the commit.
-- Cite requirement IDs in your own issue titles, commits and test names too, so searching for an ID finds the requirement, the work and its test.
 - When an agent uses a word the glossary lists under _Avoid_, correct it. The glossary is the agent's vocabulary as well as yours.
 
 ## The full detail
