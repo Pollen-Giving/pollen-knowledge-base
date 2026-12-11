@@ -18,6 +18,8 @@ A sponsor admin or grants member looks a nonprofit up by EIN (`lookUpNonprofit`)
 
 Not eligible ends there: the sponsor sees the reasons, and no one at the nonprofit is contacted.
 
+**Asking again.** A sponsor has at most one current lookup of a nonprofit, and asking again returns it rather than recording a new one. A clear lookup stays current while a fresher screening of the nonprofit is clear too, even one someone else started, because the sponsor would see the same answer. It also stays current while a newer screening is running, or after one failed or was declined, as long as its own clearance is under 30 days old. So asking again never starts a new screening just because someone else screened the nonprofit. An unclear or matching screening still makes a new lookup, since an operator settles it against its own lookup. When new IRS records make a lookup stale inside those 30 days, the new lookup rests on the clearance already held, and no screening provider is called. Only an expired or missing clearance starts a screening. See [ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue).
+
 Runbook: [Lookups and invitations](/reference/runbooks/lookups-and-invitations).
 
 ## Sending the invitation
