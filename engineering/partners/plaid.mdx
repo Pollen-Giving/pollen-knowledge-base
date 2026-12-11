@@ -6,7 +6,7 @@ description: "Person checks and bank data: what Plaid does for Pollen."
 Before Pollen pays a nonprofit, it must know that the person claiming it is real and that the bank account is the nonprofit's. ADR 0029 picks Plaid for both, each in its own product: Identity Verification for the person check, and Auth, Identity and Transactions for the bank account. Sanctions screening is not Plaid's: POL-217 amended ADR 0029 to use an OpenSanctions hosted trial limited to OFAC (see [Partners & vendors](/engineering/partners/overview)). Pollen buys the answers and keeps the job of deciding what they mean. This page explains what Pollen keeps from each check, what it never keeps, and where else a check turns up.
 
 <Note>
-  **Stripe now covers the person check.** ADR 0029's Stripe Identity amendment (POL-213) marks the Plaid person check below as the original design, superseded, and adds Stripe Financial Connections to the ordinary mail route (POL-214). See [Stripe](/engineering/partners/stripe). Sanctions screening is unchanged.
+  **The vendor rule.** ADR 0029, amended 2026-12-08, says Stripe comes first: Stripe Identity for the claimant and Stripe Financial Connections for the bank account. Plaid is only for the gaps Stripe leaves. OpenSanctions does the OFAC check (POL-217), and Lob does mail. Where Plaid is used, the rules below still hold. The code has Stripe adapters for `identity` and `bankData` (`src/providers/identity/stripe.ts`, `src/providers/bankData/stripe.ts`) and none for Plaid, so read the rest of this page as the rules for any Plaid use. What is built today is in [Verification](/product/grant-flow/verification).
 </Note>
 
 <Note>

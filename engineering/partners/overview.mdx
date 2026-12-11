@@ -14,7 +14,7 @@ Pollen relies on outside companies to do what it can't do itself: hold bank acco
 | Provider | What it does for Pollen | Status | Page |
 | --- | --- | --- | --- |
 | Increase | The bank that holds each nonprofit's Pollen account and moves payments | Named in the ADRs; other banks under research | [Banking partner](/engineering/partners/banking) |
-| Plaid | Person checks on whoever claims a nonprofit (Identity Verification), and the exact bank account with its owner names and history | Decided (ADR 0029); not built yet | [Plaid](/engineering/partners/plaid) |
+| Plaid | Person checks on whoever claims a nonprofit (Identity Verification), and the exact bank account with its owner names and history | Decided (ADR 0029), but since its 2026-12-08 amendment Stripe comes first and Plaid is only for the gaps Stripe leaves; no Plaid adapter is built | [Plaid](/engineering/partners/plaid) |
 | Stripe | The person check (Identity) and, on the ordinary mail route, the claimant's bank account (Financial Connections) | Amends ADR 0029 (POL-213, POL-214); staging acceptance is POL-218 | [Stripe](/engineering/partners/stripe) |
 | Basis Theory | The vault: carries the control person's SSN and bank documents to the bank | Decided (ADR 0017) | [Vault](/engineering/security/vault) |
 | WorkOS | Sign-in for sponsor and nonprofit members | Decided (ADR 0016) | [WorkOS](/engineering/partners/workos) |
