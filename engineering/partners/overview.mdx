@@ -63,6 +63,10 @@ Each provider interface runs in one of three modes: `fake` (Pollen's own stand-i
 
 The API and the worker refuse to start on a setting that breaks these rules.
 
+<Note>
+  Before you send a staging letter through Lob, set the Lob account's **US address strictness** to **Relaxed**. A Test key never verifies an address, so under Strict and Normal Lob refuses every letter with `failed_deliverability_strictness`. Pollen records that as an address the mail provider declined, and the claimant's page says the letter wasn't sent. Fix the setting, then reissue the letter from the staff host. The steps are in [the runbook](/reference/runbooks/submitting-a-test-invitation-letter).
+</Note>
+
 ## What this means for your work
 
 - Never call a provider from inside an action or a request handler. Queue an outbox effect, and record the answer in a new action.
