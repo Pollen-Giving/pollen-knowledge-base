@@ -38,7 +38,7 @@ Invitations and reminders send a nonprofit a letter or an email, and through `/v
    group by 1, 2, 3, 4 order by 5 desc;
    ```
 
-   For `api_client:<key id>`, `select sponsor_id, label, issued_by_member_id, state from api_keys where id = '<key id>'` names the key and the admin who issued it.
+   For `api_client:<key id>`, `select sponsor_id, label, issued_by_member_id, issued_by_operator_id, state from api_keys where id = '<key id>'` names the key and who issued it: an admin of the sponsor, or an operator who made it for the sponsor from the staff console and handed its secret over.
 
 2. Call the sponsor's admin. If they don't recognize the volume, they revoke the key at once with `revokeApiKey` and its `keyId` (`POST /actions/revokeApiKey` on the sponsor host, signed in; the dashboard has no screen for keys yet). It stops working on the next request, and its rotated key's overlap ends too. They issue a new key when they have found the cause. Until then the limit holds it to the numbers above.
 3. Only a sponsor admin can revoke a key today. If none can be reached and mail is still going out, the limit caps it at 250 a day per key and 500 per sponsor; an emergency revoke by hand is a break-glass write (above), recorded on its issue.

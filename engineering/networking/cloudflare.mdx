@@ -18,7 +18,8 @@ Render already runs on Cloudflare, and it supports a Cloudflare-proxied custom d
 | `staging.`, `sponsor-staging.`, `nonprofit-staging.` | The staging API: landing page, and the sponsor and nonprofit hosts | Declared in `render.yaml` |
 | `demo.`, `sponsor-demo.`, `nonprofit-demo.` | The demo API, the same three | Declared in `render.yaml` |
 | `www.pollengiving.com` | The prod API, and the landing page | Declared in `render.yaml` |
-| The staff hosts (`admin.` and so on) | Operators' sign-in and screens | With POL-95 |
+| `admin-staging.` | The staging staff host: operators' sign-in and screens | Declared in `render.yaml` (POL-257) |
+| `admin.` (prod) | Operators' sign-in and screens | Not set up: prod has a Cloudflare Access application but no record or service |
 | `api.` | The public API, as a second Render service | When the public API exists |
 
 All hosts are under `pollengiving.com`, and there is no `app.` (ADR 0030). The prod API answers `www.` with the landing page, and the apex redirects there (ADR 0027). Prod's `sponsor.` and `nonprofit.` stay on Vercel as DNS-only records until POL-148, so they are not shielded yet. Each environment's transform rule lists that environment's hosts exactly, so a host left out answers `forbidden` to everything but `/health`; the runbook's "Adding a host" has the steps. `www` and the apex moved off Vercel on 2026-12-02: `www` is a proxied record to the prod service, and the apex is proxied only for the redirect. The handbook (on Mintlify) is not part of this decision, and neither is the developer site at `developers.` (ADR 0031), which is DNS only like `handbook.` because Mintlify runs its own edge. The other hosts on Vercel aren't either, but the plan is to move them to Render behind Cloudflare too, which would put every Pollen host behind this shield. See [How traffic flows](/engineering/networking/overview#the-website-and-other-vercel-hosts).
@@ -48,7 +49,7 @@ Everything that depends on who is calling stays in the app (ADR 0019). The dashb
 
 ## Stricter rules on the staff admin host
 
-The staff admin host gets tighter Cloudflare rules, such as allowing only the US. These sit on top of staff sign-in, which is Google limited to Pollen's Workspace domain and then a passkey registered with Pollen (ADR 0016). The shield narrows who can try; it never replaces sign-in.
+The staff admin host gets tighter Cloudflare rules, such as allowing only the US. On staging, `admin-staging.` has its own rule that blocks every country but the US, and it sits behind the same Cloudflare Access application as the other staging hosts, so an operator passes Access, then Google, then the passkey. These sit on top of staff sign-in, which is Google limited to Pollen's Workspace domain and then a passkey registered with Pollen (ADR 0016). The shield narrows who can try; it never replaces sign-in.
 
 ## What Cloudflare sees and logs
 
@@ -99,11 +100,11 @@ Every response carries a `cf-ray` header you can search in Cloudflare's Security
 ## What's built today
 
 <Note>
-  Checked against the code, `render.yaml` and the runbook on 2026-12-03. Built: the origin check in `src/api/app.ts`, the start-up rule in `src/environment.ts`, and `render.yaml`, which gives each API its custom domains and declares `POLLEN_ORIGIN_SECRET`. Each `onrender.com` address is off (`renderSubdomainPolicy: disabled`), and Better Stack checks `/health` on the custom domains. Not built: the `api.` service and the staff hosts. The Cloudflare account, DNS records and transform rules are dashboard settings, so the sources can't confirm they are in place.
+  Checked against the code, `render.yaml` and the runbook on 2026-12-03. Built: the origin check in `src/api/app.ts`, the start-up rule in `src/environment.ts`, and `render.yaml`, which gives each API its custom domains and declares `POLLEN_ORIGIN_SECRET`. Each `onrender.com` address is off (`renderSubdomainPolicy: disabled`), and Better Stack checks `/health` on the custom domains. Also built: `pollen-staff-staging` and its host `admin-staging.` in `render.yaml`. Not built: the `api.` service and prod's staff host. The Cloudflare account, DNS records and transform rules are dashboard settings, so the sources can't confirm they are in place.
 </Note>
 
 <Info>
-  Not written down yet: the staff admin host's name; which host providers' webhooks will use and how bot filtering lets them through; and whether the Cloudflare records and rules for the new staging and demo hosts are in place (dashboard settings).
+  Not written down yet: prod's staff host (`admin.` has an Access application but no DNS record or service); which host providers' webhooks will use and how bot filtering lets them through; and whether the Cloudflare records and rules for the new staging and demo hosts are in place (dashboard settings).
 </Info>
 
 ## What this means for your work

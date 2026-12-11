@@ -72,6 +72,10 @@ If a person asks for another party's row, they get "no such …", which doesn't 
   </Step>
 </Steps>
 
+## One public lookup: the nonprofit directory
+
+The signed-out nonprofit invitation page shows a nonprofit's legal name and EIN, found by its UUID (ADR 0007, POL-196). The directory function uses the public-directory scope for that one lookup and then restores the asking scope. It reads the nonprofit directory whatever the invitation or claim state. Claimant progress still needs a signed-in owner.
+
 ## What this means for your work
 
 - Never filter by sponsor, nonprofit or person in application code. Declare the table's owner in the schema, with `readOnly` for a party that may only read its rows.

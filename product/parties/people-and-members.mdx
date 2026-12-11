@@ -38,12 +38,14 @@ The rules that hold on both sides:
 2. Pollen sends Sam the email itself. WorkOS's own emails are turned off.
 3. Sam signs in with that address. WorkOS tells Pollen that Sam accepted, and only then does Sam join the team. If this is Sam's first time, Pollen adds Sam as a person too.
 
+If WorkOS already knows Sam's address, it refuses to invite Sam again. Pollen then asks WorkOS for that person. If WorkOS has verified the address is theirs, Sam stays invited, with the address kept, and gets the same invitation email as anyone else. Sam joins when Sam signs in on the sponsor host, and only that sign-in can join them. While a member is invited, the team lists show how their invitation email stands: queued, sent, delivered, bounced or refused. An operator can send an invitation again (`resendMemberInvitation`).
+
 Pollen never joins someone to a team just because an email address matches. The join comes only from WorkOS confirming that the person invited is the person who signed in. The address is kept only until Sam joins, and never appears in Pollen's records of what happened.
 
 An admin can change a member's role, or remove a member, at any time. Removing someone who hasn't joined yet cancels their place before they ever sign in. A person who belongs to several teams sees all of them after signing in, and chooses which one to act for.
 
 <Note>
-  **Built so far:** for sponsor teams, an operator inviting the first member (`inviteFirstMember`), then the sponsor's admins inviting, changing roles, removing and resetting factors, each with a step-up. Still to come: nonprofit teams, an operator's approval for a new admin, and the team screens.
+  **Built so far:** for sponsor teams, an operator inviting the first member (`inviteFirstMember`) and anyone after that, in any role (`inviteSponsorMember`), and the sponsor's admins inviting, changing roles, removing and resetting factors, each with a step-up. Still to come: nonprofit teams, an operator's approval for a new admin, and the team screens.
 </Note>
 
 ## Signing in

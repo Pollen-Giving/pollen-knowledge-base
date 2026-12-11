@@ -29,7 +29,7 @@ Hosted AuthKit offers only TOTP as a second factor. So Pollen builds its own sig
 
 ## Who doesn't use WorkOS
 
-**Pollen staff.** Operators sign in with Google, limited to Pollen's Workspace domain, then with a passkey registered with Pollen, on a separate admin host. A flaw in member sign-in can't produce a staff session.
+**Pollen staff.** Operators sign in with Google, limited to Pollen's Workspace domain, then with a passkey registered with Pollen, on a separate admin host. A flaw in member sign-in can't produce a staff session. Because Pollen can't ask WorkOS about staff, it keeps each operator's name, as their Google ID token gives it at each sign-in, on their staff record, and never their address (ADR 0016, amended by POL-95).
 
 **Sponsors' systems.** An **API client** authenticates with an **API key** Pollen issues, sent as `Authorization: Bearer` and checked against a hash in Pollen's own database (ADR 0018). WorkOS API keys were rejected: every request would need a call to WorkOS, so a WorkOS outage would take the API down, and WorkOS would see every secret.
 
@@ -39,7 +39,15 @@ Hosted AuthKit offers only TOTP as a second factor. So Pollen builds its own sig
 | Operators (Pollen staff) | Google, then a Pollen passkey |
 | A sponsor's system | A Pollen-issued API key |
 
-None of this is built yet. The `signIn` provider interface is named in `src/environment.ts`, and nothing implements it.
+## Customer Google sign-in and the authenticator step
+
+Pollen now has a WorkOS adapter (`src/providers/signIn/workos.ts`), and the customer API has a Google route for claimant sign-in. `POST /sign-in/google` starts Google through WorkOS, and the Pollen session is issued only after a completed WorkOS authenticator-app (TOTP) grant. Before connecting a bank, the claimant takes a fresh challenge at `POST /step-up/totp/start` and `/step-up/totp/verify`, which stamps the session for five minutes (ADR 0008, amended by POL-160). [The runbook](/reference/runbooks/workos-customer-google-sign-in-in-staging) covers staging, which needs one redirect URI on the nonprofit staging host, a staging WorkOS client and key, and a `session.revoked` webhook to `/inbox/signIn`.
+
+ADR 0016, amended by ADR 0030 (POL-172), also puts customer passkeys on Pollen's own screens, with the relying party ID `pollengiving.com` shared by the sponsor and nonprofit hosts. WorkOS keeps Google, Microsoft, email codes, SAML, TOTP and SMS. Staff passkeys stay specific to the staff host.
+
+<Info>
+  Not written down yet: when WorkOS's own emails are switched off. The runbook says to do it once Pollen's Resend path for codes and invitations is verified (POL-186).
+</Info>
 
 ## What this means for your work
 
@@ -48,6 +56,7 @@ None of this is built yet. The `signIn` provider interface is named in `src/envi
 - Never let WorkOS send email. Sign-in codes and invitations go through the outbox like any other email.
 - Save only metadata from WorkOS events. No email, IP address or user agent reaches the inbox.
 - Never route staff sign-in or API keys through WorkOS.
+- Treat query strings on `/sign-in/callback` as secrets when exporting or enabling proxy access logs. Pollen's app logs no authorization codes, pending authentication tokens or TOTP answers.
 
 ## The full detail
 
