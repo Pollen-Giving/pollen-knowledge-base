@@ -100,7 +100,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`reencryptDocument`](#reencryptdocument) | job | no | no | no | internal |
 | [`addOperatorEvidence`](#addoperatorevidence) | operator | no | yes | yes | internal |
 | [`reviewKynEvidence`](#reviewkynevidence) | operator | no | yes | yes | internal |
-| [`startStripeBankLink`](#startstripebanklink) | person | no | yes | yes | internal |
+| [`startStripeBankLink`](#startstripebanklink) | person | no | yes, 15 minutes | yes | internal |
 | [`recordStripeBankLink`](#recordstripebanklink) | provider | no | no | no | internal |
 | [`connectBankAccount`](#connectbankaccount) | person | no | yes | yes | internal |
 | [`recordBankConnection`](#recordbankconnection) | provider | no | no | no | internal |
@@ -131,6 +131,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`createKynRequest`](#createkynrequest) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests` (`createKynRequest`) |
 | [`remindKynRequest`](#remindkynrequest) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/reminders` (`createKynRequestReminder`) |
 | [`sendWaitingKynInvitations`](#sendwaitingkyninvitations) | provider | no | no | no | internal |
+| [`advanceTestKynRequest`](#advancetestkynrequest) | job | no | no | no | internal |
 | [`approve`](#approve) | operator | no | yes | yes | internal |
 | [`decline`](#decline) | operator | no | no | yes | internal |
 
@@ -193,7 +194,7 @@ Besides its own codes, any action or read can be refused by the engine itself.
 | `wrong_party_host` | A person asked for a team on the other party's host ([ADR 0030](/reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party)). Actions and reads. |
 | `not_allowed` | The asker isn't one of those who may run the action. |
 | `idempotency_key_reused` | The idempotency key was already used for the action with other params. |
-| `step_up_required` | The action needs a step-up, and the session has none from the last five minutes ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)). Answered with 401. |
+| `step_up_required` | The action needs a step-up, and the session has none within the action's window: five minutes, unless the Step-up column names its own ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)). Answered with 401. |
 | `rate_limited` | The action is rate limited, and the asker or their IP is over the limit (POL-79). Answered with 429. |
 
 ## What each action does
@@ -2679,7 +2680,7 @@ Refuses: `checks_outstanding`, `evidence_changed`, `evidence_not_ticked`, `no_su
 
 ### startStripeBankLink
 
-Consents to reading ownership data from the nonprofit's own account for this claim after a fresh second-factor check.
+Consents to reading ownership data from the nonprofit's own account for this claim. It needs a second-factor check from the last 15 minutes: the one that signed the claimant in counts.
 
 Params:
 
@@ -3561,7 +3562,7 @@ Refuses: `invitation_not_waiting`, `no_such_invitation`, and the engine's own re
 
 ### createKynRequest
 
-A sponsor asks that a nonprofit be verified, by its EIN: one call starts KYN. Pollen makes the request at once, on your current lookup of the nonprofit, recording one now if you have none, which starts its sanctions screening. If nobody has invited the nonprofit and it hasn't started claiming itself, the request sends the invitation, by the one email or the one letter you give: at once if the nonprofit is already eligible, otherwise as soon as its screening answers eligible. Until then `eligibility.status` is null. If it turns out not_eligible or unclear, nothing is ever sent, and the request shows it. If another sponsor already invited it, or it is claiming itself or already verified, nothing is sent: the request follows the one verification every sponsor shares, and may answer `verified` at once. Each call makes a new request, except a retry with the same Idempotency-Key. Pay the nonprofit only when `verification.status` is `verified`.
+A sponsor asks that a nonprofit be verified, by its EIN: one call starts KYN. Pollen makes the request at once, on your current lookup of the nonprofit, recording one now if you have none, which starts its sanctions screening. If nobody has invited the nonprofit and it hasn't started claiming itself, the request sends the invitation, by the one email or the one letter you give: at once if the nonprofit is already eligible, otherwise as soon as its screening answers eligible. Until then `eligibility.status` is null. If it turns out not_eligible or unclear, nothing is ever sent, and the request shows it. If another sponsor already invited it, or it is claiming itself or already verified, nothing is sent: the request follows the one verification every sponsor shares, and may answer `verified` at once. Each call makes a new request, except a retry with the same Idempotency-Key. Pay the nonprofit only when `verification.status` is `verified`. With a test key, a test EIN such as `00-0000001` walks through KYN on its own to a known outcome, and nothing is sent: see [Test EINs](/test-eins).
 
 Params:
 
@@ -3776,6 +3777,30 @@ Answer:
 ```
 
 Refuses: only with the engine's own refusals.
+
+### advanceTestKynRequest
+
+Simulated, for test keys only: records the next step of a test KYN request's walk, as its test EIN's script gives it. Never touches a nonprofit.
+
+Params:
+
+```
+{
+  requestId: string (uuid)
+  step: "screened" | "claim_opened" | "stalled" | "decided" | "reviewed"
+}
+```
+
+Answer:
+
+```
+{
+  requestId: string (uuid)
+  step: "screened" | "claim_opened" | "stalled" | "decided" | "reviewed"
+}
+```
+
+Refuses: `no_such_test_kyn_request`, `not_the_next_step`, and the engine's own refusals.
 
 ### approve
 
