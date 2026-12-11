@@ -4980,7 +4980,7 @@ Refuses: `no_such_kyn_request`, and the engine's own refusals.
 
 ### kynRequests
 
-Your KYN requests, oldest change first: ordered by `updatedAt`, then `id`. Filter by verification status or EIN. To follow changes, keep the latest `updatedAt` you've seen and ask with `updatedSince`; a request appears again each time it changes. Follow `nextCursor` for the next page. Reading never records anything or starts a screening.
+Your KYN requests, in the order their latest changes were made. Filter by verification status or EIN. Follow `nextCursor` for the next page. To follow changes, keep the `pollCursor` of your last page and ask again with it as `cursor`: you get each request that changed since, once per change, and never miss one, even one that took a while to make. A request appears again each time it changes, so key your records on its `id`. A change is listed once it and every change begun before it are complete, usually within a second; `GET /v1/kyn-requests/{id}` shows it at once. Reading never records anything or starts a screening.
 
 Params:
 
@@ -5051,6 +5051,7 @@ Answer:
     updatedAt: string (date-time)
   }[]
   nextCursor: string | null
+  pollCursor: string | null
 }
 ```
 
