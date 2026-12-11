@@ -5357,7 +5357,7 @@ Refuses: `no_such_screening`, and the engine's own refusals.
 
 ### claimsToReview
 
-Open claims whose checks are complete and wait for an operator's final review (step 39), oldest first. A claim leaves the list once its review is recorded.
+Open claims, with those that need a replacement letter or final evidence review first. Each group is ordered oldest first.
 
 Params:
 
@@ -5374,7 +5374,7 @@ Answer:
     nonprofitId: string (uuid)
     name: string
     ein: string
-    reason: "checks_complete" | "address_confirmed"
+    reason: "checks_complete" | "address_confirmed" | "letter_recovery" | "checks_in_progress"
     openedAt: string (date-time)
   }[]
 }
