@@ -1,0 +1,54 @@
+---
+title: "Sponsor webhooks"
+description: "How Pollen tells a sponsor's systems that a KYN request changed, without sending any of its state."
+---
+
+A sponsor's system learns that a nonprofit's KYN moved by asking again, and KYN takes days, so most asks learn nothing. Pollen now also pushes: it sends a **webhook event** to each of the sponsor's **webhook endpoints** when one of its KYN requests changes. The event is a nudge. It names the request and says nothing of its state, and the receiver reads the request through the API. The change feed (`GET /v1/kyn-requests` with `pollCursor`) stays the one record of what changed.
+
+This is the opposite direction from the [inbox](/engineering/architecture/outbox-and-inbox), where providers send Pollen webhooks. Here Pollen is the sender and a sponsor's server is the receiver.
+
+## What an event says
+
+Every event is `{ id, type, createdAt, data }`. There are three types:
+
+| Type | When | `data` |
+| --- | --- | --- |
+| `kyn_request.created` | The sponsor made a KYN request, through the API or the dashboard | `kynRequestId`, `updatedAt` |
+| `kyn_request.updated` | The request's position in the change feed moved | `kynRequestId`, `updatedAt` |
+| `webhook.test` | Someone sent a test event to the endpoint | nothing |
+
+An event carries no personal data and none of the sponsor's metadata. `kyn_request.updated` fires on exactly what moves the change feed, so there is no second list of "important" changes to drift from the feed. The engine writes the deliveries in the same transaction as the change, one per enabled endpoint of each sponsor whose request moved. A delivery Pollen hasn't tried yet isn't added twice for the same endpoint and request.
+
+## Sending, retrying and signing
+
+The worker sends deliveries from their own queue, `webhook_deliveries`, not the provider outbox. A dead effect in the outbox pages someone, and a sponsor's server being down isn't Pollen's incident. Delivery is at least once and in no promised order, so a receiver may dedupe on the event `id` (also the `Pollen-Event-Id` header). Pollen keeps no event log and has no replay: a sponsor that missed something reads the change feed from its last `pollCursor`.
+
+- **An attempt** is one POST with a 10-second timeout. Any 2xx counts as delivered. A redirect isn't followed and fails.
+- **A failure** is retried after about 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours, then every 12 hours, with jitter. After about 3 days Pollen drops the delivery.
+- **Signing.** Each endpoint has its own secret, shown once when it is made. Each attempt carries `Pollen-Signature: t=<unix>,v1=<hex>`, an HMAC-SHA256 of the timestamp and the raw body. Rolling the secret makes a new one, and the old one keeps signing for 24 hours unless the roller says otherwise, so the sponsor can deploy the new one without missing events. Pollen must sign, so it keeps the secret as ciphertext under the app's keyring rather than hashed as it does API keys ([Protected data](/engineering/security/protected-data)).
+- **Where it sends.** A registered URL must be `https://` with a host name, not an IP address. Hosts under `pollengiving.com` or `onrender.com` are refused. At each attempt the worker resolves the host and refuses private, loopback, link-local and other internal addresses, then connects to the address it checked. It reads at most 1 KB of the answer and keeps none of it, so the sender can't be used to look around someone's network.
+
+<Note>
+  Built today: the endpoint actions, the engine's deliveries, the worker's loop with retries, signing and the address checks. The ADR also decides that an endpoint failing for 3 days is turned off with one email to the sponsor's admins, that delivery-log rows older than 30 days are deleted, and that the Developers page gets a Webhooks screen (POL-326). I found none of those in the code yet.
+</Note>
+
+## Who manages endpoints
+
+An endpoint has a mode, `test` or `live`, and hears only requests made in that mode. A sponsor has at most 5 endpoints per mode.
+
+- **Test endpoints** are managed through the API by any `pollen_test_` key: create, update, roll the secret, delete, send a test event.
+- **Live endpoints** are managed only on screen, by a sponsor admin confirming with their second step. [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) keeps keys out of the admin role, and a leaked key must not be able to quietly send a sponsor's KYN activity elsewhere. A live key can read its endpoints and their deliveries and send a test event, but changes nothing.
+- The public API serves only GET and POST, so deleting is a POST to `/v1/webhook-endpoints/{id}/deletions`, and rolling a secret is a POST to `/secrets`.
+
+## What this means for your work
+
+- Never put a KYN request's state, a nonprofit's details or the sponsor's metadata in an event. The receiver reads them with its own key.
+- A change to what moves the change feed moves the events too. Don't add a separate list of event-worthy changes.
+- Don't send a sponsor's webhook through the provider outbox, and don't make a failing sponsor endpoint page anyone.
+- Treat a webhook secret like a signing key: it is ciphertext under the keyring, the app role can't select it, and no read returns it.
+- Any new action that moves a KYN request goes through the engine's change note, which writes the deliveries. It costs one more insert per enabled endpoint.
+- Changing sign-in, API keys or personal data? Fill in the threat list first. The secret's handling and the address checks are where this feature's risk is.
+
+## The full detail
+
+[ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) · [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests) · [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [ADR 0014](/reference/decisions/0014-protected-data-is-ciphertext-under-an-app-held-key) · [Glossary](/reference/glossary/index)
