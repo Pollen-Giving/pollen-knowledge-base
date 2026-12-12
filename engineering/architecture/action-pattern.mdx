@@ -102,7 +102,8 @@ A test fails if any action, read, engine or effect module imports a provider ada
 | `inviteMember` | sponsor admin | Invites an address with a role; queues WorkOS's invitation |
 | `recordMemberInvitation`, `recordMemberInvitationEmail` | provider | Record WorkOS's answer (then queue Pollen's email) and the Email provider's |
 | `recordMemberJoined` | provider | From WorkOS's `invitation.accepted`: the member joins as that person |
-| `changeMemberRole`, `removeMember` | sponsor admin | The last active admin can't be demoted or removed |
+| `changeMemberRole`, `removeMember` | sponsor admin | The last active admin can't be demoted or removed; removing a member who had joined queues the `endMemberSessions` effect |
+| `recordMemberRemoved` | provider | Once a removal commits, ends the person's customer sessions, unless they are still active on a team |
 
 | Read | Asked as | Answers |
 | --- | --- | --- |
