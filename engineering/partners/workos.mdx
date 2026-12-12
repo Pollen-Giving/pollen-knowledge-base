@@ -10,7 +10,7 @@ WorkOS signs in the people on sponsor and nonprofit teams. ADR 0016 chose it bec
 WorkOS checks who a person is. Pollen decides what they may do.
 
 - **First factor.** An email code, Google or Microsoft, or a passkey. There are no passwords.
-- **Second factor.** A passkey, an authenticator app (TOTP) or SMS. A passkey counts as both factors. SMS goes through WorkOS's MFA API, which takes US numbers only.
+- **Second factor.** A passkey, an authenticator app (TOTP) or SMS. A passkey counts as both factors. SMS goes through WorkOS's MFA API, which takes US numbers only. The sign-in number is a security factor (a number can be moved to another SIM), so no teammate can read it: Pollen keeps it only with the SMS factor, and the person sees just its last 2 digits.
 - **SAML per sponsor.** A sponsor can sign in through its own identity provider, at $125 a connection a month. Its members' MFA then happens at their identity provider.
 
 Hosted AuthKit offers only TOTP as a second factor. So Pollen builds its own sign-in screens on WorkOS's APIs.
@@ -25,7 +25,7 @@ Hosted AuthKit offers only TOTP as a second factor. So Pollen builds its own sig
 
 **Audit.** A successful sign-in is an action in the request that creates the session. Failed sign-ins, factor changes and revoked sessions come from WorkOS's Events API through the inbox. Those events carry the person's email and IP address, so the adapter saves only the event id, type, WorkOS user id, outcome and time.
 
-**The person record.** WorkOS holds each person's email, name, phone and factors. Pollen's people table refers to them by WorkOS id. A person's verified identity stays only with Pollen.
+**The person record.** WorkOS holds each person's email, name and factors. Pollen's people table refers to them by WorkOS id. A person's verified identity stays only with Pollen.
 
 ## Who doesn't use WorkOS
 
