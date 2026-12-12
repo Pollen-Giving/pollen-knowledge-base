@@ -129,6 +129,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`confirmReplacementAddress`](#confirmreplacementaddress) | operator | no | yes | yes | internal |
 | [`recordSignals`](#recordsignals) | provider | no | no | no | internal |
 | [`lookUpNonprofit`](#lookupnonprofit) | sponsor admin, grants, viewer | no | no | no | `GET /v1/nonprofits/{ein}` (`getNonprofit`) |
+| [`lookUpNonprofits`](#lookupnonprofits) | sponsor admin, grants | no | no | yes | internal |
+| [`requestBatchVerification`](#requestbatchverification) | sponsor admin, grants | no | yes | yes | internal |
 | [`startLookupScreening`](#startlookupscreening) | provider | no | no | no | internal |
 | [`reconcileOrganization`](#reconcileorganization) | operator | no | yes | yes | internal |
 | [`sendInvitation`](#sendinvitation) | sponsor admin, grants | no | no | no | internal |
@@ -187,6 +189,8 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`lookupsToReconcile`](#lookupstoreconcile) | no | internal |
 | [`sponsorLookup`](#sponsorlookup) | no | internal |
 | [`sponsorNonprofits`](#sponsornonprofits) | no | internal |
+| [`lookupBatch`](#lookupbatch) | no | internal |
+| [`lookupBatchOfFile`](#lookupbatchoffile) | no | internal |
 | [`findNonprofits`](#findnonprofits) | no | internal |
 | [`kynRequest`](#kynrequest) | no | `GET /v1/kyn-requests/{id}` (`getKynRequest`) |
 | [`kynRequests`](#kynrequests) | no | `GET /v1/kyn-requests` (`listKynRequests`) |
@@ -3564,6 +3568,74 @@ Answer:
 
 Refuses: `lookup_needs_grants`, `no_such_ein`, and the engine's own refusals.
 
+### lookUpNonprofits
+
+A sponsor looks up a file of up to 500 nonprofits at once (POL-318), such as a grantee export: each row by EIN, with its reference and contact. Each is looked up as lookUpNonprofit looks one up, reusing a current lookup, and nobody is contacted. A row that can't be looked up comes back with its reason; it never fails the batch. The same rows again within a day answer the batch already recorded; after that they are looked up again.
+
+Params:
+
+```
+{
+  fileName: string
+  rows: {
+    ein?: string
+    name?: string
+    city?: string
+    state?: string
+    reference?: string
+    contactName?: string
+    contactEmail?: string
+  }[]
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### requestBatchVerification
+
+A sponsor requests verification for the rows of a lookup batch it picks, in one step-up (POL-318): each a KYN request made as createKynRequest makes one, with the row's reference, by the file's email, an email given now, or a letter to the IRS address. A row that can't be requested comes back with its reason, and the rest are still made. A row already requested answers its request again.
+
+Params:
+
+```
+{
+  batchId: string (uuid)
+  rows: {
+    rowId: string (uuid)
+    letter?: true
+  }[]
+  emails?: { [key: string]: string }
+}
+```
+
+Answer:
+
+```
+{
+  batchId: string (uuid)
+  rows: {
+    rowId: string (uuid)
+    outcome: "requested" | "already_requested" | "not_requested"
+    via: "email" | "letter" | null
+    kynRequestId: string (uuid) | null
+    problem: {
+      code: string
+      sentence: string
+    } | null
+  }[]
+}
+```
+
+Refuses: only with the engine's own refusals.
+
 ### startLookupScreening
 
 As Pollen, starts the organization's sanctions screening a sponsor's lookup waits for, unless one is already under way or fresh.
@@ -5519,6 +5591,95 @@ Answer:
 ```
 
 Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### lookupBatch
+
+A sponsor's lookup batch (POL-318): each row of the file it uploaded, with what the file gave, the nonprofit it found, its result now (needs_outreach, verified, in_progress, not_eligible, unclear, pick_a_match, or problem with the reason), and the KYN request made for it. Each read of the rows' contacts is in the access log.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  fileName: string
+  lookedUpAt: string
+  rows: {
+    id: string (uuid)
+    position: integer
+    given: {
+      ein: string | null
+      name: string | null
+      city: string | null
+      state: string | null
+    }
+    reference: string | null
+    contact: {
+      name: string | null
+      email: string | null
+    } | null
+    nonprofit: {
+      id: string (uuid)
+      ein: string
+      name: string
+    } | null
+    result: "needs_outreach" | "verified" | "in_progress" | "blocked" | "not_eligible" | "unclear" | "pick_a_match" | "problem"
+    eligibility: "eligible" | "not_eligible" | "unclear" | null
+    verification: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked" | null
+    lookupId: string (uuid) | null
+    kynRequestId: string (uuid) | null
+    matches: {
+      id: string (uuid)
+      ein: string
+      name: string
+    }[]
+    problem: {
+      code: "no_ein_or_name" | "invalid_ein" | "no_such_ein" | "name_search_unavailable"
+      sentence: string
+    } | null
+  }[]
+}
+```
+
+Refuses: `no_such_batch`, and the engine's own refusals.
+
+### lookupBatchOfFile
+
+The lookup batch this sponsor recorded from the same rows in the last day (POL-318): what lookUpNonprofits answers again rather than recording another.
+
+Params:
+
+```
+{
+  fileName: string
+  rows: {
+    ein?: string
+    name?: string
+    city?: string
+    state?: string
+    reference?: string
+    contactName?: string
+    contactEmail?: string
+  }[]
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Refuses: `no_such_batch`, and the engine's own refusals.
 
 ### findNonprofits
 
