@@ -39,6 +39,9 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`confirmCustomerStepUp`](#confirmcustomerstepup) | person | no | no | yes | internal |
 | [`stepUp`](#stepup) | person | no | no | yes | internal |
 | [`revokeSession`](#revokesession) | provider | no | no | no | internal |
+| [`startAddingSmsNumber`](#startaddingsmsnumber) | person | no | yes | yes | internal |
+| [`addSmsNumber`](#addsmsnumber) | person | no | yes | yes | internal |
+| [`removeSmsNumber`](#removesmsnumber) | person | no | yes | yes | internal |
 | [`inviteFirstMember`](#invitefirstmember) | operator | no | yes | yes | internal |
 | [`inviteSponsorMember`](#invitesponsormember) | operator | no | yes | yes | internal |
 | [`resendMemberInvitation`](#resendmemberinvitation) | operator; sponsor admin | no | yes | yes | internal |
@@ -907,6 +910,72 @@ Answer:
 ```
 
 Refuses: `not_yet_session_started`, `session_ended`, and the engine's own refusals.
+
+### startAddingSmsNumber
+
+A signed-in person, just stepped up, asks to add a number for text messages (or replace theirs), and again before the code texted to it is checked, so a stale step-up doesn't use the code up. Nothing is kept: only addSmsNumber, with that code back, keeps it.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{}
+```
+
+Refuses: only with the engine's own refusals.
+
+### addSmsNumber
+
+Keeps the number a signed-in person added from settings, once WorkOS has checked the code texted to it. It replaces any number they had: one each. Needs a fresh step-up.
+
+Params:
+
+```
+{
+  workosUserId: string
+  smsFactor: {
+    factorId: string
+    phone: string
+  }
+}
+```
+
+Answer:
+
+```
+{
+  replacedFactorId: string | null
+}
+```
+
+Refuses: `sms_factor_not_theirs`, and the engine's own refusals.
+
+### removeSmsNumber
+
+A signed-in person removes their number from settings. Refused while it is their only second factor: they need an authenticator app they have proved by signing in with it. Needs a fresh step-up.
+
+Params:
+
+```
+{
+  appProved: boolean
+}
+```
+
+Answer:
+
+```
+{
+  removedFactorId: string
+}
+```
+
+Refuses: `no_such_sms_number`, `only_factor`, and the engine's own refusals.
 
 ### inviteFirstMember
 
