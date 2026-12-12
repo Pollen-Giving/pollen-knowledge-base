@@ -90,6 +90,10 @@ _Avoid_: Invite, outreach, member invitation (for this meaning)
 A sponsor's request, through the public API, that a nonprofit be verified: one record per request, with the sponsor's own metadata. It sends an invitation only when the nonprofit has none and no claim; otherwise it follows the invitation a sponsor already sent and the one claim, so several sponsors' requests for one nonprofit share one invitation and one verification. It reads the nonprofit's eligibility from the sponsor's latest lookup. Never evidence, and never an invitation itself ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)).
 _Avoid_: Verification request, KYC request, application
 
+**Section review**:
+A sponsor's own record that someone on its team has looked at one section of a nonprofit's KYN report: who and when, shared with the team and never with another sponsor. When what the section shows changes, as on a new lookup or as the claim moves on, the section reads as changed until someone reviews it again. It never touches the lane or Verified, and is not the Review lane (POL-315).
+_Avoid_: Sign-off, review (on its own, for this meaning)
+
 **Member invitation**:
 An email asking a person to join a sponsor's or nonprofit's team with a role. A team's admins invite; for a sponsor, Pollen staff may also invite anyone, in any role, stepped up and recorded in its account history. Pollen sends it to every invitee, whether or not WorkOS already knows them, and shows whether it was sent, delivered or bounced. Its link opens the signup, and works only for that invitee, for 7 days, until they join; sending the invitation again replaces the link. They join, becoming an active member, by signing in themselves with the address they were invited at: never before, and never with another address. An invitee who accepts with another address, or one not yet verified, has a held join: Pollen staff see why, and so will their team, and they join once their sign-in account shows the invited address, verified.
 _Avoid_: Invitation (on its own, for this meaning)

@@ -136,6 +136,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`remindKynRequest`](#remindkynrequest) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/reminders` (`createKynRequestReminder`) |
 | [`sendWaitingKynInvitations`](#sendwaitingkyninvitations) | provider | no | no | no | internal |
 | [`advanceTestKynRequest`](#advancetestkynrequest) | job | no | no | no | internal |
+| [`markSectionReviewed`](#marksectionreviewed) | sponsor admin, grants | no | no | yes | internal |
+| [`undoSectionReview`](#undosectionreview) | sponsor admin, grants | no | no | yes | internal |
 | [`approve`](#approve) | operator | no | yes | yes | internal |
 | [`decline`](#decline) | operator | no | no | yes | internal |
 
@@ -3920,6 +3922,54 @@ Answer:
 
 Refuses: `no_such_test_kyn_request`, `not_the_next_step`, and the engine's own refusals.
 
+### markSectionReviewed
+
+A sponsor's grants member or admin marks one section of a nonprofit's KYN report reviewed, on the sponsor's lookup of it, for their team to see. It keeps what the section shows: when that changes, the section reads as changed until someone marks it again. It never changes Pollen's decision.
+
+Params:
+
+```
+{
+  lookupId: string (uuid)
+  section: "organization" | "sanctions" | "people" | "bank" | "review"
+}
+```
+
+Answer:
+
+```
+{
+  section: "organization" | "sanctions" | "people" | "bank" | "review"
+  state: "reviewed" | "not_reviewed"
+}
+```
+
+Refuses: `no_such_lookup`, `section_already_reviewed`, and the engine's own refusals.
+
+### undoSectionReview
+
+A sponsor's grants member or admin takes back their team's review of one section of a nonprofit's KYN report, whether or not it has changed since.
+
+Params:
+
+```
+{
+  lookupId: string (uuid)
+  section: "organization" | "sanctions" | "people" | "bank" | "review"
+}
+```
+
+Answer:
+
+```
+{
+  section: "organization" | "sanctions" | "people" | "bank" | "review"
+  state: "reviewed" | "not_reviewed"
+}
+```
+
+Refuses: `no_such_lookup`, `section_not_reviewed`, and the engine's own refusals.
+
 ### approve
 
 A second person approves a proposed two-person action. It then runs as its proposer, with its guards checked again; the answer carries its outcome.
@@ -5090,6 +5140,21 @@ Answer:
   } | null
   city: string | null
   metadata: { [key: string]: string }
+  review: {
+    sections: {
+      section: "organization" | "sanctions" | "people" | "bank" | "review"
+      state: "not_reviewed" | "reviewed" | "changed"
+      reviewedBy: string (uuid) | null
+      reviewedAt: string (date-time) | null
+    }[]
+    reviewed: integer
+    changed: integer
+    total: integer
+    latest: {
+      memberId: string (uuid)
+      at: string (date-time)
+    } | null
+  }
 }
 ```
 
@@ -5167,6 +5232,21 @@ Answer:
   } | null
   city: string | null
   metadata: { [key: string]: string }
+  review: {
+    sections: {
+      section: "organization" | "sanctions" | "people" | "bank" | "review"
+      state: "not_reviewed" | "reviewed" | "changed"
+      reviewedBy: string (uuid) | null
+      reviewedAt: string (date-time) | null
+    }[]
+    reviewed: integer
+    changed: integer
+    total: integer
+    latest: {
+      memberId: string (uuid)
+      at: string (date-time)
+    } | null
+  }
 }[]
 ```
 
