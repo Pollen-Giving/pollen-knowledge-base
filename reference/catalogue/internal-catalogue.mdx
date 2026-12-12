@@ -137,6 +137,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`sendInvitation`](#sendinvitation) | sponsor admin, grants | no | no | no | internal |
 | [`remindInvitation`](#remindinvitation) | sponsor admin, grants | no | no | no | internal |
 | [`recordInvitationDelivery`](#recordinvitationdelivery) | provider | no | no | no | internal |
+| [`recordInvitationEmailEvent`](#recordinvitationemailevent) | provider | no | no | no | internal |
 | [`recordInvitationsClaimed`](#recordinvitationsclaimed) | provider | no | no | no | internal |
 | [`startInvitationRecheck`](#startinvitationrecheck) | provider | no | no | no | internal |
 | [`markInvitationStalled`](#markinvitationstalled) | job | no | no | no | internal |
@@ -3371,7 +3372,7 @@ Refuses: `mailed_code_settled`, `no_such_mailed_code`, and the engine's own refu
 
 ### recordMailedCodeDelivery
 
-Records postal progress. A returned verification letter requires fresh address corroboration.
+Records postal progress. A returned verification letter requires fresh address corroboration; a returned invitation letter shows on the invitation until a reminder.
 
 Params:
 
@@ -3842,6 +3843,29 @@ Answer:
 
 Refuses: `no_such_delivery`, and the engine's own refusals.
 
+### recordInvitationEmailEvent
+
+Records the Email provider's event about an invitation email to a nonprofit: a bounce shows on the invitation until a reminder.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  event: "delivered" | "bounced"
+}
+```
+
+Answer:
+
+```
+{
+  recorded: boolean
+}
+```
+
+Refuses: `no_such_delivery`, and the engine's own refusals.
+
 ### recordInvitationsClaimed
 
 A claim opened on a nonprofit: every open invitation for it, from any sponsor, is claimed by it.
@@ -4024,6 +4048,10 @@ Answer:
     sentAt: string (date-time)
     lastSentAt: string (date-time)
     stalledAt: string (date-time) | null
+    undelivered: {
+      method: "email" | "letter"
+      at: string (date-time)
+    } | null
   } | null
   metadata: { [key: string]: string }
   createdAt: string (date-time)
@@ -4126,6 +4154,10 @@ Answer:
     sentAt: string (date-time)
     lastSentAt: string (date-time)
     stalledAt: string (date-time) | null
+    undelivered: {
+      method: "email" | "letter"
+      at: string (date-time)
+    } | null
   } | null
   metadata: { [key: string]: string }
   createdAt: string (date-time)
@@ -5220,6 +5252,10 @@ Answer:
     sentAt: string (date-time)
     lastSentAt: string (date-time)
     stalledAt: string (date-time) | null
+    undelivered: {
+      method: "email" | "letter"
+      at: string (date-time)
+    } | null
   }[]
   lookedUpAt: string (date-time)
 }
@@ -5420,6 +5456,10 @@ Answer:
     sentAt: string (date-time)
     lastSentAt: string (date-time)
     stalledAt: string (date-time) | null
+    undelivered: {
+      method: "email" | "letter"
+      at: string (date-time)
+    } | null
   }[]
   lookedUpAt: string (date-time)
   verificationChecks: {
@@ -5483,6 +5523,10 @@ Answer:
     sentAt: string (date-time)
     lastSentAt: string (date-time)
     stalledAt: string (date-time) | null
+    undelivered: {
+      method: "email" | "letter"
+      at: string (date-time)
+    } | null
   } | null
   city: string | null
   state: string | null
@@ -5604,6 +5648,10 @@ Answer:
     sentAt: string (date-time)
     lastSentAt: string (date-time)
     stalledAt: string (date-time) | null
+    undelivered: {
+      method: "email" | "letter"
+      at: string (date-time)
+    } | null
   } | null
   city: string | null
   state: string | null
@@ -5840,6 +5888,10 @@ Answer:
     sentAt: string (date-time)
     lastSentAt: string (date-time)
     stalledAt: string (date-time) | null
+    undelivered: {
+      method: "email" | "letter"
+      at: string (date-time)
+    } | null
   } | null
   metadata: { [key: string]: string }
   createdAt: string (date-time)
@@ -5938,6 +5990,10 @@ Answer:
       sentAt: string (date-time)
       lastSentAt: string (date-time)
       stalledAt: string (date-time) | null
+      undelivered: {
+        method: "email" | "letter"
+        at: string (date-time)
+      } | null
     } | null
     metadata: { [key: string]: string }
     createdAt: string (date-time)
