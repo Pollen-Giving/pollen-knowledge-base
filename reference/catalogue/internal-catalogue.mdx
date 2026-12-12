@@ -27,6 +27,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`decideClaim`](#decideclaim) | job; operator | no | no | no | internal |
 | [`corroborateStateStanding`](#corroboratestatestanding) | operator | no | yes | yes | internal |
 | [`confirmAdverseEvidence`](#confirmadverseevidence) | operator | operator | yes | yes | internal |
+| [`addClaimNote`](#addclaimnote) | operator | no | no | yes | internal |
 | [`addSponsor`](#addsponsor) | operator | no | no | no | internal |
 | [`setSponsorRail`](#setsponsorrail) | operator | operator | yes | yes | internal |
 | [`setSponsorApiAccess`](#setsponsorapiaccess) | operator | no | yes | yes | internal |
@@ -196,6 +197,10 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`sponsorWebhookDeliveries`](#sponsorwebhookdeliveries) | no | internal |
 | [`sanctionsScreening`](#sanctionsscreening) | no | internal |
 | [`claimsToReview`](#claimstoreview) | no | internal |
+| [`claimantName`](#claimantname) | yes | internal |
+| [`claimHistory`](#claimhistory) | no | internal |
+| [`claimNotes`](#claimnotes) | no | internal |
+| [`claimAsNonprofitSees`](#claimasnonprofitsees) | no | internal |
 
 ## The engine's own refusals
 
@@ -591,6 +596,29 @@ Answer:
 ```
 
 Refuses: `evidence_changed`, and the engine's own refusals.
+
+### addClaimNote
+
+An operator adds a note to a claim for other operators. A note is never evidence, never read by the rules, and never shown to a sponsor or the claimant; it is never edited.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  body: string
+}
+```
+
+Answer:
+
+```
+{
+  noteId: string (uuid)
+}
+```
+
+Refuses: `no_such_claim`, and the engine's own refusals.
 
 ### addSponsor
 
@@ -4229,7 +4257,7 @@ Refuses: `no_such_request`, and the engine's own refusals.
 
 ### kynEvidenceReview
 
-A claim's current evidence for an operator's final check: the binding and checklist an approval (addOperatorEvidence at step 13) must carry, and the final checks recorded so far.
+A claim's current evidence for an operator's final check: the binding and checklist an approval (addOperatorEvidence at step 13) must carry, and the final checks recorded so far, with the nonprofit, its route and who recorded each check.
 
 Params:
 
@@ -4243,6 +4271,21 @@ Answer:
 
 ```
 {
+  nonprofit: {
+    name: string
+    ein: string
+  }
+  openedAt: string (date-time)
+  route: "mail" | "exception"
+  routeReasons: ("officer" | "irsLetter" | "domain" | "bankOwnership" | "flags" | "address")[]
+  checks: {
+    name: string | null
+    mine: boolean
+    outcome: string
+    recordedAt: string (date-time)
+    ticked: number
+    current: boolean
+  }[]
   basis: string
   reviewBasis: string
   lane: "Verified" | "Review" | "Blocked" | null
@@ -4280,6 +4323,22 @@ Answer:
     id: string (uuid)
     kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
     outcome: string
+  }[]
+  told: {
+    place: {
+      city: string
+      state: string
+    } | null
+    domain: string | null
+    lastFour: string | null
+    address: string | null
+  }
+  inReviewSince: string (date-time) | null
+  evidenceFacts: { [key: string]: { [key: string]: string | number | boolean | null } }
+  sponsors: {
+    name: string
+    invited: boolean
+    lookedUp: boolean
   }[]
 }
 ```
@@ -5909,3 +5968,126 @@ Answer:
 ```
 
 Refuses: `no_such_queue`, and the engine's own refusals.
+
+### claimantName
+
+The claimant's verified name on a claim, for Pollen's operators. Only the name, never the date of birth or home address. Every operator's read is in the access log.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  name: string
+}
+```
+
+Refuses: `no_such_claim`, and the engine's own refusals.
+
+### claimHistory
+
+A claim's history, for Pollen's operators: the actions done on it, oldest first, each with when and who (an operator's name, the claimant, another person, or Pollen).
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  action: string
+  at: string (date-time)
+  who: "operator" | "claimant" | "person" | "pollen"
+  operatorName: string | null
+}[]
+```
+
+Refuses: `no_such_claim`, and the engine's own refusals.
+
+### claimNotes
+
+Operators' notes on a claim, oldest first, each with who wrote it (an operator's name, or whether it was you) and when. Pollen's alone; a note is never evidence.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  body: string
+  writtenAt: string (date-time)
+  mine: boolean
+  operatorName: string | null
+}[]
+```
+
+Refuses: `no_such_claim`, and the engine's own refusals.
+
+### claimAsNonprofitSees
+
+What the claimant's status page currently shows for a claim, in claimInvitation's shape, for Pollen's operators. Read-only: it never acts as the claimant.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  nonprofitId: string (uuid)
+  organization: {
+    name: string
+    ein: string
+  }
+  claim: {
+    id: string (uuid)
+    lane: "Verified" | "Review" | "Blocked" | null
+    personCheck: "passed" | "failed" | "preparing" | "ready"
+    domainEmail: {
+      domain: string
+      status: "needed" | "queued" | "sent" | "confirmed"
+    } | null
+    connected: boolean
+    bank: "connecting" | "connected" | "failed" | "expired" | null
+    letter: string | null
+    notice: {
+      state: "issued" | "redeemed" | "expired" | "replaced" | "voided"
+      delivery: "queued" | "accepted" | "mailed" | "in_transit" | "delivered" | "undeliverable"
+      issuedAt: string (date-time)
+      expiresAt: string (date-time)
+      testLetter: boolean
+      addressDeclined: boolean
+      replacesEarlier: boolean
+      reissuesLeft: integer
+    } | null
+  } | null
+  blocked: boolean
+}
+```
+
+Refuses: `no_such_claim`, and the engine's own refusals.
