@@ -166,6 +166,7 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`claimInvitation`](#claiminvitation) | no | internal |
 | [`apiKeys`](#apikeys) | no | internal |
 | [`apiRequests`](#apirequests) | no | internal |
+| [`sponsorApiRequests`](#sponsorapirequests) | no | internal |
 | [`sponsorApiKeys`](#sponsorapikeys) | no | internal |
 | [`sponsorMembers`](#sponsormembers) | no | internal |
 | [`signedInOperator`](#signedinoperator) | no | internal |
@@ -191,6 +192,8 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`webhookEndpoint`](#webhookendpoint) | no | `GET /v1/webhook-endpoints/{id}` (`getWebhookEndpoint`) |
 | [`webhookEndpoints`](#webhookendpoints) | no | `GET /v1/webhook-endpoints` (`listWebhookEndpoints`) |
 | [`webhookDeliveries`](#webhookdeliveries) | no | `GET /v1/webhook-endpoints/{id}/deliveries` (`listWebhookDeliveries`) |
+| [`sponsorWebhookEndpoints`](#sponsorwebhookendpoints) | no | internal |
+| [`sponsorWebhookDeliveries`](#sponsorwebhookdeliveries) | no | internal |
 | [`sanctionsScreening`](#sanctionsscreening) | no | internal |
 | [`claimsToReview`](#claimstoreview) | no | internal |
 
@@ -4614,6 +4617,41 @@ Answer:
 
 Refuses: `no_such_sponsor`, and the engine's own refusals.
 
+### sponsorApiRequests
+
+One sponsor's request log, for Pollen's operators: as `apiRequests` answers it, newest first, 100 at a time. Filter by keyId and by status; keyId `none` lists instead the requests refused before any key was found, which belong to no sponsor. For the next page, pass the last entry's id as after.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+  keyId?: string (uuid) | "none"
+  status?: integer
+  after?: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  entries: {
+    id: string (uuid)
+    at: string (date-time)
+    keyId: string (uuid) | null
+    sponsorId: string (uuid) | null
+    method: string
+    route: string | null
+    status: integer
+    code: string | null
+  }[]
+  more: boolean
+}
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
 ### sponsorApiKeys
 
 One sponsor's API keys, newest first, answered as `apiKeys` answers them. For operators, who act for no sponsor.
@@ -5630,6 +5668,70 @@ Params:
 
 ```
 {
+  id: string (uuid)
+  limit?: string
+}
+```
+
+Answer:
+
+```
+{
+  data: {
+    eventId: string (uuid)
+    type: "kyn_request.created" | "kyn_request.updated" | "webhook.test"
+    kynRequestId: string (uuid) | null
+    attempt: integer
+    at: string (date-time)
+    status: integer | null
+    reason: "status" | "redirect" | "timeout" | "refused_address" | "dns_error" | "tls_error" | "connection_error" | "pollen_error" | null
+    ms: integer
+  }[]
+}
+```
+
+Refuses: `no_such_webhook_endpoint`, and the engine's own refusals.
+
+### sponsorWebhookEndpoints
+
+One sponsor's webhook endpoints, for Pollen's operators: both modes, oldest first, each as `webhookEndpoints` answers it, on or off and why. Never a secret, nor a deleted one.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  data: {
+    id: string (uuid)
+    url: string
+    description: string
+    mode: "test" | "live"
+    enabled: boolean
+    disabledReason: "by_sponsor" | "failing" | null
+    disabledAt: string (date-time) | null
+    createdAt: string (date-time)
+  }[]
+}
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### sponsorWebhookDeliveries
+
+Each attempt to send one of a sponsor's endpoint's events, for Pollen's operators: newest first, as `webhookDeliveries` answers them. An endpoint that isn't the sponsor's is no such endpoint.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
   id: string (uuid)
   limit?: string
 }
