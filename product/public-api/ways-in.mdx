@@ -123,6 +123,20 @@ Production isn't open yet, so no sponsor can get a key. We run the flow on stagi
 
 Ask engineering before promising a sponsor a date for production.
 
+## Webhooks
+
+A sponsor's system can ask Pollen to nudge it when a KYN request moves, instead of asking again and again ([ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request)). The note is thin: it names the request and carries no personal data and none of the sponsor's metadata. The sponsor then reads the request itself. The change feed stays the record, so a sponsor that missed a note reads the feed from its last `pollCursor`.
+
+- **Two modes.** A webhook endpoint is `test` or `live` and hears only requests made in its mode. A sponsor may have 5 in each.
+- **Test endpoints** are managed with a `pollen_test_` key of either role: make one, change it, roll its secret, delete it.
+- **Live endpoints** are made and changed only on screen, by a sponsor admin confirming with their second step, as API keys are. A key, even a grants key, can't point a sponsor's live activity somewhere else.
+- **Each endpoint has a secret** that signs what Pollen sends. It is shown once, when the endpoint is made or the secret rolled. Rolling keeps the old one signing for 24 hours unless the roller says otherwise.
+- **Where Pollen sends.** An `https://` host name only, with no `localhost`, no IP address and no private address. A sponsor testing locally uses a tunnel.
+
+<Note>
+  **What exists today.** Registering, changing, rolling and deleting an endpoint is built, for test keys (POL-324). Nothing is sent yet: delivery, signing, retries, turning off a failing endpoint, the delivery log and the test event are POL-325, and the Developers screen for live endpoints is POL-326.
+</Note>
+
 ## Rules
 
-[API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [`setSponsorApiAccess`](/reference/catalogue/internal-catalogue#setsponsorapiaccess) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [Two environments](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo) · [Opening `api.`](/reference/runbooks/opening-api)
+[Webhooks](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) · [API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [`setSponsorApiAccess`](/reference/catalogue/internal-catalogue#setsponsorapiaccess) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [Two environments](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo) · [Opening `api.`](/reference/runbooks/opening-api)
