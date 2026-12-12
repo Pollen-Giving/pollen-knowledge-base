@@ -59,6 +59,10 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`issueSponsorApiKey`](#issuesponsorapikey) | operator | no | yes | yes | internal |
 | [`rotateApiKey`](#rotateapikey) | sponsor admin | no | yes | yes | internal |
 | [`revokeApiKey`](#revokeapikey) | operator; sponsor admin | no | no | yes | internal |
+| [`createWebhookEndpoint`](#createwebhookendpoint) | sponsor admin, grants, viewer | no | a person, not a key | no | `POST /v1/webhook-endpoints` (`createWebhookEndpoint`) |
+| [`updateWebhookEndpoint`](#updatewebhookendpoint) | sponsor admin, grants, viewer | no | a person, not a key | no | `POST /v1/webhook-endpoints/{id}` (`updateWebhookEndpoint`) |
+| [`rollWebhookSecret`](#rollwebhooksecret) | sponsor admin, grants, viewer | no | a person, not a key | no | `POST /v1/webhook-endpoints/{id}/secrets` (`rollWebhookSecret`) |
+| [`deleteWebhookEndpoint`](#deletewebhookendpoint) | sponsor admin, grants, viewer | no | no | no | `POST /v1/webhook-endpoints/{id}/deletions` (`deleteWebhookEndpoint`) |
 | [`openApiKeyCase`](#openapikeycase) | job | no | no | no | internal |
 | [`closeApiKeyCase`](#closeapikeycase) | job | no | no | no | internal |
 | [`startStaffSignIn`](#startstaffsignin) | staff signing in | no | no | yes | internal |
@@ -178,6 +182,8 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`kynRequest`](#kynrequest) | no | `GET /v1/kyn-requests/{id}` (`getKynRequest`) |
 | [`kynRequests`](#kynrequests) | no | `GET /v1/kyn-requests` (`listKynRequests`) |
 | [`kynHistory`](#kynhistory) | no | internal |
+| [`webhookEndpoint`](#webhookendpoint) | no | `GET /v1/webhook-endpoints/{id}` (`getWebhookEndpoint`) |
+| [`webhookEndpoints`](#webhookendpoints) | no | `GET /v1/webhook-endpoints` (`listWebhookEndpoints`) |
 | [`sanctionsScreening`](#sanctionsscreening) | no | internal |
 | [`claimsToReview`](#claimstoreview) | no | internal |
 
@@ -1405,6 +1411,117 @@ Answer:
 ```
 
 Refuses: `api_key_revoked`, `no_such_api_key`, and the engine's own refusals.
+
+### createWebhookEndpoint
+
+Registers a webhook endpoint: Pollen sends it a signed event each time one of your KYN requests changes. With a key, it is a test endpoint and hears your test requests; live endpoints are registered on the dashboard. The signing secret is in this answer only. At most 5 endpoints in each mode.
+
+Params:
+
+```
+{
+  url: string
+  description?: string
+  mode?: "test" | "live"
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  url: string
+  description: string
+  mode: "test" | "live"
+  enabled: boolean
+  disabledReason: "by_sponsor" | "failing" | null
+  disabledAt: string (date-time) | null
+  createdAt: string (date-time)
+  secret: string
+}
+```
+
+Refuses: `admins_only`, `live_webhook_endpoints_on_screen`, `too_many_webhook_endpoints`, `wrong_webhook_mode`, and the engine's own refusals.
+
+### updateWebhookEndpoint
+
+Changes a test webhook endpoint's URL or description, or turns it off or on again. Turning one on sends nothing it missed: read the change feed to catch up. Live endpoints are changed on the dashboard.
+
+Params:
+
+```
+{
+  id: string (uuid)
+  url?: string
+  description?: string
+  enabled?: boolean
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  url: string
+  description: string
+  mode: "test" | "live"
+  enabled: boolean
+  disabledReason: "by_sponsor" | "failing" | null
+  disabledAt: string (date-time) | null
+  createdAt: string (date-time)
+}
+```
+
+Refuses: `admins_only`, `live_webhook_endpoints_on_screen`, `no_such_webhook_endpoint`, and the engine's own refusals.
+
+### rollWebhookSecret
+
+Gives a test webhook endpoint a new signing secret, in this answer only. The secrets before it keep signing for 24 hours, or for `oldSecretMinutes`: until then each event carries a signature from each, so you can deploy the new one without missing an event. Live endpoints' secrets are rolled on the dashboard.
+
+Params:
+
+```
+{
+  id: string (uuid)
+  oldSecretMinutes?: integer
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  secret: string
+  oldSecretsExpireAt: string (date-time)
+}
+```
+
+Refuses: `admins_only`, `live_webhook_endpoints_on_screen`, `no_such_webhook_endpoint`, and the engine's own refusals.
+
+### deleteWebhookEndpoint
+
+Deletes a test webhook endpoint for good: Pollen sends it nothing more, and its secrets stop signing at once. Live endpoints are deleted on the dashboard.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Refuses: `admins_only`, `live_webhook_endpoints_on_screen`, `no_such_webhook_endpoint`, and the engine's own refusals.
 
 ### openApiKeyCase
 
@@ -5256,6 +5373,66 @@ Answer:
 ```
 
 Refuses: `no_such_lookup`, and the engine's own refusals.
+
+### webhookEndpoint
+
+One of your webhook endpoints, in your key's mode. Never its secret.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  url: string
+  description: string
+  mode: "test" | "live"
+  enabled: boolean
+  disabledReason: "by_sponsor" | "failing" | null
+  disabledAt: string (date-time) | null
+  createdAt: string (date-time)
+}
+```
+
+Refuses: `no_such_webhook_endpoint`, and the engine's own refusals.
+
+### webhookEndpoints
+
+Your webhook endpoints in your key's mode, oldest first: at most 5. Never their secrets.
+
+Params:
+
+```
+{
+  mode?: "test" | "live"
+}
+```
+
+Answer:
+
+```
+{
+  data: {
+    id: string (uuid)
+    url: string
+    description: string
+    mode: "test" | "live"
+    enabled: boolean
+    disabledReason: "by_sponsor" | "failing" | null
+    disabledAt: string (date-time) | null
+    createdAt: string (date-time)
+  }[]
+}
+```
+
+Refuses: `no_such_webhook_endpoint`, and the engine's own refusals.
 
 ### sanctionsScreening
 

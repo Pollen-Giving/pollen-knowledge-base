@@ -37,7 +37,8 @@
       "reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key",
       "reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue",
       "reference/decisions/0036-the-public-api-is-built-around-kyn-requests",
-      "reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key"
+      "reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key",
+      "reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request"
     ]
   }
 ]

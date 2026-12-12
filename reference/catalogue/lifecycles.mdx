@@ -178,3 +178,15 @@ stateDiagram-v2
   delivered --> [*]
   bounced --> [*]
 ```
+
+## webhookEndpoint
+
+```mermaid
+stateDiagram-v2
+  [*] --> enabled
+  enabled --> disabled
+  enabled --> deleted
+  disabled --> enabled
+  disabled --> deleted
+  deleted --> [*]
+```

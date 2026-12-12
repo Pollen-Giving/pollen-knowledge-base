@@ -1,0 +1,96 @@
+---
+title: "0038: Sponsors get thin webhooks that nudge them to read a KYN request"
+---
+
+<Note>
+  Synced from [`docs/adr/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+_Scope: after the MVP (Customer API, POL-245). Builds on [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests) (KYN requests and the change feed), [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) (API keys) and [ADR 0014](/reference/decisions/0014-protected-data-is-ciphertext-under-an-app-held-key) (protected data). Decided 2026-12-11 (Arjun, in a grilling session; un-parked without a named sponsor)._
+
+A sponsor's system learns that a nonprofit's KYN moved only by asking again. The change feed (`GET /v1/kyn-requests` with `pollCursor`, [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)) never loses a change, but KYN takes days, so most polls learn nothing. Chariot, Goodstack and Stripe each push an event instead. Pollen now does too, without a second record of what changed: the feed stays the record, and a webhook only says which request to read.
+
+## Events (Q1)
+
+Three types, each thin: `{ id, type, createdAt, data }`.
+
+| Type                  | When                                                             | `data`                        |
+| --------------------- | ---------------------------------------------------------------- | ----------------------------- |
+| `kyn_request.created` | the sponsor made a KYN request, through the API or the dashboard | `{ kynRequestId, updatedAt }` |
+| `kyn_request.updated` | the request's position in the change feed moved                  | `{ kynRequestId, updatedAt }` |
+| `webhook.test`        | someone sent a test event to the endpoint                        | `{}`                          |
+
+`kyn_request.updated` fires on exactly what moves the feed: the engine's note of a change (`nonprofit_changes`, [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)), so a status, a step, `waitingOn`, eligibility or the invitation all fire it, and a change the feed doesn't show (another sponsor's lookup) never does. There is no second classification of changes to drift from the feed's, the way POL-290 found the feed's own first version drifting. The receiver reads `GET /v1/kyn-requests/{id}` for the state. So an event carries no personal data and none of the sponsor's metadata, its shape never changes with the request's, and order and duplicates do no harm. Separate types (`status_changed`, `step_changed`) can come later as a filter on the same event.
+
+## Delivery is a nudge (Q2)
+
+- **The engine writes the deliveries.** As it notes an action's changes, in the same transaction, it adds one pending delivery per enabled endpoint of each sponsor whose requests moved, per request, in the request's mode (below). No trigger writes it. A delivery still pending for the same endpoint and request isn't added again: it already says "go read it" (coalescing).
+- **At least once, in no promised order.** Each event has an `id` (also in the `Pollen-Event-Id` header) a receiver may dedupe on.
+- **No event log and no replay.** Pollen keeps no event bodies and serves no `GET /v1/events`. A sponsor that missed something reads the feed from its last `pollCursor`, and the docs tell integrators to keep running it as a sweep (Goodstack's advice). Test requests (POL-289) fire the same events from the job that walks them.
+
+## Retries, and an endpoint that keeps failing (Q3)
+
+- **Its own queue, `webhook_deliveries`, not the provider outbox.** An outbox effect that dead-letters pages someone ([ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)); a sponsor's server being down isn't Pollen's incident. The queue reuses the worker's claiming (`FOR UPDATE SKIP LOCKED` under a lease), so two workers during a deploy are still safe.
+- **One attempt** is a POST with a 10-second timeout. Any 2xx is delivered; a redirect is not followed and, like anything else, fails.
+- **Backoff with jitter for about 3 days:** roughly 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours, then every 12 hours. A delivery still failing then is dropped; the feed still has the change.
+- **An endpoint that has failed every attempt for 3 days is turned off** (`disabled`, with when and why), and the sponsor's admins get one email. It stays off until someone turns it on again; turning it on resends nothing.
+- **No Case ([ADR 0034](/reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key)) and no page.** A Case kind can come later if staff want to follow up.
+
+## Signing (Q4)
+
+- **A secret per endpoint**, `whsec_` and 32 random bytes in base64url, answered once by the action that makes it (the engine keeps `[secret]` in the log and a repeat, as for API keys). Pollen must sign with it, so unlike an API key it can't be kept as a hash: it is ciphertext under the app's keyring ([ADR 0014](/reference/decisions/0014-protected-data-is-ciphertext-under-an-app-held-key)), one row per secret in `webhook_secrets`, bound to that row. The app role can't select it; only the delivery worker reads it, and no read returns it. Rolling adds a row and gives the rows before it an expiry, so no action ever reads or copies ciphertext. Each row records its key version, and the re-encrypt job (src/protected/reencrypt.ts) re-seals old ones once the delivery worker's read function exists (POL-325).
+- **`Pollen-Signature: t=<unix>,v1=<hex>`**, where `v1` is HMAC-SHA256 of `` `${t}.${rawBody}` `` under the secret, made afresh at each attempt. The docs and the sample verifiers refuse a `t` more than 5 minutes old and compare in constant time.
+- **Rolling the secret** makes a new one. The old one keeps signing too for 24 hours, or less down to none if the roller says so, and each delivery then carries one `v1=` per secret (Stripe's scheme), so a sponsor deploys the new secret without missing anything.
+- No mTLS and no fixed source addresses for now.
+
+## Where Pollen sends (Q5)
+
+- **When registered**, a URL must be `https://`, name a host (not an IP literal), use the default port, carry no user or password, and be at most 2,048 characters. A host under `pollengiving.com` or `onrender.com` is refused.
+- **At each delivery** the worker resolves the host and refuses to send if any address is private, loopback, link-local (the cloud metadata address included), CGNAT, multicast, reserved, or a private or unique-local IPv6 address. It then connects to the address it checked, with the host name for SNI and `Host`, so a DNS answer changed between check and send can't reach inside (rebinding). A refused address is a failed attempt, so an endpoint that stays refused is turned off by Q3.
+- **Pollen reads at most the first 1 KB of the answer and keeps none of it.** The sponsor sees only the status code and the time taken, so the sender can't be used to read or scan someone else's network.
+- **Test endpoints obey the same rules:** no `localhost` and no `http://`. The docs suggest a tunnel.
+
+## Who manages endpoints (Q6, as corrected)
+
+[ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) never gives a key the admin role: "members, keys and transfer destinations are managed on screen." Where KYN activity is sent is the same kind of thing. So:
+
+- **An endpoint has a mode, `test` or `live`,** and hears only requests made in that mode: test endpoints hear test EINs walking (POL-289), live ones hear live requests.
+- **Test endpoints are managed through the API** by any `pollen_test_` key, grants or viewer: create, update, roll the secret, delete, send a test event. Only test walks flow to them, and they contact no one.
+- **Live endpoints are managed only on screen**, by a sponsor admin with step-up for creating one, changing it (its URL, its description, or turning it off or on) and rolling its secret, as API keys are; deleting needs none, as revoking a key needs none. A key has no second factor, so a test key needs none (`stepUp: "people"`). A live key reads its sponsor's live endpoints and their deliveries, and may send a test event to one, but changes nothing.
+- **The dashboard manages both modes**, through the same actions (an admin names the mode). Its screen is its own issue.
+- **At most 5 endpoints per sponsor per mode.** Every endpoint hears every type.
+- **A test event** goes through the ordinary delivery, so it shows in the log, at most 10 an hour per endpoint.
+
+| Path                                        | Action or read          | Who                                     |
+| ------------------------------------------- | ----------------------- | --------------------------------------- |
+| `POST /v1/webhook-endpoints`                | `createWebhookEndpoint` | a test key; an admin on screen for live |
+| `GET /v1/webhook-endpoints`                 | `webhookEndpoints`      | any key, its own mode                   |
+| `GET /v1/webhook-endpoints/{id}`            | `webhookEndpoint`       | any key, its own mode                   |
+| `POST /v1/webhook-endpoints/{id}`           | `updateWebhookEndpoint` | a test key; an admin on screen for live |
+| `POST /v1/webhook-endpoints/{id}/secrets`   | `rollWebhookSecret`     | a test key; an admin on screen for live |
+| `POST /v1/webhook-endpoints/{id}/deletions` | `deleteWebhookEndpoint` | a test key; an admin on screen for live |
+| `POST /v1/webhook-endpoints/{id}/tests`     | `sendTestWebhook`       | any key, its own mode                   |
+| `GET /v1/webhook-endpoints/{id}/deliveries` | `webhookDeliveries`     | any key, its own mode                   |
+
+The public API serves GET and POST only ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue)), so deleting is a POST to `deletions`, and rolling a secret makes one in `secrets`. Arjun confirmed both names on #231 (2026-12-11).
+
+## The delivery log (Q7)
+
+Each attempt shows its event's id and type, the KYN request, the attempt number, when, the status code or why it failed (`timeout`, `refused_address`, `tls_error`, `connection_error`, `redirect`), and how long it took. Pollen keeps neither the body it sent, which it can rebuild from the event, nor the answer. Rows older than 30 days are deleted by a scheduled job. There is no "redeliver": the feed is how to catch up, and a test event is another nudge.
+
+## Considered options
+
+- **Separate event types for status, step and `waitingOn`.** A sponsor subscribes to what it acts on, but Pollen would need a second classification of changes that could miss one, as the feed's first version did.
+- **Fat events carrying the request.** One GET fewer, but a retried or reordered event delivers an old state as new, metadata goes to any registered URL, and the body is v1's shape forever.
+- **An event log with replay (`GET /v1/events`, Chariot's 30 days).** A second feed beside `GET /v1/kyn-requests`, which can disagree with it.
+- **Deliveries through the provider outbox.** One queue, but a sponsor's outage would dead-letter and page Pollen.
+- **Endpoints managed by grants keys in live.** The most convenient, but a leaked grants key could quietly send a sponsor's KYN activity elsewhere, which [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys)'s rule exists to prevent.
+- **Endpoints managed only on screen, in both modes.** Simplest under [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys), but a developer couldn't wire up test webhooks with the key already in hand, and nothing could be registered until the screen ships.
+
+## Consequences
+
+- **Build, in three issues under POL-245:** POL-324, endpoints (this ADR, the table, the actions and reads, `/v1/webhook-endpoints`); POL-325, delivery (the engine's deliveries, the worker, signing, the address checks, turning endpoints off, the log, the docs page with verifiers in Node and Python); and POL-326, the Developers page's Webhooks screen (Sponsor flow), which waits on the dashboard build.
+- `docs/api/v1.json` and the internal catalogue are regenerated, with a dated changelog entry.
+- GLOSSARY.md gains **Webhook endpoint** and **Webhook event**.
+- **The engine writes deliveries in every action that moves a request**, so every such action does one more insert per enabled endpoint. A sponsor with no endpoints costs one indexed lookup.
+- The threat list (docs/agents/threat-list.md) is carried in both logic PRs: the secret's handling and the sender's address checks are where the risk is.

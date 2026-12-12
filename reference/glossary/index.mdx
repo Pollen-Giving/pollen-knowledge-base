@@ -275,6 +275,14 @@ _Avoid_: Secret key, credential (as a defined term)
 One entry per call to the public API: when, which API key, the method, the route, the status and the refusal code, never a secret or a body. A sponsor's members see their own keys' entries; entries are kept 30 days. It is apart from the action log and the audit log.
 _Avoid_: API log, access log (that is protected data's)
 
+**Webhook endpoint**:
+A sponsor's HTTPS URL that Pollen sends webhook events to, in one mode, test or live, with its own signing secret. Test endpoints are managed with a test API key; live ones only by a sponsor admin on screen. One that fails for 3 days is turned off ([ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request)).
+_Avoid_: Callback URL, hook, subscription
+
+**Webhook event**:
+Pollen's signed note to a webhook endpoint that one KYN request changed, carrying its id and nothing of its state: the receiver reads the request. It is a nudge, sent at least once in no promised order; the change feed stays the record ([ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request)).
+_Avoid_: Notification, callback, push
+
 **Developer site**:
 Where developers with access read how to call Pollen's public API: `developers.pollengiving.com`. It holds only what is public. Pollen staff can read it, from `admin.`, and so can every member of a sponsor, from `sponsor.`, each holding a reader session. It is never indexed.
 _Avoid_: API docs (as a defined term), docs site, portal
