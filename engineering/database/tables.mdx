@@ -85,7 +85,7 @@ A Pollen session ([ADR 0016](/reference/decisions/0016-customers-sign-in-through
 
 **Owner:** `person`: a person sees their own sessions. Two hand-written policies add to it. `asked_by_session` (`for select`) lets the `session:<token hash>` scope see only the row with that hash; `src/api/askers.ts` uses it on every request to check the session is live (not revoked, not expired). `started_by_signing_in` (`for insert`) lets the signing-in scope start a session only for the person with its WorkOS user id.
 
-**Written by** `signIn` (insert), and `signOut` and `revokeSession`, which set `revoked_at`. **Read by** the session check on every request, and by those two actions.
+**Written by** `signIn` (insert), and `signOut`, `revokeSession` and `recordMemberRemoved`, which set `revoked_at`. **Read by** the session check on every request, and by those actions.
 
 **Constraints that matter:** `sessions_token` is unique on `token_hash`; `sessions_workos` indexes `workos_session_id` and `sessions_person` indexes `person_id`. `pollen_app` holds `SELECT`, `INSERT`, and `UPDATE` only on `revoked_at`, so a session can be ended but never extended (migration `0008`).
 
