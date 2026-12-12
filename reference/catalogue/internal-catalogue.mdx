@@ -1354,7 +1354,7 @@ Refuses: `member_elsewhere`, `member_not_active`, `no_such_member`, `own_factors
 
 ### recordFactorReset
 
-Records WorkOS's answer to resetting a member's factors. Once their factors are gone, so are their sessions: whoever held a signed-in device they lost is signed out.
+Records WorkOS's answer to resetting a member's factors. Once their factors are gone, so are their sessions and the number Pollen kept for texting them a code: whoever held a signed-in device they lost is signed out.
 
 Params:
 
@@ -4672,7 +4672,7 @@ Refuses: `no_such_test_email`, and the engine's own refusals.
 
 ### teamMembers
 
-The members of the team you act for: their roles and states, each member's name, email and phone as Pollen keeps them (an invitee's address until they join), how an invitee's invitation email stands, and when each joined. Each read of members' names, emails and phones is in the access log.
+The members of the team you act for: their roles and states, each member's name and email as Pollen keeps them (an invitee's address until they join), how an invitee's invitation email stands, and when each joined. Each read of members' names and emails is in the access log. A member's sign-in number is never shown here: only its owner sees it, in their settings.
 
 Params:
 
@@ -4689,7 +4689,6 @@ Answer:
   state: string
   name: string | null
   email: string | null
-  phone: string | null
   invitationEmail: "queued" | "sent" | "delivered" | "bounced" | "refused" | null
   joinHeld: "invited_address_mismatch" | "invited_address_unverified" | null
   joinedAt: string (date-time) | null
@@ -4912,7 +4911,7 @@ Refuses: `no_such_sponsor`, and the engine's own refusals.
 
 ### sponsorMembers
 
-One sponsor's members, oldest invitation first: their roles and states, each member's name, email and phone as Pollen keeps them (an invitee's address until they join), how an invitee's invitation email stands, and when each was invited, joined and last signed in. Each read of members' names, emails and phones is in the access log. For operators, who act for no team.
+One sponsor's members, oldest invitation first: their roles and states, each member's name and email as Pollen keeps them (an invitee's address until they join), how an invitee's invitation email stands, and when each was invited, joined and last signed in. Each read of members' names and emails is in the access log. A member's sign-in number is never shown here: only its owner sees it, in their settings. For operators, who act for no team.
 
 Params:
 
@@ -4931,7 +4930,6 @@ Answer:
   state: string
   name: string | null
   email: string | null
-  phone: string | null
   invitationEmail: "queued" | "sent" | "delivered" | "bounced" | "refused" | null
   joinHeld: "invited_address_mismatch" | "invited_address_unverified" | null
   invitedAt: string (date-time)
