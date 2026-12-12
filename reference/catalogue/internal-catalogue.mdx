@@ -3902,6 +3902,16 @@ Answer:
       sentence: string
     }[]
   }
+  progress: {
+    passed: integer
+    total: integer
+    sections: {
+      section: "organization" | "sanctions" | "people" | "bank" | "review"
+      passed: integer
+      total: integer
+      waitingOn: "nonprofit" | "pollen" | null
+    }[]
+  }
   invitation: {
     id: string (uuid)
     state: "sent" | "claimed"
@@ -3992,6 +4002,16 @@ Answer:
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
       sentence: string
+    }[]
+  }
+  progress: {
+    passed: integer
+    total: integer
+    sections: {
+      section: "organization" | "sanctions" | "people" | "bank" | "review"
+      passed: integer
+      total: integer
+      waitingOn: "nonprofit" | "pollen" | null
     }[]
   }
   invitation: {
@@ -5341,6 +5361,16 @@ Answer:
       sentence: string
     }[]
   }
+  progress: {
+    passed: integer
+    total: integer
+    sections: {
+      section: "organization" | "sanctions" | "people" | "bank" | "review"
+      passed: integer
+      total: integer
+      waitingOn: "nonprofit" | "pollen" | null
+    }[]
+  }
   invitation: {
     id: string (uuid)
     state: "sent" | "claimed"
@@ -5449,6 +5479,16 @@ Answer:
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
       sentence: string
+    }[]
+  }
+  progress: {
+    passed: integer
+    total: integer
+    sections: {
+      section: "organization" | "sanctions" | "people" | "bank" | "review"
+      passed: integer
+      total: integer
+      waitingOn: "nonprofit" | "pollen" | null
     }[]
   }
   invitation: {
@@ -5587,6 +5627,16 @@ Answer:
       sentence: string
     }[]
   }
+  progress: {
+    passed: integer
+    total: integer
+    sections: {
+      section: "organization" | "sanctions" | "people" | "bank" | "review"
+      passed: integer
+      total: integer
+      waitingOn: "nonprofit" | "pollen" | null
+    }[]
+  }
   invitation: {
     id: string (uuid)
     state: "sent" | "claimed"
@@ -5673,6 +5723,16 @@ Answer:
         check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
         code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
         sentence: string
+      }[]
+    }
+    progress: {
+      passed: integer
+      total: integer
+      sections: {
+        section: "organization" | "sanctions" | "people" | "bank" | "review"
+        passed: integer
+        total: integer
+        waitingOn: "nonprofit" | "pollen" | null
       }[]
     }
     invitation: {
