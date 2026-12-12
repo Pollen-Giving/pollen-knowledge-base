@@ -786,6 +786,10 @@ Params:
     emailVerified: boolean
     askedAt: string (date-time)
   }
+  smsFactor?: {
+    factorId: string
+    phone: string
+  }
 } | {
   outcome: "failed"
   workosUserId?: string
