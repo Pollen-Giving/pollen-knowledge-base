@@ -5241,7 +5241,7 @@ Refuses: `no_such_lookup`, and the engine's own refusals.
 
 ### sponsorLookup
 
-A sponsor's lookup with verification results by category and no evidence metadata, and the nonprofit's eligibility, verification, invitation, city and metadata as the API gives them (POL-306).
+A sponsor's lookup with verification results by category and no evidence metadata, and the nonprofit's eligibility, verification, invitation, city and metadata as the API gives them (POL-306), and what its IRS records say for the report's facts card (POL-332).
 
 Params:
 
@@ -5364,6 +5364,24 @@ Answer:
       memberId: string (uuid)
       at: string (date-time)
     } | null
+  }
+  profile: {
+    masterFile: {
+      name: string
+      subsection: string | null
+      foundation: string | null
+      exemptSince: string | null
+      ntee: string | null
+      asOf: string (date-time)
+    } | null
+    latestReturn: {
+      form: string
+      taxPeriodEnd: string
+      filedAt: string | null
+      website: string | null
+      releasedAt: string (date-time)
+    } | null
+    addressFrom: "master_file" | "latest_return" | null
   }
 }
 ```
