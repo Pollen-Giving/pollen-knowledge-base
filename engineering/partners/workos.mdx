@@ -10,10 +10,16 @@ WorkOS signs in the people on sponsor and nonprofit teams. ADR 0016 chose it bec
 WorkOS checks who a person is. Pollen decides what they may do.
 
 - **First factor.** An email code, Google or Microsoft, or a passkey. There are no passwords.
-- **Second factor.** A passkey, an authenticator app (TOTP) or SMS. A passkey counts as both factors. SMS goes through WorkOS's MFA API, which takes US numbers only.
+- **Second factor.** A passkey, an authenticator app (TOTP) or SMS. A passkey counts as both factors. The authenticator app is shown first and recommended. Under it, "Use text messages instead" enrols a US mobile number, because WorkOS's MFA API takes US numbers only. SMS is the weaker factor, since a number can be moved to another SIM.
 - **SAML per sponsor.** A sponsor can sign in through its own identity provider, at $125 a connection a month. Its members' MFA then happens at their identity provider.
 
 Hosted AuthKit offers only TOTP as a second factor. So Pollen builds its own sign-in screens on WorkOS's APIs.
+
+**Pollen enforces the second factor itself.** WorkOS's sign-in finishes a sign-in paused for MFA only with the TOTP grant, so an SMS code checked through its MFA API can't finish one. ADR 0016, as amended by POL-57, therefore turns WorkOS's own MFA requirement off. A first factor that WorkOS completes proves nothing on its own: Pollen keeps WorkOS's answer only in the browser's sealed sign-in attempt cookie, never hands its tokens to the browser, and starts no session until the person passes Pollen's own check (a challenge, then a verify that must say `valid: true`). Where WorkOS still pauses a sign-in for its TOTP grant, that grant counts as the check.
+
+<Info>
+  Not built yet: SMS, and Pollen's own second-factor check. Today's adapter still relies on WorkOS's TOTP grant, so a WorkOS environment without required MFA signs no one in. Until the amendment is built, the authenticator app is the only second factor.
+</Info>
 
 ## What stays with Pollen
 
@@ -51,6 +57,7 @@ ADR 0016, amended by ADR 0030 (POL-172), also puts customer passkeys on Pollen's
 
 ## What this means for your work
 
+- Never start a session on a first factor alone. Pollen's own check of a second factor comes first (ADR 0016, POL-57).
 - Never treat a WorkOS token as proof of a second factor. If an action needs a fresh factor, declare step-up on it.
 - Check Pollen's session table on every request. Don't rely on WorkOS to end a session.
 - Never let WorkOS send email. Sign-in codes and invitations go through the outbox like any other email.

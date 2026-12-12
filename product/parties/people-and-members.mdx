@@ -50,7 +50,7 @@ An admin can change a member's role, or remove a member, at any time. Removing s
 
 ## Signing in
 
-Members sign in through WorkOS, an outside sign-in provider. The first factor is Google, Microsoft, or an email and password, which WorkOS checks. The second is an authenticator app's code, asked for on every sign-in. Some actions, such as changing a role or issuing an API key, ask for the code again (a step-up). A person can't yet set or reset their own password in Pollen: until they can, that happens in WorkOS or through Pollen support. ADR 0016 also plans passkeys, SMS and single sign-on per sponsor; none is built yet.
+Members sign in through WorkOS, an outside sign-in provider. The first factor is Google, Microsoft, or an email and password, which WorkOS checks. The second is an authenticator app's code, asked for on every sign-in. Some actions, such as changing a role or issuing an API key, ask for the code again (a step-up). A person can't yet set or reset their own password in Pollen: until they can, that happens in WorkOS or through Pollen support. ADR 0016 also plans passkeys, SMS (US numbers only, offered after the authenticator app as the weaker choice) and single sign-on per sponsor; none is built yet.
 
 If a member loses their authenticator, another admin on the same team resets their factors (`resetMemberFactors`), and they enrol a new one at their next sign-in. No one resets their own, and a team can't reset someone who is also active on another party. ADR 0016 says such a person, or one with no other admin, contacts Pollen support and two operators reset them; that reset isn't built yet. Operators sign in a different way. See [Sign-in](/engineering/security/auth).
 
