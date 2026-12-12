@@ -54,6 +54,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`backfillPersonProfiles`](#backfillpersonprofiles) | job | no | no | no | internal |
 | [`changeMemberRole`](#changememberrole) | sponsor admin | no | yes | yes | internal |
 | [`removeMember`](#removemember) | sponsor admin | no | yes | yes | internal |
+| [`recordMemberRemoved`](#recordmemberremoved) | provider | no | no | no | internal |
 | [`resetMemberFactors`](#resetmemberfactors) | sponsor admin | no | yes | yes | internal |
 | [`recordFactorReset`](#recordfactorreset) | provider | no | no | no | internal |
 | [`issueApiKey`](#issueapikey) | sponsor admin | no | yes | yes | internal |
@@ -1273,7 +1274,7 @@ Refuses: `last_admin`, `member_removed`, `no_such_member`, and the engine's own 
 
 ### removeMember
 
-A sponsor admin removes a member, or withdraws an invitation. It takes effect on the member's next request. The last active admin can't be removed.
+A sponsor admin removes a member, or withdraws an invitation. It takes effect on the member's next request, and a member who had joined is then signed out everywhere, unless another team still has them. The last active admin can't be removed.
 
 Params:
 
@@ -1292,6 +1293,39 @@ Answer:
 ```
 
 Refuses: `last_admin`, `member_removed`, `no_such_member`, and the engine's own refusals.
+
+### recordMemberRemoved
+
+Ends a removed member's customer sessions, so whoever holds a browser they signed in on is signed out. A person still active on any team, this one included under another membership, keeps theirs: that team still relies on them.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  memberId: string (uuid)
+  sessionsEnded: integer
+}
+```
+
+Refuses: `no_such_member`, and the engine's own refusals.
 
 ### resetMemberFactors
 
