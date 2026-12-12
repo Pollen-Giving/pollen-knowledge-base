@@ -187,6 +187,7 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`lookupsToReconcile`](#lookupstoreconcile) | no | internal |
 | [`sponsorLookup`](#sponsorlookup) | no | internal |
 | [`sponsorNonprofits`](#sponsornonprofits) | no | internal |
+| [`findNonprofits`](#findnonprofits) | no | internal |
 | [`kynRequest`](#kynrequest) | no | `GET /v1/kyn-requests/{id}` (`getKynRequest`) |
 | [`kynRequests`](#kynrequests) | no | `GET /v1/kyn-requests` (`listKynRequests`) |
 | [`kynHistory`](#kynhistory) | no | internal |
@@ -5457,6 +5458,45 @@ Answer:
     } | null
   }
 }[]
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### findNonprofits
+
+Up to 5 nonprofits whose name has every word given, at the city or in the state given, from the IRS records, best match first, each with its EIN, address and whether this sponsor has it on its list. Records no lookup (POL-316).
+
+Params:
+
+```
+{
+  name: string
+  city?: string
+  state?: string
+}
+```
+
+Answer:
+
+```
+{
+  matches: {
+    nonprofit: {
+      id: string (uuid)
+      ein: string
+      name: string
+    }
+    address: {
+      line1: string
+      line2?: string
+      city: string
+      state: string
+      zip: string
+    }
+    onList: boolean
+  }[]
+  more: boolean
+}
 ```
 
 Refuses: `no_such_sponsor`, and the engine's own refusals.
