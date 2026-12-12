@@ -32,8 +32,8 @@ Three types, each thin: `{ id, type, createdAt, data }`.
 
 - **Its own queue, `webhook_deliveries`, not the provider outbox.** An outbox effect that dead-letters pages someone ([ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)); a sponsor's server being down isn't Pollen's incident. The queue reuses the worker's claiming (`FOR UPDATE SKIP LOCKED` under a lease), so two workers during a deploy are still safe.
 - **One attempt** is a POST with a 10-second timeout. Any 2xx is delivered; a redirect is not followed and, like anything else, fails.
-- **Backoff with jitter for about 3 days:** roughly 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours, then every 12 hours. A delivery still failing then is dropped; the feed still has the change.
-- **An endpoint that has failed every attempt for 3 days is turned off** (`disabled`, with when and why), and the sponsor's admins get one email. It stays off until someone turns it on again; turning it on resends nothing.
+- **Backoff with jitter for 3 days:** roughly 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours, then every 12 hours, and a last try at the 3-day mark (so an endpoint failing throughout has failed for 3 days). A delivery still failing then is dropped; the feed still has the change.
+- **An endpoint that has failed every attempt for 3 days is turned off** (`disabled`, with when and why), and the sponsor's admins get one email. It stays off until someone turns it on again; turning it on resends nothing. Its 3 days count from when it was last turned on (`enabled_at`), and Pollen's own failures (`pollen_error`) don't count (POL-328). Its log is kept 30 days, pruned in the daily `api requests` job, the other 30-day log prune, so no new heartbeat is needed.
 - **No Case ([ADR 0034](/reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key)) and no page.** A Case kind can come later if staff want to follow up.
 
 ## Signing (Q4)

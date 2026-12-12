@@ -64,6 +64,9 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`rollWebhookSecret`](#rollwebhooksecret) | sponsor admin, grants, viewer | no | a person, not a key | no | `POST /v1/webhook-endpoints/{id}/secrets` (`rollWebhookSecret`) |
 | [`deleteWebhookEndpoint`](#deletewebhookendpoint) | sponsor admin, grants, viewer | no | no | no | `POST /v1/webhook-endpoints/{id}/deletions` (`deleteWebhookEndpoint`) |
 | [`sendTestWebhook`](#sendtestwebhook) | sponsor admin, grants, viewer | no | no | no | `POST /v1/webhook-endpoints/{id}/tests` (`sendTestWebhook`) |
+| [`disableFailingWebhookEndpoint`](#disablefailingwebhookendpoint) | job | no | no | no | internal |
+| [`recordWebhookEndpointFailingEmail`](#recordwebhookendpointfailingemail) | provider | no | no | no | internal |
+| [`reencryptWebhookSecret`](#reencryptwebhooksecret) | job | no | no | no | internal |
 | [`openApiKeyCase`](#openapikeycase) | job | no | no | no | internal |
 | [`closeApiKeyCase`](#closeapikeycase) | job | no | no | no | internal |
 | [`startStaffSignIn`](#startstaffsignin) | staff signing in | no | no | yes | internal |
@@ -1548,6 +1551,87 @@ Answer:
 ```
 
 Refuses: `no_such_webhook_endpoint`, `too_many_test_events`, `webhook_endpoint_disabled`, and the engine's own refusals.
+
+### disableFailingWebhookEndpoint
+
+The webhook worker turns off an endpoint every attempt to which has failed for 3 days, and emails each of its sponsor's admins once. It stays off until someone turns it on again, which sends nothing it missed.
+
+Params:
+
+```
+{
+  endpointId: string (uuid)
+  asOf: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  endpointId: string (uuid)
+  admins: integer
+}
+```
+
+Refuses: `no_such_webhook_endpoint`, `webhook_endpoint_not_failing`, and the engine's own refusals.
+
+### recordWebhookEndpointFailingEmail
+
+Records the Email provider's answer to the email telling an admin their webhook endpoint was turned off. Nothing waits on it: the endpoint's state says it is off.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  sent: boolean
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### reencryptWebhookSecret
+
+A job stores a webhook signing secret re-encrypted under the newest key version.
+
+Params:
+
+```
+{
+  secretId: string (uuid)
+  secret: string (base64)
+  keyVersion: integer
+}
+```
+
+Answer:
+
+```
+{
+  secretId: string (uuid)
+  keyVersion: integer
+}
+```
+
+Refuses: `already_reencrypted`, `no_such_webhook_secret`, and the engine's own refusals.
 
 ### openApiKeyCase
 
