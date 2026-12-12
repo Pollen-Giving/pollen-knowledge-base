@@ -24,7 +24,7 @@ Three types, each thin: `{ id, type, createdAt, data }`.
 
 ## Delivery is a nudge (Q2)
 
-- **The engine writes the deliveries.** As it notes an action's changes, in the same transaction, it adds one pending delivery per enabled endpoint of each sponsor whose requests moved, per request, in the request's mode (below). No trigger writes it. A delivery still pending for the same endpoint and request isn't added again: it already says "go read it" (coalescing).
+- **The engine writes the deliveries.** As it notes an action's changes, in the same transaction, it adds one pending delivery per enabled endpoint of each sponsor whose requests moved, per request, in the request's mode (below). No trigger writes it. A delivery for the same endpoint and request that Pollen hasn't yet tried to send isn't added again: it already says "go read it" (coalescing), and takes the later `updatedAt`. Once tried, a delivery may be in flight, so a later change queues its own: merged into one mid-send, it could go unheard (POL-325).
 - **At least once, in no promised order.** Each event has an `id` (also in the `Pollen-Event-Id` header) a receiver may dedupe on.
 - **No event log and no replay.** Pollen keeps no event bodies and serves no `GET /v1/events`. A sponsor that missed something reads the feed from its last `pollCursor`, and the docs tell integrators to keep running it as a sweep (Goodstack's advice). Test requests (POL-289) fire the same events from the job that walks them.
 
@@ -38,7 +38,7 @@ Three types, each thin: `{ id, type, createdAt, data }`.
 
 ## Signing (Q4)
 
-- **A secret per endpoint**, `whsec_` and 32 random bytes in base64url, answered once by the action that makes it (the engine keeps `[secret]` in the log and a repeat, as for API keys). Pollen must sign with it, so unlike an API key it can't be kept as a hash: it is ciphertext under the app's keyring ([ADR 0014](/reference/decisions/0014-protected-data-is-ciphertext-under-an-app-held-key)), one row per secret in `webhook_secrets`, bound to that row. The app role can't select it; only the delivery worker reads it, and no read returns it. Rolling adds a row and gives the rows before it an expiry, so no action ever reads or copies ciphertext. Each row records its key version, and the re-encrypt job (src/protected/reencrypt.ts) re-seals old ones once the delivery worker's read function exists (POL-325).
+- **A secret per endpoint**, `whsec_` and 32 random bytes in base64url, answered once by the action that makes it (the engine keeps `[secret]` in the log and a repeat, as for API keys). Pollen must sign with it, so unlike an API key it can't be kept as a hash: it is ciphertext under the app's keyring ([ADR 0014](/reference/decisions/0014-protected-data-is-ciphertext-under-an-app-held-key)), one row per secret in `webhook_secrets`, bound to that row. The app role can't select it; only the delivery worker reads it, and no read returns it. Rolling adds a row and gives the rows before it an expiry, so no action ever reads or copies ciphertext. Each row records its key version, and the re-encrypt job (src/protected/reencrypt.ts) re-seals old ones through the delivery worker's read function, read_webhook_secrets (POL-325 adds the function; POL-328 the re-sealing).
 - **`Pollen-Signature: t=<unix>,v1=<hex>`**, where `v1` is HMAC-SHA256 of `` `${t}.${rawBody}` `` under the secret, made afresh at each attempt. The docs and the sample verifiers refuse a `t` more than 5 minutes old and compare in constant time.
 - **Rolling the secret** makes a new one. The old one keeps signing too for 24 hours, or less down to none if the roller says so, and each delivery then carries one `v1=` per secret (Stripe's scheme), so a sponsor deploys the new secret without missing anything.
 - No mTLS and no fixed source addresses for now.
@@ -94,3 +94,5 @@ Each attempt shows its event's id and type, the KYN request, the attempt number,
 - GLOSSARY.md gains **Webhook endpoint** and **Webhook event**.
 - **The engine writes deliveries in every action that moves a request**, so every such action does one more insert per enabled endpoint. A sponsor with no endpoints costs one indexed lookup.
 - The threat list (docs/agents/threat-list.md) is carried in both logic PRs: the secret's handling and the sender's address checks are where the risk is.
+
+Event types (`kyn_request.updated`) are snake_case words joined by a dot, the object then what happened to it. They are the one exception to v1's snake_case enums ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue)), and the guard in test/public-api.test.ts names them (POL-325).

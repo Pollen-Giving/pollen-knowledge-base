@@ -63,6 +63,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`updateWebhookEndpoint`](#updatewebhookendpoint) | sponsor admin, grants, viewer | no | a person, not a key | no | `POST /v1/webhook-endpoints/{id}` (`updateWebhookEndpoint`) |
 | [`rollWebhookSecret`](#rollwebhooksecret) | sponsor admin, grants, viewer | no | a person, not a key | no | `POST /v1/webhook-endpoints/{id}/secrets` (`rollWebhookSecret`) |
 | [`deleteWebhookEndpoint`](#deletewebhookendpoint) | sponsor admin, grants, viewer | no | no | no | `POST /v1/webhook-endpoints/{id}/deletions` (`deleteWebhookEndpoint`) |
+| [`sendTestWebhook`](#sendtestwebhook) | sponsor admin, grants, viewer | no | no | no | `POST /v1/webhook-endpoints/{id}/tests` (`sendTestWebhook`) |
 | [`openApiKeyCase`](#openapikeycase) | job | no | no | no | internal |
 | [`closeApiKeyCase`](#closeapikeycase) | job | no | no | no | internal |
 | [`startStaffSignIn`](#startstaffsignin) | staff signing in | no | no | yes | internal |
@@ -186,6 +187,7 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`kynHistory`](#kynhistory) | no | internal |
 | [`webhookEndpoint`](#webhookendpoint) | no | `GET /v1/webhook-endpoints/{id}` (`getWebhookEndpoint`) |
 | [`webhookEndpoints`](#webhookendpoints) | no | `GET /v1/webhook-endpoints` (`listWebhookEndpoints`) |
+| [`webhookDeliveries`](#webhookdeliveries) | no | `GET /v1/webhook-endpoints/{id}/deliveries` (`listWebhookDeliveries`) |
 | [`sanctionsScreening`](#sanctionsscreening) | no | internal |
 | [`claimsToReview`](#claimstoreview) | no | internal |
 
@@ -1524,6 +1526,28 @@ Answer:
 ```
 
 Refuses: `admins_only`, `live_webhook_endpoints_on_screen`, `no_such_webhook_endpoint`, and the engine's own refusals.
+
+### sendTestWebhook
+
+Sends your endpoint a `webhook.test` event, signed as every event is, to check you receive and verify it. At most 10 an hour per endpoint. The endpoint's delivery log says how it went.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  eventId: string (uuid)
+}
+```
+
+Refuses: `no_such_webhook_endpoint`, `too_many_test_events`, `webhook_endpoint_disabled`, and the engine's own refusals.
 
 ### openApiKeyCase
 
@@ -5508,6 +5532,38 @@ Answer:
     disabledReason: "by_sponsor" | "failing" | null
     disabledAt: string (date-time) | null
     createdAt: string (date-time)
+  }[]
+}
+```
+
+Refuses: `no_such_webhook_endpoint`, and the engine's own refusals.
+
+### webhookDeliveries
+
+Each attempt to send one of your endpoint's events, newest first: what it answered, or why it failed, and how long it took. Never a body.
+
+Params:
+
+```
+{
+  id: string (uuid)
+  limit?: string
+}
+```
+
+Answer:
+
+```
+{
+  data: {
+    eventId: string (uuid)
+    type: "kyn_request.created" | "kyn_request.updated" | "webhook.test"
+    kynRequestId: string (uuid) | null
+    attempt: integer
+    at: string (date-time)
+    status: integer | null
+    reason: "status" | "redirect" | "timeout" | "refused_address" | "dns_error" | "tls_error" | "connection_error" | "pollen_error" | null
+    ms: integer
   }[]
 }
 ```
