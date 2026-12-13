@@ -102,6 +102,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`expireUnfinishedClaim`](#expireunfinishedclaim) | job | no | no | no | internal |
 | [`recordOfficerMatch`](#recordofficermatch) | provider | no | no | no | internal |
 | [`recordQualifiedAddress`](#recordqualifiedaddress) | provider | no | no | no | internal |
+| [`recordReturnPhones`](#recordreturnphones) | provider | no | no | no | internal |
 | [`sendDomainEmail`](#senddomainemail) | person | no | no | yes | internal |
 | [`recordDomainEmailSent`](#recorddomainemailsent) | provider | no | no | no | internal |
 | [`confirmDomainEmail`](#confirmdomainemail) | person | no | no | yes | internal |
@@ -185,6 +186,7 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`unexpectedClaimReports`](#unexpectedclaimreports) | no | internal |
 | [`verifiedIdentity`](#verifiedidentity) | yes | internal |
 | [`identitiesUnderOldKeys`](#identitiesunderoldkeys) | no | internal |
+| [`claimPhoneNumbers`](#claimphonenumbers) | no | internal |
 | [`irsLetter`](#irsletter) | yes | internal |
 | [`documentsUnderOldKeys`](#documentsunderoldkeys) | no | internal |
 | [`lookup`](#lookup) | no | internal |
@@ -2628,6 +2630,7 @@ Params:
     returnType: "990" | "990EZ" | "990PF" | "990N"
     taxPeriodEnd: string (date)
     filedAt?: string
+    signedReturns?: string[]
     officerIndex: integer
     title?: string
     principal?: boolean
@@ -2638,6 +2641,7 @@ Params:
     returnType: "990" | "990EZ" | "990PF" | "990N"
     taxPeriodEnd: string (date)
     filedAt?: string
+    signedReturns?: string[]
     officers: integer
   }
 }
@@ -2701,6 +2705,51 @@ Answer:
 ```
 
 Refuses: `address_without_result`, `no_such_claim`, and the engine's own refusals.
+
+### recordReturnPhones
+
+Records the phone numbers the worker read from the archive on the claimed nonprofit's e-filed returns, sealed, and which returns it read, numbers or none. Only a claimed nonprofit's returns are read (POL-400). A return's numbers are recorded once, so an answer repeated adds nothing.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    read: string[]
+    phones: {
+      key: string
+      field: "filer" | "officer" | "preparer"
+      number: string (base64)
+      numberIndex: string
+      lastFour: string
+      keyVersion: integer
+    }[]
+  }
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  added: integer | null
+  read: integer | null
+}
+```
+
+Refuses: `no_such_claim`, `return_phones_without_result`, and the engine's own refusals.
 
 ### sendDomainEmail
 
@@ -2967,7 +3016,7 @@ Params:
 ```
 {
   claimId: string (uuid)
-  step: "3" | "4" | "13" | "4a" | "irs letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "objection"
+  step: "3" | "4" | "13" | "4a" | "irs letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "11p" | "objection"
   outcome: "confirmed" | "not confirmed"
   address?: {
     line1: string
@@ -2976,6 +3025,7 @@ Params:
     state: string
     zip: string
   }
+  phoneId?: string (uuid)
   undeliverableLetterId?: string (uuid)
   checkedEvidence?: string (uuid)[]
   binding?: {
@@ -3021,11 +3071,11 @@ Answer:
 {
   claimId: string (uuid)
   evidenceId: string (uuid)
-  step: "3" | "4" | "13" | "4a" | "irs letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "objection"
+  step: "3" | "4" | "13" | "4a" | "irs letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "11p" | "objection"
 }
 ```
 
-Refuses: `address_only_at_11a`, `amends_not_yours`, `amends_superseded`, `amends_unknown`, `binding_missing`, `binding_only_at_13`, `checks_outstanding`, `claim_decided`, `claim_not_open`, `document_wrong_kind`, `document_wrong_step`, `evidence_changed`, `evidence_not_ticked`, `evidence_ticked_twice`, `letter_recovery_changed`, `no_bank_account`, `no_such_claim`, `no_such_document`, `no_such_evidence`, `no_such_record`, `operator_already_found`, `shared_account_in_use`, `shared_parent_only_at_8a`, `signal_evidence_unknown`, `signals_only_at_8a`, `source_wrong_step`, `ticks_only_at_13`, and the engine's own refusals.
+Refuses: `address_only_at_11a`, `amends_not_yours`, `amends_superseded`, `amends_unknown`, `binding_missing`, `binding_only_at_13`, `checks_outstanding`, `claim_decided`, `claim_not_open`, `document_wrong_kind`, `document_wrong_step`, `evidence_changed`, `evidence_not_ticked`, `evidence_ticked_twice`, `letter_recovery_changed`, `no_bank_account`, `no_such_claim`, `no_such_document`, `no_such_evidence`, `no_such_phone_number`, `no_such_record`, `operator_already_found`, `phone_only_at_11p`, `shared_account_in_use`, `shared_parent_only_at_8a`, `signal_evidence_unknown`, `signals_only_at_8a`, `source_wrong_step`, `ticks_only_at_13`, and the engine's own refusals.
 
 ### reviewKynEvidence
 
@@ -3600,7 +3650,7 @@ Params:
     numberNonprofits: integer
     filingGapYears: integer | null
     amendedReturns: integer
-    changes: ("address" | "domain" | "account" | "filer" | "preparer")[]
+    changes: ("address" | "domain" | "account" | "filer" | "preparer" | "phone")[]
   }
 }
 ```
@@ -5206,6 +5256,41 @@ Answer:
 
 Refuses: `no_such_verified_identity`, and the engine's own refusals.
 
+### claimPhoneNumbers
+
+A claim's candidate phone numbers from the nonprofit's e-filed returns, each masked to its last four with the returns it is on (form and tax year), and whether it is qualified, needs an operator to corroborate it, or why it is never offered. Whether the claim can take the phone route or gets the letter. Every read is in the access log.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  route: "phone" | "letter"
+  reason?: "latest return not loaded" | "numbers not read"
+  numbers: {
+    phoneId: string (uuid)
+    lastFour: string
+    fields: ("filer" | "officer")[]
+    sources: {
+      form: string
+      taxYear: string | null
+    }[]
+    status: "qualified" | "needs corroboration" | "not offered"
+    why?: "preparer" | "claimant's own line" | "officer match pending"
+  }[]
+}
+```
+
+Refuses: `no_such_claim`, and the engine's own refusals.
+
 ### irsLetter
 
 An IRS letter a claimant uploaded, for an operator to check against the IRS's own records, or an operator's supporting document, which has no letter type. The answer and the access log name the document's kind. Every read is in the access log.
@@ -5299,7 +5384,7 @@ Answer:
   checks: {
     kind: "person_check" | "officer_match" | "qualified_standing" | "confirmed_adverse" | "qualified_address" | "domain_email" | "domain_record" | "irs_letter" | "operator_finding" | "bank_ownership" | "prior_payment_match" | "mailed_code" | "recent_change" | "account_history" | "signals" | "objection" | "supporting_document"
     outcome: string
-    step?: "3" | "4" | "13" | "4a" | "irs_letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "objection"
+    step?: "3" | "4" | "13" | "4a" | "irs_letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "11p" | "objection"
     at: string
   }[]
   address: {
