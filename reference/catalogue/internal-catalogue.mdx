@@ -139,6 +139,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`expirePhoneCode`](#expirephonecode) | job | no | no | no | internal |
 | [`recordPhoneCodeReminder`](#recordphonecodereminder) | provider | no | no | no | internal |
 | [`offerLetter`](#offerletter) | job | no | no | no | internal |
+| [`recordIncomingCall`](#recordincomingcall) | provider | no | no | no | internal |
 | [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
 | [`recordMailedCodeDelivery`](#recordmailedcodedelivery) | provider | no | no | no | internal |
 | [`recordMailedCodeSent`](#recordmailedcodesent) | provider | no | no | no | internal |
@@ -3864,6 +3865,38 @@ Answer:
 ```
 
 Refuses: `job_only`, `no_such_claim`, and the engine's own refusals.
+
+### recordIncomingCall
+
+Records a call to Pollen's own number, which heard a recorded message and nothing else: its caller-ID result, and the caller's number only as its blind index. It never records evidence. From the number chosen for a pending claim's last phone code, with no live phone code, it requests that claim's call to the number on record, within working hours and the claim's 3 calls a day. A caller ID that failed validation raises a fraud flag on the claim for an operator.
+
+Params:
+
+```
+{
+  reference: string
+  callerId: "verified" | "unverified" | "failed"
+  attestation?: string
+  numberIndex?: string
+}
+```
+
+Answer:
+
+```
+{
+  incomingCallId: string (uuid)
+  claims: {
+    claimId: string (uuid)
+    result: "call_requested" | "phone_code_live" | "phone_code_not_ready" | "phone_number_not_offered" | "phone_call_cap"
+    callDueAt: string (date-time) | null
+    fraudFlag: boolean
+  }[]
+  recorded: boolean
+}
+```
+
+Refuses: `phone_only`, and the engine's own refusals.
 
 ### expireMailedCode
 
