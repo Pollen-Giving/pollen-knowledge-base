@@ -154,6 +154,25 @@ stateDiagram-v2
   removed --> [*]
 ```
 
+## phoneCall
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued
+  queued --> looking_up
+  queued --> uncallable
+  queued --> cancelled
+  looking_up --> calling
+  looking_up --> uncallable
+  looking_up --> cancelled
+  calling --> placed
+  calling --> uncallable
+  placed --> ended
+  ended --> [*]
+  uncallable --> [*]
+  cancelled --> [*]
+```
+
 ## phoneCode
 
 ```mermaid

@@ -128,6 +128,17 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`redeemCode`](#redeemcode) | person | no | no | yes | internal |
 | [`requestPhoneCode`](#requestphonecode) | person | no | no | yes | internal |
 | [`recordPhoneCodeIssued`](#recordphonecodeissued) | provider | no | no | no | internal |
+| [`placePhoneCall`](#placephonecall) | job | no | no | no | internal |
+| [`recordNumberType`](#recordnumbertype) | provider | no | no | no | internal |
+| [`recordPhoneCallPlaced`](#recordphonecallplaced) | provider | no | no | no | internal |
+| [`recordPhoneCallOutcome`](#recordphonecalloutcome) | provider | no | no | no | internal |
+| [`recordPhoneCallRecord`](#recordphonecallrecord) | provider | no | no | no | internal |
+| [`recordPhoneCallRecordDeleted`](#recordphonecallrecorddeleted) | provider | no | no | no | internal |
+| [`settleUnclearCall`](#settleunclearcall) | operator | no | no | yes | internal |
+| [`recordPhonePilotConsent`](#recordphonepilotconsent) | operator | no | no | yes | internal |
+| [`expirePhoneCode`](#expirephonecode) | job | no | no | no | internal |
+| [`recordPhoneCodeReminder`](#recordphonecodereminder) | provider | no | no | no | internal |
+| [`offerLetter`](#offerletter) | job | no | no | no | internal |
 | [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
 | [`recordMailedCodeDelivery`](#recordmailedcodedelivery) | provider | no | no | no | internal |
 | [`recordMailedCodeSent`](#recordmailedcodesent) | provider | no | no | no | internal |
@@ -3490,10 +3501,11 @@ Answer:
 {
   phoneCodeId: string (uuid)
   replaced: string (uuid) | null
+  callDueAt: string (date-time)
 }
 ```
 
-Refuses: `claim_not_open`, `claim_objected`, `code_redeemed`, `no_such_claim`, `phone_code_live`, `phone_code_not_ready`, `phone_number_not_offered`, and the engine's own refusals.
+Refuses: `claim_not_open`, `claim_objected`, `code_redeemed`, `no_such_claim`, `phone_call_cap`, `phone_code_live`, `phone_code_not_ready`, `phone_number_not_offered`, and the engine's own refusals.
 
 ### recordPhoneCodeIssued
 
@@ -3518,6 +3530,340 @@ Answer:
 ```
 
 Refuses: `no_such_phone_code`, `phone_only`, and the engine's own refusals.
+
+### placePhoneCall
+
+The minute job places a call that is due: within working hours in the nonprofit's zone and the claim's 3 calls a day, to a number no one asked not to be called again, it queues the line-type lookup. Otherwise the call waits for the next opening, is cancelled when it's no longer needed, or can't be made.
+
+Params:
+
+```
+{
+  phoneCallId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  state: "queued" | "looking_up" | "calling" | "placed" | "ended" | "uncallable" | "cancelled"
+  dueAt: string (date-time)
+  letterPosted: boolean
+}
+```
+
+Refuses: `job_only`, `no_such_phone_call`, and the engine's own refusals.
+
+### recordNumberType
+
+Records what kind of line a call's number is, and routes the call: a landline, fixed VoIP or toll-free number is called, a mobile only once the claimant vouched for it, a non-fixed VoIP number never. When none of the claim's numbers can be called, the letter posts.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile"
+    mobileCalls: boolean
+    pilotOnly: boolean
+  }
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  state: "queued" | "looking_up" | "calling" | "placed" | "ended" | "uncallable" | "cancelled"
+  letterPosted: boolean
+}
+```
+
+Refuses: `no_such_phone_call`, `phone_only`, and the engine's own refusals.
+
+### recordPhoneCallPlaced
+
+Records that the phone provider took a call, keeping its reference. A number the provider can't dial makes the call uncallable, and when none of the claim's numbers can be called, the letter posts.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  state: "queued" | "looking_up" | "calling" | "placed" | "ended" | "uncallable" | "cancelled"
+  letterPosted: boolean
+}
+```
+
+Refuses: `no_such_phone_call`, `phone_only`, and the engine's own refusals.
+
+### recordPhoneCallOutcome
+
+Records how a call ended, from the phone provider's event. Delivered (confirmed, or dropped after the code was read twice) issues the phone code for 24 hours. A missed call is retried once, at least 2 hours later, within working hours. A no is an objection. Unclear waits for an operator. Don't call again stops every later call to that number, on every claim. Then the worker fetches and seals the call's record.
+
+Params:
+
+```
+{
+  phoneCallId: string (uuid)
+  effectId: string (uuid)
+  reference: string
+  outcome: "confirmed" | "denied" | "no_answer" | "unclear" | "dropped" | "do_not_call"
+  codeReadTwice?: boolean
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  endedAs: "delivered" | "missed" | "denied" | "unclear" | "do_not_call"
+  retryDueAt: string (date-time) | null
+  letterPosted: boolean
+}
+```
+
+Refuses: `no_such_phone_call`, `not_yet_phone_call_placed`, `phone_call_effect_mismatch`, `phone_only`, and the engine's own refusals.
+
+### recordPhoneCallRecord
+
+Records where the worker sealed a call's recording and transcript in the documents bucket, and the name the person gave as ciphertext, then asks the provider to delete its copy. Read only through read_phone_call_record, which logs the read.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    transcript: {
+      objectKey: string
+      contentType: string
+    }
+    recording?: {
+      objectKey: string
+      contentType: string
+    }
+    nameGiven?: string (base64)
+    keyVersion: integer
+  }
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  sealed: boolean
+}
+```
+
+Refuses: `no_such_phone_call`, `phone_only`, and the engine's own refusals.
+
+### recordPhoneCallRecordDeleted
+
+Records that the phone provider deleted its copy of a call, once Pollen had sealed its own.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  deleted: boolean
+}
+```
+
+Refuses: `no_such_phone_call`, `phone_only`, and the engine's own refusals.
+
+### settleUnclearCall
+
+An operator who listened to an unclear call settles it: on a clear yes, Pollen calls again at once, within working hours but outside the day's cap, since only a redeemed code is evidence; a clear no is an objection.
+
+Params:
+
+```
+{
+  phoneCallId: string (uuid)
+  heard: "yes" | "no"
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  callAgainAt: string (date-time) | null
+}
+```
+
+Refuses: `claim_not_open`, `no_such_phone_call`, `phone_call_not_unclear`, and the engine's own refusals.
+
+### recordPhonePilotConsent
+
+An operator records a pilot nonprofit's written consent to an automated, recorded call. Until counsel signs off, prod calls only these nonprofits (POL-402).
+
+Params:
+
+```
+{
+  nonprofitId: string (uuid)
+  note: string
+}
+```
+
+Answer:
+
+```
+{
+  nonprofitId: string (uuid)
+  recorded: boolean
+}
+```
+
+Refuses: `operator_only`, and the engine's own refusals.
+
+### expirePhoneCode
+
+The phone-call job expires a phone code unused 24 hours after a call read it, and sends the claimant one reminder email: they can ask for another call within the cap.
+
+Params:
+
+```
+{
+  phoneCodeId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  phoneCodeId: string (uuid)
+  expired: boolean
+}
+```
+
+Refuses: `job_only`, `no_such_phone_code`, and the engine's own refusals.
+
+### recordPhoneCodeReminder
+
+Records that the reminder about an expired phone code was sent, or why it wasn't.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  sent: boolean
+}
+```
+
+Refuses: `email_only`, and the engine's own refusals.
+
+### offerLetter
+
+The phone-call job marks a claim's letter as offered to its sponsor once 3 working days have passed in the nonprofit's zone since its first call, with no code redeemed, no objection and no letter posted. The KYN request then says the calls have gone unanswered; the sponsor sending it is POL-413.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  offered: boolean
+}
+```
+
+Refuses: `job_only`, `no_such_claim`, and the engine's own refusals.
 
 ### expireMailedCode
 
