@@ -76,6 +76,24 @@ The same letter carries a separate objection code. Anyone holding the letter can
 
 Runbook: [Bank accounts and mailed codes](/reference/runbooks/bank-accounts-and-mailed-codes).
 
+## The phone code
+
+<Info>
+  **Decided, not built.** [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence) decides the phone route. Today Pollen reads a claim's candidate phone numbers from the IRS archive and says whether the claim could take the phone route (`claimPhoneNumbers`). It places no calls and has no Phone provider yet, so every claim still takes the mail route. Counsel's sign-off (POL-402) blocks general launch.
+</Info>
+
+The mailed code takes 5 to 10 days. A **phone code** proves the same thing in minutes: that someone with access to a channel on the nonprofit's public record knows about the claim. Pollen calls a number from the nonprofit's e-filed returns, and an automated assistant reads a code to whoever answers once they confirm the claimant's authority.
+
+- **Numbers come only from IRS returns,** never from the claimant: the nonprofit's number and the signing officer's, on returns from 2013 on. Pollen reads them only when a claim opens, one return at a time from the archived IRS files, and keeps them as protected data. It holds no number for a nonprofit nobody has claimed.
+- **The 12-month bar applies, as for an address.** A qualified number is on the latest return and on one filed at least 12 months before the claim. A number found only on the latest return needs an operator to corroborate it.
+- **Some numbers are never offered:** the preparer's, the claimant's own line (the signing officer's number when the claimant's verified name matches the officer), any phone on the claimant's Pollen account, and any number while the latest return isn't loaded.
+- **Phone first, the letter as the fallback.** If no number can be called, the letter posts as on the mail route. Otherwise the sponsor decides: after 3 working days of unanswered calls, the KYN request says so and the sponsor can send the letter. The claimant can't choose the letter.
+- **It is evidence, not a decision.** A redeemed phone code counts like a redeemed mailed code, so one operator still checks the claim and the rules decide. Exceptions can take the phone route too, and a decision that rests on one records the phone route.
+- **Calls follow set rules.** Working days, 9am to 5pm in the nonprofit's time zone, at most 3 calls a day, nothing left on voicemail, and "don't call again" stops every later call to that number. Pollen never texts a code, and an incoming call never counts as evidence.
+- **The code** has 6 digits, is single use, expires after 24 hours, and only the claimant redeems it. A claim gets 5 wrong tries in all.
+
+An operator listens to the calls. A clear "no" is an objection, and anything off-script puts the claim in Review. Recordings and transcripts are protected data. Sponsors see only whether a decision rested on a phone code (`byPhone`), never the number, recording or transcript.
+
 ## The bank account reuse check with Stripe
 
 <Warning>
@@ -120,6 +138,7 @@ The result is explained in plain language, and no result is a "rejection" screen
 - The rules decide every lane, from evidence alone. People add evidence; nobody sets a lane.
 - Every MVP claim takes the mail route: a mailed code to a qualified address, then at least one operator's check.
 - Only the claimant redeems a mailed code. Anyone holding the letter can object, which stops the claim.
+- A phone code to a qualified number from the nonprofit's returns is decided as a faster route to the same evidence ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)), but it isn't built yet.
 - With a Stripe-connected account, the account reuse check keeps the claim in Review. That's an open question.
 - Never show or describe Blocked to a nonprofit as a rejection.
 
