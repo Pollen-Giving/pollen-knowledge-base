@@ -125,7 +125,9 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`reencryptBankConnection`](#reencryptbankconnection) | job | no | no | no | internal |
 | [`issueMailedCode`](#issuemailedcode) | operator | no | yes | yes | internal |
 | [`reissueMailedCode`](#reissuemailedcode) | person; operator | no | no | yes | internal |
-| [`redeemMailedCode`](#redeemmailedcode) | person | no | no | yes | internal |
+| [`redeemCode`](#redeemcode) | person | no | no | yes | internal |
+| [`requestPhoneCode`](#requestphonecode) | person | no | no | yes | internal |
+| [`recordPhoneCodeIssued`](#recordphonecodeissued) | provider | no | no | no | internal |
 | [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
 | [`recordMailedCodeDelivery`](#recordmailedcodedelivery) | provider | no | no | no | internal |
 | [`recordMailedCodeSent`](#recordmailedcodesent) | provider | no | no | no | internal |
@@ -3407,7 +3409,7 @@ Answer:
 }
 ```
 
-Refuses: `claim_not_open`, `claim_objected`, `mailed_code_exists`, `mailed_code_not_ready`, `no_such_claim`, and the engine's own refusals.
+Refuses: `claim_not_open`, `claim_objected`, `code_redeemed`, `mailed_code_exists`, `mailed_code_not_ready`, `no_such_claim`, and the engine's own refusals.
 
 ### reissueMailedCode
 
@@ -3440,11 +3442,11 @@ Answer:
 }
 ```
 
-Refuses: `claim_not_open`, `claim_objected`, `letter_recovery_changed`, `mailed_code_not_ready`, `mailed_code_redeemed`, `no_mailed_code`, `no_such_claim`, `reissue_limit`, and the engine's own refusals.
+Refuses: `claim_not_open`, `claim_objected`, `code_redeemed`, `letter_recovery_changed`, `mailed_code_not_ready`, `mailed_code_redeemed`, `no_mailed_code`, `no_such_claim`, `reissue_limit`, and the engine's own refusals.
 
-### redeemMailedCode
+### redeemCode
 
-The claimant enters the code from the letter, in their own session: the claim gains mailed-code evidence.
+The claimant enters a code, in their own session: the phone code a call read them (6 digits) or the mailed code from the letter. The first redeemed is evidence, and voids the other code and any call still waiting.
 
 Params:
 
@@ -3465,7 +3467,57 @@ Answer:
 }
 ```
 
-Refuses: `claim_not_open`, `claim_objected`, `mailed_code_not_posted`, `no_mailed_code`, `no_such_claim`, and the engine's own refusals.
+Refuses: `claim_not_open`, `claim_objected`, `mailed_code_not_posted`, `no_code_waiting`, `no_such_claim`, `phone_code_not_read`, and the engine's own refusals.
+
+### requestPhoneCode
+
+The claimant chooses one of the claim's qualified numbers for a call that reads them a phone code, ticking the vouching sentence for a mobile. It records the request and calls no one. A new request replaces the claim's live phone code.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  phoneId: string (uuid)
+  vouchesForMobile?: boolean
+  replace?: boolean
+}
+```
+
+Answer:
+
+```
+{
+  phoneCodeId: string (uuid)
+  replaced: string (uuid) | null
+}
+```
+
+Refuses: `claim_not_open`, `claim_objected`, `code_redeemed`, `no_such_claim`, `phone_code_live`, `phone_code_not_ready`, `phone_number_not_offered`, and the engine's own refusals.
+
+### recordPhoneCodeIssued
+
+Records that a call read the claimant's phone code, keeping only its hash: it is good for 24 hours. A request no longer live records nothing.
+
+Params:
+
+```
+{
+  phoneCodeId: string (uuid)
+  codeHash: string
+}
+```
+
+Answer:
+
+```
+{
+  phoneCodeId: string (uuid)
+  issued: boolean
+}
+```
+
+Refuses: `no_such_phone_code`, `phone_only`, and the engine's own refusals.
 
 ### expireMailedCode
 
@@ -4530,7 +4582,7 @@ Answer:
   required: number
   evidence: {
     id: string (uuid)
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "phone code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
     outcome: string
   }[]
 }
@@ -4604,7 +4656,7 @@ Answer:
   required: number
   evidence: {
     id: string (uuid)
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "phone code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
     outcome: string
   }[]
   told: {
@@ -5382,7 +5434,7 @@ Answer:
   stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
   lane: "verified" | "blocked" | "review" | null
   checks: {
-    kind: "person_check" | "officer_match" | "qualified_standing" | "confirmed_adverse" | "qualified_address" | "domain_email" | "domain_record" | "irs_letter" | "operator_finding" | "bank_ownership" | "prior_payment_match" | "mailed_code" | "recent_change" | "account_history" | "signals" | "objection" | "supporting_document"
+    kind: "person_check" | "officer_match" | "qualified_standing" | "confirmed_adverse" | "qualified_address" | "domain_email" | "domain_record" | "irs_letter" | "operator_finding" | "bank_ownership" | "prior_payment_match" | "mailed_code" | "phone_code" | "recent_change" | "account_history" | "signals" | "objection" | "supporting_document"
     outcome: string
     step?: "3" | "4" | "13" | "4a" | "irs_letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "11p" | "objection"
     at: string

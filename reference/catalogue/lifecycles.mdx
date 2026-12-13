@@ -154,6 +154,24 @@ stateDiagram-v2
   removed --> [*]
 ```
 
+## phoneCode
+
+```mermaid
+stateDiagram-v2
+  [*] --> requested
+  requested --> issued
+  requested --> replaced
+  requested --> voided
+  issued --> redeemed
+  issued --> expired
+  issued --> replaced
+  issued --> voided
+  redeemed --> [*]
+  expired --> [*]
+  replaced --> [*]
+  voided --> [*]
+```
+
 ## screening
 
 ```mermaid
