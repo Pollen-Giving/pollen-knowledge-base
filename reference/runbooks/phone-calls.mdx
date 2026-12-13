@@ -6,8 +6,30 @@ title: "Phone calls"
   Synced from [`docs/runbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#phone-calls) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
 </Note>
 
-The Phone provider (POL-401) places the phone code's calls and looks up line types. Local and staging use the fake by default (`POLLEN_PHONE_PROVIDER=fake`); prod allows only `live`. No vendor adapter exists yet ([POL-405](https://linear.app/pollen-giving/issue/POL-405)), so `sandbox` and `live` leave the phone effects pending. The fake's events land at `/inbox/phone`; deployed, it has no signing secret and answers 401.
+The Phone provider (POL-401) places the phone code's calls and looks up line types. Local and staging use the fake by default (`POLLEN_PHONE_PROVIDER=fake`); prod allows only `live`. The fake's events land at `/inbox/phone`; deployed, it has no signing secret and answers 401.
 
-With the sandbox, the worker calls only the numbers in `POLLEN_PHONE_ALLOWED_NUMBERS`: E.164 numbers separated by commas, such as `+12025550101`. Set them as a Render secret on the worker, never in the repo. Any other number is declined with `phone_sandbox_recipient_refused` before the vendor is called. The worker refuses to start with the setting unless `POLLEN_PHONE_PROVIDER=sandbox`.
+`sandbox` is Retell, on Pollen's Twilio number (POL-405, [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery)). `live` has no adapter yet, so prod's phone effects stay pending. With the sandbox, the worker calls only the numbers in `POLLEN_PHONE_ALLOWED_NUMBERS`: E.164 numbers separated by commas, such as `+12025550101`. Set them as a Render secret on the worker, never in the repo. Any other number is declined with `phone_sandbox_recipient_refused` before Retell is asked. The worker refuses to start with the setting unless `POLLEN_PHONE_PROVIDER=sandbox`.
 
 `POLLEN_PHONE_MOBILE_CALLS` (`on` or `off`, default `off`) lets a mobile get the call once the claimant consents. Staging turns it on, since the team's phones are mobiles. Prod refuses `on` until counsel signs off ([POL-402](https://linear.app/pollen-giving/issue/POL-402)).
+
+### Turning on Retell on staging
+
+The vendor setup is in Juno's comment on [POL-405](https://linear.app/pollen-giving/issue/POL-405): the Twilio number and SIP trunk, and Retell's agent and its LLM.
+
+1. **Retell's agent.** Set its webhook URL to `https://staging.pollengiving.com/inbox/phone`. Setting its `webhook_events` to `call_analyzed` alone is recommended, to spare needless deliveries: the inbox acknowledges any other verified event with 204 and keeps nothing of it, and refuses (401) only a bad or stale signature. Keep its post-call analysis fields `outcome`, `name_given` and `code_read_twice`, its script variables `nonprofit_name`, `claimant_role` and `code`, and `data_storage_retention_days: 1`.
+2. **Retell's webhook key.** Retell signs webhooks with the one API key it marks with a webhook badge, which can't be deleted. Set that key as `POLLEN_RETELL_WEBHOOK_KEY` on the staging API, and give the worker another key, so rotating the worker's key never touches the webhook. Either key can call Retell's whole API, so both are secrets alike.
+3. **The worker's secrets.** On the staging worker, set `POLLEN_RETELL_API_SECRET_KEY`, `POLLEN_RETELL_AGENT_ID`, `POLLEN_TWILIO_FROM_NUMBER`, and the restricted Twilio key `pollen-staging-phone` as `POLLEN_TWILIO_API_KEY_SID` and `POLLEN_TWILIO_API_KEY_SECRET` (it needs Lookup's read permission). Set `POLLEN_PHONE_ALLOWED_NUMBERS` to the team's numbers that may ring.
+4. **The mode.** Set `POLLEN_PHONE_PROVIDER=sandbox` on the staging API and worker. The worker refuses to start if a setting from step 3 is missing.
+5. **Cloudflare.** `/inbox/phone` is a provider webhook, so it bypasses Access like the others.
+
+A call is placed once per effect: Retell's idempotency key is the effect's id, and Retell keeps it for an hour. If the worker dead-letters a call with `send_outcome_unknown`, look the effect's id up in the call's metadata in Retell's dashboard before anyone asks for another call. Every call's record holds the code and the name given in plain text, so the worker deletes Retell's copy once it has sealed its own (POL-406); a call left over from a test should be deleted in Retell's dashboard.
+
+### Ringing a real phone from a laptop
+
+`test/providers/retell-live.test.ts` runs the Phone contract against Retell and Twilio. It skips unless asked, and it rings the one number you name, several times, with someone there to answer each call as the terminal says:
+
+```bash
+set -a; . ./.env.local; set +a; POLLEN_RETELL_AGENT_ID=agent_… POLLEN_PHONE_LIVE_CALLS=+1… node --test test/providers/retell-live.test.ts
+```
+
+`POLLEN_PHONE_LIVE_LINE_TYPE` is the number's line type (default `mobile`), and `POLLEN_PHONE_LIVE_OUTCOMES` the outcomes to act out, comma-separated (default `confirmed`; also `denied`, `no_answer`, `unclear`, `dropped_before`, `dropped_after` and `do_not_call`). It reads each call back from Retell rather than through the webhook, and deletes every call it placed at the end.
