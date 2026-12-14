@@ -80,6 +80,12 @@ A screenshot is the best evidence for anything visible; test output is next best
 
 If you want early feedback on an approach, open a **draft** pull request and ask a specific question. Don't wait until the work is done to find out the approach was wrong.
 
+### Changes to sign-in, links, sessions, keys or personal data
+
+Before you write code for a change to sign-in, invitations, links in emails, sessions, API keys or personal data, fill in a threat list and keep it in the pull request description. Each line names a case, what the code does, and the test that shows it. The list walks through the places these changes have gone wrong before: outside calls that fail or time out, vendor behaviour only our fakes have, links in emails, sessions, timing and races, abuse, and personal data. It also asks whether the ADR still says what the code does. Writing it first moves those bugs out of review and into the tests.
+
+Such a pull request also has a set shape: screens apart from domain logic, and `/code-review high` run on the branch before it opens. The [threat list](/reference/engineering/threat-list) has every question and the full shape.
+
 ## The reviewer
 
 Review in this order. Most reviews should stop after the first four.
@@ -177,12 +183,14 @@ Deploying to prod has its own approval too. Starting the `deploy-production` run
 ## What this means for your work
 
 - **As an author:** one issue per pull request, self-reviewed, green, with a body that shows evidence and calls the door. Ask one named person.
+- **For auth or personal-data changes:** write the threat list before the code, carry it in the pull request, keep screens apart from logic, and run `/code-review high` before opening.
 - **As a reviewer:** answer within 4 working hours; go deep on sensitive changes and quick on routine ones; label every comment; approve with comments when nothing blocks.
 - **As a team:** turn every repeated review comment into a check or a written standard.
 
 ## The full detail
 
-- [Engineering rules](/reference/engineering/agents): the pull request rule and the stack table.
+- [Engineering rules](/reference/engineering/agents): the pull request rule, the stack table and the threat list rule.
+- [Threat list](/reference/engineering/threat-list): the full list and the shape of the pull request.
 - [Issue tracker](/reference/engineering/issue-tracker): the In Review status and how commits close issues.
 - [Domain docs](/reference/engineering/domain): using the glossary's words and flagging ADR conflicts.
 - [Glossary](/reference/glossary): the words to use and to avoid.

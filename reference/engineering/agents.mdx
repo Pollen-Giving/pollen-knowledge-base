@@ -29,13 +29,22 @@ One tool per concern. Adding a dependency or vendor needs a one-line reason in i
 
 Issues live in Linear: workspace Pollen, team Pollen (`POL`), project Foundation, through the Linear MCP tools. Commits reach `main` through a pull request with one approval, except Arjun's, which may go straight to `main`. Either way, they close issues with `Fixes POL-n`. See `docs/agents/issue-tracker.md`.
 
+### Pull requests and CI
+
+CI is paid by the minute, so it runs only when a PR is ready. A draft is where you work; marking it ready says you believe it passes. Test locally until you're sure, then let CI confirm it once.
+
+- **While it's a draft**, push as often as you like. CI skips drafts; the pre-push hook checks formatting and types and runs the test files the branch changed. A draft can ask for early eyes: say so in its description.
+- **Before marking it ready**, run `npm run check`. On the shared dev box, one full suite runs at a time: take the lock with `mkdir /tmp/pollen-push.lock` (if it fails, someone holds it; wait), and `rm -r` it as soon as the run ends. If you can't, run CI on demand: `gh workflow run ci --ref <branch>`. The description is written and nothing is left to push.
+- **Once it's ready, stay ready.** Fix a red check, or answer a review, with one push that batches the fixes: every push is a full run. Go back to draft only for real rework.
+- **Merge main in only when you must:** when GitHub says the branch conflicts or a migration clashes (`docs/agents/migrations.md`). It needn't be up to date to merge: CI on main tests the merged result, and deploys wait for it.
+
 ### Triage labels
 
 The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) are team labels on POL. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
-Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
+Before building or changing a feature, read its requirements in `docs/product/` and its flow in `docs/flows/`, with `GLOSSARY.md` for words and `docs/adr/` for decisions. `docs/agents/domain.md` says what each is for, how to cite requirement IDs, and what to do when they disagree.
 
 ### Threat list
 
