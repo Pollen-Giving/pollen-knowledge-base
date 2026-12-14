@@ -40,7 +40,7 @@ No CAA record is set, so any certificate authority may issue certificates for th
 The MX, SPF, DKIM and site verification records for Google are the ones in the Entri preset.
 
 <Info>
-  Not written down yet: the `developers` record. ADR 0031 puts the developer site at `developers.pollengiving.com`, DNS only in Cloudflare like `handbook`, so it will need a CNAME to Mintlify and probably the same kind of verification TXT records. Mintlify gives the values when the project is set up, and none is confirmed, so none is in the table.
+  Not written down yet: the `docs-staging` and `developers` records. ADR 0037 puts the developer site on Fern: at `docs-staging.pollengiving.com` first (Fern's custom domain), and at `developers.pollengiving.com` after the cutover (POL-304). Until then `developers.` keeps serving our own site. Fern gives the DNS values when a custom domain is set up, and none is confirmed, so none is in the table. Whether these hosts are DNS only in Cloudflare, like `handbook`, is also not written down.
 </Info>
 
 <Info>
