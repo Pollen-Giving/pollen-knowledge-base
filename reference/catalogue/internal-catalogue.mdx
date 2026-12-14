@@ -1586,7 +1586,7 @@ Refuses: `api_key_revoked`, `no_such_api_key`, and the engine's own refusals.
 
 ### createWebhookEndpoint
 
-Registers a webhook endpoint: Pollen sends it a signed event each time one of your KYN requests changes. With a key, it is a test endpoint and hears your test requests; live endpoints are registered on the dashboard. The signing secret is in this answer only. At most 5 endpoints in each mode.
+Registers a webhook endpoint: Pollen sends it a signed event each time one of your KYN requests changes, of the types it chose in `enabledEvents` (all of them unless it says). With a key, it is a test endpoint and hears your test requests; live endpoints are registered on the dashboard. The signing secret is in this answer only. At most 5 endpoints in each mode.
 
 Params:
 
@@ -1595,6 +1595,7 @@ Params:
   url: string
   description?: string
   mode?: "test" | "live"
+  enabledEvents?: ("*" | "kyn_request.created" | "kyn_request.updated")[]
 }
 ```
 
@@ -1606,6 +1607,7 @@ Answer:
   url: string
   description: string
   mode: "test" | "live"
+  enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
   enabled: boolean
   disabledReason: "by_sponsor" | "failing" | null
   disabledAt: string (date-time) | null
@@ -1618,7 +1620,7 @@ Refuses: `admins_only`, `live_webhook_endpoints_on_screen`, `too_many_webhook_en
 
 ### updateWebhookEndpoint
 
-Changes a test webhook endpoint's URL or description, or turns it off or on again. Turning one on sends nothing it missed: read the change feed to catch up. Live endpoints are changed on the dashboard.
+Changes a test webhook endpoint's URL, description or the events it hears, or turns it off or on again. A change to its events applies to changes from then on. Turning one on sends nothing it missed: read the change feed to catch up. Live endpoints are changed on the dashboard.
 
 Params:
 
@@ -1627,6 +1629,7 @@ Params:
   id: string (uuid)
   url?: string
   description?: string
+  enabledEvents?: ("*" | "kyn_request.created" | "kyn_request.updated")[]
   enabled?: boolean
 }
 ```
@@ -1639,6 +1642,7 @@ Answer:
   url: string
   description: string
   mode: "test" | "live"
+  enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
   enabled: boolean
   disabledReason: "by_sponsor" | "failing" | null
   disabledAt: string (date-time) | null
@@ -6890,6 +6894,7 @@ Answer:
   url: string
   description: string
   mode: "test" | "live"
+  enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
   enabled: boolean
   disabledReason: "by_sponsor" | "failing" | null
   disabledAt: string (date-time) | null
@@ -6920,6 +6925,7 @@ Answer:
     url: string
     description: string
     mode: "test" | "live"
+    enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
     enabled: boolean
     disabledReason: "by_sponsor" | "failing" | null
     disabledAt: string (date-time) | null
@@ -6983,6 +6989,7 @@ Answer:
     url: string
     description: string
     mode: "test" | "live"
+    enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
     enabled: boolean
     disabledReason: "by_sponsor" | "failing" | null
     disabledAt: string (date-time) | null
