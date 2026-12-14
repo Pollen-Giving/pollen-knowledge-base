@@ -34,7 +34,7 @@ CI runs the same checks in `.github/workflows/ci.yml`, with the same image as a 
 `render.yaml` declares one Render project, `pollen`, with an environment for each. Each has two services built from the one `Dockerfile`, in Render's Virginia region:
 
 - `pollen-api-<env>` runs `node src/api/main.ts`, checks `/health`, and runs the migrations as its pre-deploy command.
-- `pollen-worker-<env>` runs `node src/worker/main.ts`. It sends outbox effects and turns inbox events into actions, for each provider interface that has an adapter in this environment's mode. On staging and demo, Pollen's fakes serve Email, Sign-in, Identity, Sanctions, Mail and BankData. Email can also go through Resend where its settings are present (below). Prod's worker leaves every effect pending until they are (see [Outbox and inbox](/engineering/architecture/outbox-and-inbox)).
+- `pollen-worker-<env>` runs `node src/worker/main.ts`. It sends outbox effects and turns inbox events into actions, for each provider interface that has an adapter in this environment's mode. On staging and demo, Pollen's fakes serve Email, Sign-in, Identity, Sanctions, Mail, BankData and Phone. Email can also go through Resend where its settings are present (below). Prod's worker leaves every effect pending until they are (see [Outbox and inbox](/engineering/architecture/outbox-and-inbox)).
 
 Render never deploys on its own. `deploy-staging` deploys staging; `deploy-production` deploys prod, then demo, and only a deployer named in `scripts/deploy.ts` may start it. See [Deploys](/engineering/practices/deploys). Prod also has Render's environment protection on (`protection: enabled`).
 
@@ -54,7 +54,7 @@ Each deployed API answers only at its own hosts behind Cloudflare: staging at `s
 | `POLLEN_STUB_OPERATOR_SECRET` | Allowed | Allowed | Refused | Refused |
 | `POLLEN_TEST_EMAIL_RECIPIENT` | Optional | Optional | Optional | Optional |
 
-Each [provider interface](/reference/glossary/index#outside-providers) has a setting, `POLLEN_<INTERFACE>_PROVIDER` (for example `POLLEN_BANK_DATA_PROVIDER`), set to `fake`, `sandbox` or `live`. `render.yaml` sets none of them, so each environment takes its default. Live keys are refused everywhere but prod, and prod refuses fakes. Only the `email` interface has more than a fake: it has a Resend adapter too. For every other interface these settings only decide what a process will accept; the worker logs `worker.unserved` naming the interfaces it can't serve.
+Each [provider interface](/reference/glossary/index#outside-providers) has a setting, `POLLEN_<INTERFACE>_PROVIDER` (for example `POLLEN_BANK_DATA_PROVIDER`), set to `fake`, `sandbox` or `live`. `render.yaml` sets none of them, so each environment takes its default. Live keys are refused everywhere but prod, and prod refuses fakes. Only the `email` interface has more than a fake: it has a Resend adapter too, and `phone` has only its fake so far. For every other interface these settings only decide what a process will accept; the worker logs `worker.unserved` naming the interfaces it can't serve.
 
 To send through Resend, set `POLLEN_RESEND_API_KEY` (a sending-only key) and `POLLEN_RESEND_FROM` (a sender on a verified Resend domain) in the worker's environment. The worker refuses to start with only one of them, or with `POLLEN_EMAIL_PROVIDER=sandbox` and neither. Local and staging use the fake by default; set `POLLEN_EMAIL_PROVIDER=sandbox` there to use Resend with only [its test addresses](https://resend.com/changelog/sending-test-emails). Staging's worker is set to the sandbox, with `POLLEN_EMAIL_ALLOWED_DOMAINS` letting it also reach `pollengiving.com` inboxes; any other address is refused. The setting works only with the sandbox. See [Resend invitation emails](/reference/runbooks/resend-invitation-emails). Prod uses Resend when both settings are present. `render.yaml` doesn't declare either yet.
 
@@ -64,6 +64,8 @@ Whether an invitation email was delivered or bounced comes from Resend's webhook
 <Info>
   Not written down yet: a live Resend send. POL-105 tracks credentialed acceptance, sender DNS and signed callbacks.
 </Info>
+
+The `phone` interface places the phone code's calls and looks up line types. Two more settings shape it. `POLLEN_PHONE_ALLOWED_NUMBERS` lists the only numbers a sandbox worker may call, and the worker refuses it in any other mode. `POLLEN_PHONE_MOBILE_CALLS` lets a mobile get the call once the claimant consents; prod refuses it until counsel signs off (POL-402). The fake's events arrive at `/inbox/phone`. The values, and what each setting refuses, are in [Phone calls](/reference/runbooks/phone-calls).
 
 To try the OpenSanctions OFAC trial, run a local or staging worker with `POLLEN_SANCTIONS_PROVIDER=sandbox`, the worker secret `POLLEN_OPENSANCTIONS_TRIAL_API_KEY`, and `POLLEN_OPENSANCTIONS_TRIAL_FIXTURE_IDS`: the comma-separated UUIDs of the synthetic nonprofits and claims to screen. The worker refuses to start in that mode without both. A request for anything else is declined and stays unresolved. Before you start, confirm that the trial account has free credits and paid auto-recharge is off; Pollen cannot check either. Demo and prod cannot activate the trial. The steps are in [the runbook](/reference/runbooks/opensanctions-ofac-trial). `render.yaml` doesn't declare these settings yet.
 
