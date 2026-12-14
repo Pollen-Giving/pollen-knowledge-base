@@ -59,15 +59,23 @@ A person's request to act for a nonprofit in Pollen and to receive its grants in
 _Avoid_: Application, enrollment, signup
 
 **Evidence**:
-A fact recorded on a claim and never edited: a person check, a bank ownership match, a match with a prior payment, a redeemed mailed code, an IRS letter, a domain record, a recent-change signal, a monitoring result, or an operator's finding. The rules read only evidence. A person check's evidence is its outcome and the vendor's reference, never the ID images. An operator corrects their own finding with an amendment that names it: the earlier finding is kept and stops counting, and the amendment is still the same operator's. An operator's final check records the claim it was made on (claimant, verified identity, EIN, exact account, address, screenings, and the IRS records, filing, domain and mailed code it rests on) and every piece of evidence they ticked; it counts only while those are still the claim's.
+A fact recorded on a claim and never edited: a person check, a bank ownership match, a match with a prior payment, a redeemed mailed code, a redeemed phone code, an IRS letter, a domain record, a recent-change signal, a monitoring result, or an operator's finding. The rules read only evidence. A person check's evidence is its outcome and the vendor's reference, never the ID images. An operator corrects their own finding with an amendment that names it: the earlier finding is kept and stops counting, and the amendment is still the same operator's. An operator's final check records the claim it was made on (claimant, verified identity, EIN, exact account, screenings, and the IRS records, filing and domain it rests on, with the address and mailed code on the mail route, or the phone code and its number on the phone route) and every piece of evidence they ticked; it counts only while those are still the claim's.
 _Avoid_: Proof, check result
 
 **Mailed code**:
 A single-use code posted to a nonprofit's qualified address: its own address, found in a record at least 12 months old (for a new organization, an IRS letter sent there) and still current. Only the claimant can enter it, in their own session, and entering it records evidence on the claim.
 _Avoid_: Postcard, PIN, verification code
 
+**Phone code**:
+A single-use code read out on a call Pollen places to a nonprofit's qualified number, after the person who answers confirms the claimant's authority ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)). Only the claimant can enter it, in their own session, and entering it records evidence on the claim, as a mailed code does. An incoming call never gives one.
+_Avoid_: Call code, voice code
+
+**Qualified number**:
+A nonprofit's own number, or its signing officer's, found on its e-filed returns: on the latest return and on one filed at least 12 months before the claim ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)). A number found only on the latest return counts once an operator corroborates it. Never a number the claimant gives, a preparer's number, or the claimant's own line.
+_Avoid_: Registered number, phone on file
+
 **Objection**:
-Someone at a nonprofit saying they don't recognise a claim on it, by entering the objection code printed on its mailed-code letter. It needs no sign-in. It stops the claim until an operator finds it unfounded.
+Someone at a nonprofit saying they don't recognise a claim on it, by entering the objection code printed on its mailed-code letter, or by saying no on a phone-code call. It needs no sign-in. It stops the claim until an operator finds it unfounded.
 _Avoid_: Dispute, complaint, report
 
 **IRS letter**:
@@ -135,7 +143,7 @@ The lane for a claim the evidence rules out, such as impersonation or insisting 
 _Avoid_: Reject, rejected, denied
 
 **Route**:
-How a Verified claim met the one standard: the standard route, with an account at least 12 months old; the mail route, with a mailed code instead; or an exception route, with operators' corroboration. It records how many operators approved. Only Pollen sees a route by name. A sponsor sees Verified and, on a KYN request, `byMail`: whether the decision rested on a redeemed mailed code, which never tells a route ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests), POL-291). Nor does any step: the operator review is the same on every route (POL-322).
+How a Verified claim met the one standard: the standard route, with an account at least 12 months old; the mail route, with a mailed code instead; the phone route, with a phone code instead ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)); or an exception route, with operators' corroboration. It records how many operators approved. Only Pollen sees a route by name. A sponsor sees Verified and, on a KYN request, `byMail`: whether the decision rested on a redeemed mailed code, and `byPhone`, whether it rested on a redeemed phone code; neither tells a route ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests), POL-291). Nor does any step: the operator review is the same on every route (POL-322).
 _Avoid_: Tier, level, grade
 
 **Rules version**:
@@ -284,7 +292,7 @@ One entry per call to the public API: when, which API key, the method, the route
 _Avoid_: API log, access log (that is protected data's)
 
 **Webhook endpoint**:
-A sponsor's HTTPS URL that Pollen sends webhook events to, in one mode, test or live, with its own signing secret. Test endpoints are managed with a test API key; live ones only by a sponsor admin on screen. One that fails for 3 days is turned off ([ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request)).
+A sponsor's HTTPS URL that Pollen sends webhook events to, in one mode, test or live, with its own signing secret. It hears every event type, including ones added later, unless it chose some; a test event reaches it whatever it chose. Test endpoints are managed with a test API key; live ones only by a sponsor admin on screen. One that fails for 3 days is turned off ([ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request)).
 _Avoid_: Callback URL, hook, subscription
 
 **Webhook event**:
