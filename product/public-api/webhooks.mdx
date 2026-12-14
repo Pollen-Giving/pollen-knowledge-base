@@ -19,7 +19,7 @@ An event carries no personal data and none of the sponsor's metadata. The receiv
 
 ## Choosing events
 
-An endpoint has `enabledEvents`: `["*"]` for every type, including types added later, or a list of the types it hears. `["*"]` is the default. At least one is chosen, and `*` stands alone. An endpoint that chose only `kyn_request.updated` hears nothing when a request is made. A `webhook.test` event always reaches the endpoint it was sent to, whatever it chose. A change of events applies from then on; a delivery already queued is still sent.
+An endpoint hears every event type, including types added later, unless it chose some (`enabledEvents`). So an endpoint that chose only `kyn_request.updated` hears nothing when a request is made. A test event always reaches the endpoint it was sent to, whatever it chose. A change of events applies from then on. The exact rules are in [ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request).
 
 <Info>
   Not written down yet: Arjun hasn't decided on any other event types, such as one for a verified or blocked request.
@@ -27,18 +27,16 @@ An endpoint has `enabledEvents`: `["*"]` for every type, including types added l
 
 ## Who sets one up
 
-An endpoint is in one mode, `test` or `live`, and hears only requests made in that mode. Each sponsor can have 5 per mode.
+An endpoint is in one mode, `test` or `live`, and hears only requests made in that mode.
 
 - **Test endpoints** are managed through the API with any `pollen_test_` key.
 - **Live endpoints** are managed only on screen, by a sponsor admin confirming with their second step. A key can read live endpoints and their deliveries, and send a test event, but can't change them. This is the same rule as for [API keys](/product/sponsor-app/api-keys): a leaked key shouldn't be able to send a sponsor's KYN activity somewhere else.
 
-<Note>
-  The Developers page has a Webhooks section in the code (`web/customer/sponsor/Webhooks.tsx`). It doesn't offer a choice of events; the API's `enabledEvents` field does (ADR 0038, POL-414).
-</Note>
+On screen, the Developers page lists a team's endpoints in one table, with each one's mode and events. Every member sees it; an admin adds and changes endpoints there, choosing their events (POL-415).
 
 ## When delivery fails
 
-Delivery is at least once, in no promised order, so receivers dedupe on the event `id`. Pollen retries with growing gaps for 3 days. An endpoint that failed every attempt for 3 days is turned off, and the sponsor's admins get one email. It stays off until someone turns it on again, and turning it on resends nothing. Each event is signed with the endpoint's secret in a `Pollen-Signature` header. Pollen only sends to public HTTPS addresses.
+Delivery is at least once, in no promised order, so receivers dedupe on the event `id`. Pollen retries a failed delivery for 3 days. An endpoint that failed every attempt for 3 days is turned off, and the sponsor's admins get one email. It stays off until someone turns it on again, and turning it on resends nothing. Each event is signed with the endpoint's own secret, and Pollen sends only to public HTTPS addresses. The retry schedule, the signature and the address checks are in [ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request).
 
 ## What to remember
 
