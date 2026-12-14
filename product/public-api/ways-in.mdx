@@ -7,7 +7,7 @@ description: "How a sponsor connects its systems to Pollen, and how we run the s
   Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). The developer site and staff console screens are proposed.
 </Info>
 
-A sponsor's systems call Pollen with an API key. With it they can look nonprofits up (`lookUpNonprofit`, `lookup`), invite them and remind them (`sendInvitation`, `remindInvitation`), and check who they are (`whoami`). Looking up and inviting need a grants key; a viewer key only reads. They can't move money or change who has access.
+A sponsor's systems call Pollen with an API key. With it they can look nonprofits up (`lookUpNonprofit`, `lookup`), invite them and remind them (`sendInvitation`, `remindInvitation`), and check who they are (`getMe`, `GET /v1/me`). Looking up and inviting need a grants key; a viewer key only reads. They can't move money or change who has access.
 
 ## Sponsor experience
 
@@ -50,7 +50,7 @@ Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a
     </Frame>
   </Step>
   <Step title="The developer makes a first call">
-    Getting started has them call `whoami`. The answer names their sponsor, so they know the key works. Test keys come only from staging, the developer sandbox ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)).
+    Getting started has them call `getMe`. The answer names their sponsor, so they know the key works. Test keys come only from staging, the developer sandbox ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)).
 
     <Frame>
       <img src="/images/developer-site/getting-started.png" alt="Getting started: make a test key, then call whoami" />
@@ -96,7 +96,7 @@ Production isn't open yet, so no sponsor can get a key. We run the flow on stagi
     In Terminal, with your key:
 
     ```bash
-    curl https://api-staging.pollengiving.com/v1/reads/whoami \
+    curl https://api-staging.pollengiving.com/v1/me \
       -H "Authorization: Bearer pollen_test_..."
     ```
 
@@ -125,4 +125,4 @@ Ask engineering before promising a sponsor a date for production.
 
 ## Rules
 
-[API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [`setSponsorApiAccess`](/reference/catalogue/internal-catalogue#setsponsorapiaccess) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [Two environments](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo) · [Opening `api.`](/reference/runbooks/opening-api)
+[API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [`setSponsorApiAccess`](/reference/catalogue/internal-catalogue#setsponsorapiaccess) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [The API's resource paths](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue) · [Two environments](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo) · [Opening `api.`](/reference/runbooks/opening-api)
