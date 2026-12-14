@@ -1601,7 +1601,7 @@ Params:
   url: string
   description?: string
   mode?: "test" | "live"
-  enabledEvents?: ("*" | "kyn_request.created" | "kyn_request.updated")[]
+  enabledEvents?: ("*" | "kyn_request.created" | "kyn_request.updated" | "scan.completed")[]
 }
 ```
 
@@ -1613,7 +1613,7 @@ Answer:
   url: string
   description: string
   mode: "test" | "live"
-  enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
+  enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated" | "scan.completed")[]
   enabled: boolean
   disabledReason: "by_sponsor" | "failing" | null
   disabledAt: string (date-time) | null
@@ -1635,7 +1635,7 @@ Params:
   id: string (uuid)
   url?: string
   description?: string
-  enabledEvents?: ("*" | "kyn_request.created" | "kyn_request.updated")[]
+  enabledEvents?: ("*" | "kyn_request.created" | "kyn_request.updated" | "scan.completed")[]
   enabled?: boolean
 }
 ```
@@ -1648,7 +1648,7 @@ Answer:
   url: string
   description: string
   mode: "test" | "live"
-  enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
+  enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated" | "scan.completed")[]
   enabled: boolean
   disabledReason: "by_sponsor" | "failing" | null
   disabledAt: string (date-time) | null
@@ -4158,6 +4158,32 @@ Answer:
     stalledAt: string (date-time) | null
     sentAt: string (date-time) | null
   } | null
+  scan: {
+    status: "not_run" | "running" | "done"
+    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    scannedAt: string (date-time) | null
+    facts: {
+      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
+      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+      value: string | null
+      title: string | null
+      postedOn: string (date) | null
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+      fetchedAt: string (date-time) | null
+    }[]
+    contacts: {
+      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
+      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+      value: string | null
+      title: string | null
+      postedOn: string (date) | null
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+      fetchedAt: string (date-time) | null
+    }[]
+    activeAsOf: string (date) | null
+  }
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -4969,6 +4995,32 @@ Answer:
     stalledAt: string (date-time) | null
     sentAt: string (date-time) | null
   } | null
+  scan: {
+    status: "not_run" | "running" | "done"
+    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    scannedAt: string (date-time) | null
+    facts: {
+      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
+      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+      value: string | null
+      title: string | null
+      postedOn: string (date) | null
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+      fetchedAt: string (date-time) | null
+    }[]
+    contacts: {
+      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
+      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+      value: string | null
+      title: string | null
+      postedOn: string (date) | null
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+      fetchedAt: string (date-time) | null
+    }[]
+    activeAsOf: string (date) | null
+  }
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -5082,6 +5134,32 @@ Answer:
     stalledAt: string (date-time) | null
     sentAt: string (date-time) | null
   } | null
+  scan: {
+    status: "not_run" | "running" | "done"
+    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    scannedAt: string (date-time) | null
+    facts: {
+      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
+      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+      value: string | null
+      title: string | null
+      postedOn: string (date) | null
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+      fetchedAt: string (date-time) | null
+    }[]
+    contacts: {
+      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
+      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+      value: string | null
+      title: string | null
+      postedOn: string (date) | null
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+      fetchedAt: string (date-time) | null
+    }[]
+    activeAsOf: string (date) | null
+  }
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -6914,6 +6992,32 @@ Answer:
     stalledAt: string (date-time) | null
     sentAt: string (date-time) | null
   } | null
+  scan: {
+    status: "not_run" | "running" | "done"
+    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    scannedAt: string (date-time) | null
+    facts: {
+      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
+      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+      value: string | null
+      title: string | null
+      postedOn: string (date) | null
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+      fetchedAt: string (date-time) | null
+    }[]
+    contacts: {
+      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
+      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+      value: string | null
+      title: string | null
+      postedOn: string (date) | null
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+      fetchedAt: string (date-time) | null
+    }[]
+    activeAsOf: string (date) | null
+  }
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -7023,6 +7127,32 @@ Answer:
       stalledAt: string (date-time) | null
       sentAt: string (date-time) | null
     } | null
+    scan: {
+      status: "not_run" | "running" | "done"
+      band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      scannedAt: string (date-time) | null
+      facts: {
+        kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        value: string | null
+        title: string | null
+        postedOn: string (date) | null
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        fetchedAt: string (date-time) | null
+      }[]
+      contacts: {
+        kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        value: string | null
+        title: string | null
+        postedOn: string (date) | null
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        fetchedAt: string (date-time) | null
+      }[]
+      activeAsOf: string (date) | null
+    }
     metadata: { [key: string]: string }
     createdAt: string (date-time)
     updatedAt: string (date-time)
@@ -7082,7 +7212,7 @@ Answer:
   url: string
   description: string
   mode: "test" | "live"
-  enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
+  enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated" | "scan.completed")[]
   enabled: boolean
   disabledReason: "by_sponsor" | "failing" | null
   disabledAt: string (date-time) | null
@@ -7113,7 +7243,7 @@ Answer:
     url: string
     description: string
     mode: "test" | "live"
-    enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
+    enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated" | "scan.completed")[]
     enabled: boolean
     disabledReason: "by_sponsor" | "failing" | null
     disabledAt: string (date-time) | null
@@ -7143,8 +7273,9 @@ Answer:
 {
   data: {
     eventId: string (uuid)
-    type: "kyn_request.created" | "kyn_request.updated" | "webhook.test"
+    type: "kyn_request.created" | "kyn_request.updated" | "scan.completed" | "webhook.test"
     kynRequestId: string (uuid) | null
+    scanId: string (uuid) | null
     attempt: integer
     at: string (date-time)
     status: integer | null
@@ -7177,7 +7308,7 @@ Answer:
     url: string
     description: string
     mode: "test" | "live"
-    enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
+    enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated" | "scan.completed")[]
     enabled: boolean
     disabledReason: "by_sponsor" | "failing" | null
     disabledAt: string (date-time) | null
@@ -7208,8 +7339,9 @@ Answer:
 {
   data: {
     eventId: string (uuid)
-    type: "kyn_request.created" | "kyn_request.updated" | "webhook.test"
+    type: "kyn_request.created" | "kyn_request.updated" | "scan.completed" | "webhook.test"
     kynRequestId: string (uuid) | null
+    scanId: string (uuid) | null
     attempt: integer
     at: string (date-time)
     status: integer | null
@@ -7350,7 +7482,7 @@ Refuses: `no_such_screening`, and the engine's own refusals.
 
 ### websiteScan
 
-A nonprofit's latest website scan (POL-417): its band, each fact found with its result and source page, and its active-as-of date. A sponsor reads it only for a nonprofit it has looked up; Pollen also sees each quote and the flags. A scan that didn't run (no website on the return) has no band. Each read of a named person's details is in the access log.
+A nonprofit's latest website scan (POL-417): its band, each fact found with its result and source page, and its active-as-of date. A sponsor reads it only for a nonprofit it has looked up, and only a scan it holds: one its request started or reused, or a claim's (POL-422). Pollen sees every scan, with each quote and the flags. A scan that didn't run (no website on the return) has no band. Each read of a named person's details is in the access log.
 
 Params:
 
@@ -7385,6 +7517,7 @@ Answer:
     kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post" | "site_status"
     result?: "matches" | "conflicts" | "not_found" | "couldnt_read"
     url: string
+    page?: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
     fetchedAt?: string
     value?: string
     title?: string
