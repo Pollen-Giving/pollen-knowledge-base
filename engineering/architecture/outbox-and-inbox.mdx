@@ -54,7 +54,7 @@ The worker turns each event into an action keyed `inbox:<provider>:<event id>`. 
 
 ## The exceptions: signing in and the landing page's sign-up
 
-A person signing in is waiting for their session, so they can't wait on the outbox. `POST /sign-in` (`src/api/sessions.ts`) calls the Sign-in provider interface to verify the code from WorkOS's sign-in, then runs the `signIn` action, which stays pure. It writes nothing unless WorkOS verified the code. Failed sign-ins arrive later as WorkOS events through the inbox.
+A person signing in is waiting for their session, so they can't wait on the outbox. `POST /sign-in` (`src/api/sessions.ts`) calls the Sign-in provider interface to verify the code from WorkOS's sign-in, then runs the `signIn` action, which stays pure. It writes nothing unless WorkOS verified the code. Failed sign-ins arrive later as WorkOS events through the inbox. The exception covers the whole customer sign-in, not only the code exchange: the Google callback, the authenticator-app challenge and, for a first-time Google sign-in, enrolling the person's authenticator app with WorkOS. Pollen issues the session only after WorkOS verifies the code for that factor and returns the same user.
 
 Customer sign-in has since grown (ADR 0008, amended by POL-160). The Google callback exchanges its code with WorkOS and starts an authenticator-app (TOTP) challenge, and submitting the code verifies that challenge against the same WorkOS user before `signIn` runs. A signed-in customer completing a fresh challenge before connecting a bank is the same exception.
 
