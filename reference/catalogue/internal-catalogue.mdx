@@ -4181,6 +4181,7 @@ Answer:
       url: string
       page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
       fetchedAt: string (date-time) | null
+      warning: "off_domain" | null
     }[]
     activeAsOf: string (date) | null
   }
@@ -4909,6 +4910,7 @@ Params:
   emails?: string (email)[]
   metadata?: { [key: string]: string }
   scan?: boolean
+  invite?: "found_contact"
 }
 ```
 
@@ -5018,6 +5020,7 @@ Answer:
       url: string
       page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
       fetchedAt: string (date-time) | null
+      warning: "off_domain" | null
     }[]
     activeAsOf: string (date) | null
   }
@@ -5027,7 +5030,7 @@ Answer:
 }
 ```
 
-Refuses: `no_address`, `no_invitation_method`, `no_such_ein`, and the engine's own refusals.
+Refuses: `found_contact_needs_scan`, `no_address`, `no_invitation_method`, `no_such_ein`, and the engine's own refusals.
 
 ### remindKynRequest
 
@@ -5157,6 +5160,7 @@ Answer:
       url: string
       page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
       fetchedAt: string (date-time) | null
+      warning: "off_domain" | null
     }[]
     activeAsOf: string (date) | null
   }
@@ -7015,6 +7019,7 @@ Answer:
       url: string
       page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
       fetchedAt: string (date-time) | null
+      warning: "off_domain" | null
     }[]
     activeAsOf: string (date) | null
   }
@@ -7150,6 +7155,7 @@ Answer:
         url: string
         page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
         fetchedAt: string (date-time) | null
+        warning: "off_domain" | null
       }[]
       activeAsOf: string (date) | null
     }
