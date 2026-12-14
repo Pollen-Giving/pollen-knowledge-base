@@ -7,7 +7,7 @@ description: "Look a nonprofit up, see what Pollen knows, and request verificati
   Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92).
 </Info>
 
-A lookup contacts nobody. Pollen only reaches out once the sponsor sends an invitation. A sponsor's system does this through the public API (`lookUpNonprofit`, then `createKynRequest`). The dashboard's **Request verification** runs the same `createKynRequest`, so a request made there is the one the API lists ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)). The screens below are the design.
+A lookup contacts nobody. Pollen only reaches out once the sponsor sends an invitation. A sponsor's system does this through the public API, with a KYN request ([Using the public API](/product/public-api/ways-in)). The dashboard's **Request verification** makes the same KYN request, so a request made there is one the API lists ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)). The screens below are the design.
 
 <Steps>
   <Step title="Look up">
