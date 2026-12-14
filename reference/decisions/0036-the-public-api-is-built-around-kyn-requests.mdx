@@ -73,7 +73,7 @@ Arjun asked for each step of the nonprofit's KYN, and the result of each, on the
 | `domain`            | an email link or DNS record, no domain, or a mismatch                  |
 | `bank_account`      | connected, owned by the charity, and a mailed code                     |
 | `conflicts`         | conflicts and account reuse across nonprofits, and their investigation |
-| `operator_review`   | the exception review; `not_needed` on the ordinary route               |
+| `operator_review`   | Pollen's review, the same for every claim (POL-322)                    |
 | `decision`          | the final recheck, then Verified or Blocked                            |
 
 Each step is `{ step, status, waitingOn, since }`, with `status` one of `not_started`, `in_progress`, `passed`, `blocked`, `not_needed`. Step numbers stay internal, and eligibility stays in `eligibility.reasons`, not a step.
@@ -84,8 +84,10 @@ Each step is `{ step, status, waitingOn, since }`, with `status` one of `not_sta
 - **No route name; `byMail`** (Q2). Once `verified`, `byMail` says whether the decision rested on a redeemed mailed code, never which route: the rules have no standard route yet, so every claim mails a code and an exception reads `true` like the mail route, and stays private. `false` waits for the standard route (an account at least 12 months old). Null before `verified`. GLOSSARY.md's Route entry says so.
 - **Attempts behind `expand=attempts`** (Q3), on get and on list: each step gains `attempts`, `{ result, at }`, every time it passed or an attempt at it failed (each failed ID check, at the time it was recorded; a step that stopped passing; a block). A pending check is no attempt. Left out, a step shows only where it stands.
 - **Every step change moves `updatedAt`** (Q5): `claim_steps` is a noted table, so a step's change reaches the change feed whether or not the caller expands.
-- **Claims from before POL-291.** An open claim gets its rows on the decision job's next run, so a step that passed earlier shows `since` the deploy. A Blocked one gets them once, from its finding (the job runs it once more). A Verified one has none: each step shows `passed` since its decision, and `operator_review` `not_needed` unless it took an exception.
+- **Claims from before POL-291.** An open claim gets its rows on the decision job's next run, so a step that passed earlier shows `since` the deploy. A Blocked one gets them once, from its finding (the job runs it once more). A Verified one has none: each step shows `passed` since its decision, `operator_review` included.
 - **`decision`'s `since`** is when its lane began: deciding Review again on new evidence doesn't move it.
+
+**Amended by POL-322.** `operator_review` was the exception review: `not_needed` on the ordinary route, and moving only for an exception. So any sponsor with a lookup could tell a claim went by exception, and F-E2 says a sponsor never sees the route (Arjun's decision, 2026-12-11: hide it). It is now Pollen's review, which every claim takes, since one operator reviews every claim (F-A10): `in_progress` on `pollen` while the claim is in Review with every check before it passed, since the last of them passed; `passed` once Verified, since the decision, with one passed attempt at each Verified decision; `not_started` otherwise, a Blocked claim's included. It never reads `not_needed`, which no step uses now. An exception's own review shows only as the claim in Review, as an ordinary final review does. `stepsOf` records it so, and `kyn_request_steps` derives it from the other checks and the lane, never from stored `operator_review` rows (migration 0111), because rows recorded before POL-322 still tell the route. Staff still see the route, from the decision's basis.
 
 ## The list is the change feed
 

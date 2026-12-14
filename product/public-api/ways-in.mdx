@@ -7,7 +7,19 @@ description: "How a sponsor connects its systems to Pollen, and how we run the s
   Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). The developer site and staff console screens are proposed.
 </Info>
 
-A sponsor's systems call Pollen with an API key. With it they can look nonprofits up (`lookUpNonprofit`, `lookup`), invite them and remind them (`sendInvitation`, `remindInvitation`), and check who they are (`whoami`). Looking up and inviting need a grants key; a viewer key only reads. They can't move money or change who has access.
+A sponsor's systems call Pollen with an API key. With it they can look a nonprofit up and read its eligibility (`GET /v1/nonprofits/{ein}`), ask for a nonprofit to be verified, follow that request and remind the nonprofit, and check who they are (`GET /v1/me`). Asking and reminding need a grants key; a viewer key only reads. They can't move money or change who has access.
+
+The public API is built around **KYN requests** ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)). A KYN request is the sponsor's own record that a nonprofit be verified, made by one call (`POST /v1/kyn-requests`) with no lookup needed first. It answers at once, with eligibility still empty while the screening runs. It sends the invitation only when nobody has invited the nonprofit and no claim is open, and only once the screening finds it eligible and clear; otherwise it follows the invitation and the one verification already there, which every sponsor's request for that nonprofit shares. The request shows where verification stands, whose move it is, and, when it isn't verified, one of four public reasons. Only `verified` means the nonprofit can be paid. The public reasons never name a confirmed adverse finding.
+
+`GET /v1/kyn-requests` lists the sponsor's requests and is also the change feed: keep the last `pollCursor` and ask again with it, and a request reappears each time it changes. `POST /v1/kyn-requests/{id}/reminders` resends the invitation that request sent. The dashboard asks for verification with the same KYN request, so its requests are listed too, and still reminds through its own action.
+
+
+
+Every enum value in an answer is snake_case, like a refusal code: `not_eligible`, `verified`, `doesnt_match`. The API and the dashboard agree on them. Pollen's stored values keep their old spelling, so only the answer changes ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue)).
+
+<Info>
+  Not written down yet: the integration guide and a KYN stages page (POL-286), whether a verified nonprofit can revert and how a sponsor learns of it (POL-287), and test EINs (POL-289).
+</Info>
 
 ## Sponsor experience
 
@@ -29,7 +41,7 @@ Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a
     </Frame>
   </Step>
   <Step title="They create a key">
-    They name it and choose its role: viewer to read, or grants to also look nonprofits up and invite them. One admin is enough, confirming with their second step. A key has no expiry and works only in the environment that issued it, so production issues only `pollen_live_` keys. The design's expiry and Live or Test choice aren't built ([API keys](/product/sponsor-app/api-keys)).
+    They name it and choose its role: viewer to read, or grants to also look nonprofits up and make KYN requests. One admin is enough, confirming with their second step. A key has no expiry and works only in the environment that issued it, so production issues only `pollen_live_` keys. The design's expiry and Live or Test choice aren't built ([API keys](/product/sponsor-app/api-keys)).
 
     <Frame>
       <img src="/images/sponsor-app/create-key.png" alt="Create key" />
@@ -50,7 +62,7 @@ Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a
     </Frame>
   </Step>
   <Step title="The developer makes a first call">
-    Getting started has them call `whoami`. The answer names their sponsor, so they know the key works. Test keys come only from staging, the developer sandbox ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)).
+    Getting started has them call `GET /v1/me`. The answer names their sponsor, so they know the key works. Test keys come only from staging, the developer sandbox ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)).
 
     <Frame>
       <img src="/images/developer-site/getting-started.png" alt="Getting started: make a test key, then call whoami" />
@@ -96,7 +108,7 @@ Production isn't open yet, so no sponsor can get a key. We run the flow on stagi
     In Terminal, with your key:
 
     ```bash
-    curl https://api-staging.pollengiving.com/v1/reads/whoami \
+    curl https://api-staging.pollengiving.com/v1/me \
       -H "Authorization: Bearer pollen_test_..."
     ```
 
@@ -139,4 +151,4 @@ A sponsor's system can ask Pollen to nudge it when a KYN request moves, instead 
 
 ## Rules
 
-[Webhooks](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) · [API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [`setSponsorApiAccess`](/reference/catalogue/internal-catalogue#setsponsorapiaccess) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [Two environments](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo) · [Opening `api.`](/reference/runbooks/opening-api)
+[Webhooks](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) · [API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [`setSponsorApiAccess`](/reference/catalogue/internal-catalogue#setsponsorapiaccess) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [The API's resource paths](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue) · [Two environments](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo) · [Opening `api.`](/reference/runbooks/opening-api)
