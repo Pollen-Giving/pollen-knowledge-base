@@ -13,7 +13,7 @@ At Pollen that command is usually a test:
 
 - `npm run db:up` starts the test Postgres from `compose.yaml`.
 - `node --test test/engine.test.ts` runs one file in seconds. Swap in the file nearest the bug.
-- `npm run check` runs everything CI runs, and the pre-push hook runs it again before you push.
+- `npm run check` runs everything CI runs, and the pre-push hook runs its quick part (formatting, types and the test files your branch changed) before you push.
 
 `freshDatabase()` in `test/support/database.ts` builds a new database from the real migrations, connects as a role that owns nothing, and hands you `database.as(scope, …)` to query as someone. `test/engine.test.ts` shows how to drive the engine directly with test-only actions. See [Testing](/engineering/practices/testing).
 
