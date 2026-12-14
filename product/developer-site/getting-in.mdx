@@ -26,6 +26,8 @@ The developer site has no sign-in of its own. People arrive from Pollen, already
   </Step>
 </Steps>
 
+AI tools can't sign in, so they send a Pollen API key instead. The docs as Markdown, `/llms.txt`, `/llms-full.txt`, `/openapi.json` and the MCP server take a key in `Authorization: Bearer`. Use a viewer key: a test key on staging, a live key on prod. The pages themselves stay for signed-in readers.
+
 <Note>
   The staff console link isn't built yet. Staff use a test sponsor on staging. Rules: [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify)
 </Note>
