@@ -17,7 +17,7 @@ In the MVP, operators work in the staff console and through the actions in the [
 
 **Approve with a second operator.** Some claim actions take two operators through one Approval: confirming an adverse finding, corroborating state standing, confirming a replacement address and activating a successor claim. So does resetting a staff member's passkeys. See [Two-person approvals](/product/trust-and-safety/two-person-approvals).
 
-**Revoke an API key.** An operator can revoke any single key at once, or turn a sponsor's API access off, which stops all its keys.
+**Issue or revoke an API key.** While a sponsor's API access is on, an operator can issue it a viewer or grants key (`issueSponsorApiKey`), with a step-up, and hand the secret over; it is shown once, to the operator. It's done from the sponsor's page in the staff console. An operator can also revoke any single key at once, or turn a sponsor's API access off, which stops all its keys.
 
 Decided, not built:
 
@@ -38,7 +38,9 @@ Decided, not built:
 
 Operators sign in apart from sponsors and nonprofits, on a separate staff host. In production they sign in with Google, limited to Pollen's own domain, then with a passkey registered with Pollen; becoming staff takes a one-time enrolment code. Their step-up, for actions that need one, is the passkey again. Taking over an operator's Google account isn't enough to get in. Production has no staff host yet.
 
-On staging (`admin-staging.pollengiving.com`), staff sign in with their Pollen Google account alone: anyone at Pollen is an operator from their first sign-in, with no code and no passkey, and a step-up is a fresh Google sign-in. See [The staff host](/reference/runbooks/the-staff-host) and [Sign-in](/engineering/security/auth).
+On staging (`admin-staging.pollengiving.com`), staff sign in with their Pollen Google account alone: anyone at Pollen is an operator from their first sign-in, with no code and no passkey. Each sign-in uses a one-time nonce that Pollen issues, so a replayed Google token signs no one in. A step-up is a fresh Google sign-in. See [The staff host](/reference/runbooks/the-staff-host) and [Sign-in](/engineering/security/auth).
+
+Pollen keeps an operator's name, as their Google account gives it at each sign-in, so the staff console can show who is signed in and the record can name an operator in a sponsor's history. It never keeps their address, and the action log shows `[personal]` in the name's place.
 
 Operators can see across sponsors and nonprofits. Every action goes in the action log, and every read of protected data goes in the access log.
 

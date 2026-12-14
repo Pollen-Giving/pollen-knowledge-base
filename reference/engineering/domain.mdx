@@ -6,43 +6,30 @@ title: "Domain Docs"
   Synced from [`docs/agents/domain.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/agents/domain.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
 </Note>
 
-How the engineering skills should consume this repo's domain documentation when exploring the codebase.
+How the engineering skills, and any agent building a feature, should use this repo's product and domain documentation.
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`** at the repo root, or
-- **`GLOSSARY-MAP.md`** at the repo root if it exists: it points at one `GLOSSARY.md` per context. Read each one relevant to the topic.
-- **`docs/adr/`**: read ADRs that touch the area you're about to work in. In multi-context repos, also check `src/<context>/docs/adr/` for context-scoped decisions.
+Read the ones that touch the area you're about to work in:
 
-If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
+| Doc                           | What it tells you                                                                                               | Written by                       |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| **`docs/product/<area>.md`**  | **Requirements**: what the product must do and why, each with an ID, a scope and a source                       | Product, reviewed by engineering |
+| **`docs/flows/`**             | One path through the product, step by step. Requirements cite its steps ("flow 29")                             | Product and engineering          |
+| **`GLOSSARY.md`**             | What each word means                                                                                            | Everyone                         |
+| **`docs/adr/`**               | How a hard-to-reverse decision was made, and its scope                                                          | Engineering                      |
+| **`docs/rules/<version>.md`** | What a KYN rules version ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code)) actually decides, generated from its code. Change the code, then regenerate | Generated                        |
 
-## File structure
+Read only what's merged on `main`. An open pull request on `docs/product/` is a proposal under discussion.
 
-Single-context repo (most repos):
+If one of these doesn't exist for your area yet, carry on without it. `/domain-modeling` creates glossary entries and ADRs as terms and decisions are resolved.
 
-```
-/
-├── GLOSSARY.md
-├── docs/adr/
-│   ├── 0001-event-sourced-orders.md
-│   └── 0002-postgres-for-write-model.md
-└── src/
-```
+## Work from the requirements
 
-Multi-context repo (presence of `GLOSSARY-MAP.md` at the root):
-
-```
-/
-├── GLOSSARY-MAP.md
-├── docs/adr/                          ← system-wide decisions
-└── src/
-    ├── ordering/
-    │   ├── GLOSSARY.md
-    │   └── docs/adr/                  ← context-specific decisions
-    └── billing/
-        ├── GLOSSARY.md
-        └── docs/adr/
-```
+- **Cite requirement IDs** (`F-A7`) in issue titles, commit messages and test names, so `grep F-A7` finds the requirement, the work and its test.
+- **Build to the scope.** Build **MVP** requirements now. Design so **After MVP** ones stay possible, without building them. **Manual** ones are a person's procedure through a tool that writes the same records. **Out** stays out.
+- **Ask about gaps.** A requirement marked **To confirm**, or a question listed under **Open questions**, is undecided: ask its owner, or build around it and say so in the PR.
+- **Keep the spec and the code in step.** When the code you're writing shows a requirement is wrong, change `docs/product/<area>.md` in the same pull request and call the change out in its description.
 
 ## Use the glossary's vocabulary
 
@@ -50,8 +37,10 @@ When your output names a domain concept (in an issue title, a refactor proposal,
 
 If the concept you need isn't in the glossary yet, that's a signal: either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
 
-## Flag ADR conflicts
+## Flag conflicts
 
-If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
+When your output contradicts a requirement or an ADR, or the two disagree with each other or with the code, surface it explicitly rather than silently picking one:
 
-> _Contradicts [ADR-0007](/reference/decisions/0007-the-database-alone-separates-parties) (event-sourced orders), but worth reopening because…_
+> _Contradicts F-A3 (a personal account isn't a block), because…_
+>
+> _Contradicts [ADR-0007](/reference/decisions/0007-the-database-alone-separates-parties) (the database alone separates parties), but worth reopening because…_
