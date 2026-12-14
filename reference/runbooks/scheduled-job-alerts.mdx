@@ -6,13 +6,14 @@ title: "Scheduled job alerts"
   Synced from [`docs/runbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#scheduled-job-alerts) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
 </Note>
 
-Each of the worker's scheduled jobs pings its own Better Stack heartbeat (POL-220), from a Render secret on staging's and prod's workers: `POLLEN_HEARTBEAT_CLAIM_DECISIONS`, `_CLAIM_EXPIRY`, `_MAILED_CODES`, `_RATE_LIMIT_HITS`, `_API_REQUESTS`, `_INVITATIONS`, `_IRS`, `_DEAD_LETTERS`, `_INVITATION_VOLUME` and `_UNUSED_API_KEYS`. A finished run pings the heartbeat; a failed run, or one that finished with an alert, pings its `/fail`; a run stopped by a deploy pings nothing. Without the secret a job pings nothing. A ping that fails logs `jobs.heartbeat_failed` and changes nothing else. Prod's heartbeats page through the **Pollen API** escalation policy; staging's email.
+Each of the worker's scheduled jobs pings its own Better Stack heartbeat (POL-220), from a Render secret on staging's and prod's workers: `POLLEN_HEARTBEAT_CLAIM_DECISIONS`, `_CLAIM_EXPIRY`, `_MAILED_CODES`, `_WEBSITE_SCANS`, `_RATE_LIMIT_HITS`, `_API_REQUESTS`, `_INVITATIONS`, `_IRS`, `_DEAD_LETTERS`, `_INVITATION_VOLUME` and `_UNUSED_API_KEYS`. A finished run pings the heartbeat; a failed run, or one that finished with an alert, pings its `/fail`; a run stopped by a deploy pings nothing. Without the secret a job pings nothing. A ping that fails logs `jobs.heartbeat_failed` and changes nothing else. Prod's heartbeats page through the **Pollen API** escalation policy; staging's email.
 
 | Heartbeat           | Job runs         | Period     | Grace      |
 | ------------------- | ---------------- | ---------- | ---------- |
 | `claim decisions`   | every 15 minutes | 15 minutes | 30 minutes |
 | `claim expiry`      | hourly           | 1 hour     | 30 minutes |
 | `mailed codes`      | daily            | 1 day      | 3 hours    |
+| `website scans`     | every minute     | 1 minute   | 15 minutes |
 | `rate limit hits`   | hourly           | 1 hour     | 30 minutes |
 | `api requests`      | daily            | 1 day      | 3 hours    |
 | `invitations`       | daily            | 1 day      | 3 hours    |
@@ -22,6 +23,8 @@ Each of the worker's scheduled jobs pings its own Better Stack heartbeat (POL-22
 | `unused api keys`   | daily            | 1 day      | 3 hours    |
 
 Each job runs in its own loop, so a long IRS load (the first, or a month's master file) never delays the others. Until 2026-12-07 they shared one loop, and the IRS load made the other heartbeats go late.
+
+The `website scans` job (POL-417) tries a nonprofit's website again 15 and then 30 minutes after it was found unreachable, 3 tries in all (F-A76). The `api requests` job also deletes website scans, with their pages and facts, 12 months after they were requested, and fuzzy scans after 30 days (F-A86).
 
 What each alert means, and the first thing to check:
 

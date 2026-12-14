@@ -94,6 +94,9 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`reencryptVerifiedIdentity`](#reencryptverifiedidentity) | job | no | no | no | internal |
 | [`requestScreening`](#requestscreening) | operator; job | no | no | no | internal |
 | [`recordScreening`](#recordscreening) | provider | no | no | no | internal |
+| [`requestWebsiteScan`](#requestwebsitescan) | operator; job | no | no | no | internal |
+| [`recordSiteReading`](#recordsitereading) | provider | no | no | no | internal |
+| [`retrySiteReading`](#retrysitereading) | job | no | no | no | internal |
 | [`recordIrsRelease`](#recordirsrelease) | job | no | no | no | internal |
 | [`loadOrganizationRecords`](#loadorganizationrecords) | job | no | no | no | internal |
 | [`finishIrsRelease`](#finishirsrelease) | job | no | no | no | internal |
@@ -226,6 +229,7 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`sponsorWebhookEndpoints`](#sponsorwebhookendpoints) | no | internal |
 | [`sponsorWebhookDeliveries`](#sponsorwebhookdeliveries) | no | internal |
 | [`sanctionsScreening`](#sanctionsscreening) | no | internal |
+| [`websiteScan`](#websitescan) | no | internal |
 | [`claimsToReview`](#claimstoreview) | no | internal |
 | [`claimantName`](#claimantname) | yes | internal |
 | [`claimHistory`](#claimhistory) | no | internal |
@@ -2464,6 +2468,122 @@ Answer:
 ```
 
 Refuses: `no_such_screening`, `not_allowed`, `screening_already_recorded`, `screening_subject_mismatch`, `screening_without_result`, and the engine's own refusals.
+
+### requestWebsiteScan
+
+Scans a nonprofit's website, at the domain on its latest return, or reuses its scan from the last 30 days (F-A52). With no website on the return, the scan doesn't run (F-A51).
+
+Params:
+
+```
+{
+  nonprofitId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  scanId: string (uuid)
+  state: "reading" | "finished" | "not_run"
+}
+```
+
+Refuses: `no_such_nonprofit`, and the engine's own refusals.
+
+### recordSiteReading
+
+Records one read of a scan's website: an unreachable try, to be tried again (F-A76), or what code makes of the pages, each kept fact's result, the band, the active-as-of date and the flags (F-A38–F-A47).
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    reading: {
+      domain: string
+      reachable: boolean
+      pages: ({
+        url: string
+        role: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+        fetchedAt: string (date-time)
+        kind: "read"
+        text: string
+      } | {
+        url: string
+        role: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+        fetchedAt: string (date-time)
+        kind: "couldnt_read"
+        reason: "login_wall" | "bot_wall" | "robots" | "empty_javascript" | "not_html" | "too_large" | "off_site_redirect" | "not_found" | "unreachable" | "private_address"
+      })[]
+      facts: {
+        kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post" | "site_status"
+        value: string
+        quote: string
+        url: string
+        title?: string
+        postedOn?: string
+      }[]
+      registration: {
+        kind: "registered"
+        registeredAt: string (date-time)
+      } | {
+        kind: "unregistered"
+      } | {
+        kind: "unknown"
+      }
+    }
+    phoneIndexes: (string | null)[]
+  }
+}
+```
+
+Answer:
+
+```
+{
+  scanId: string (uuid)
+  state: "reading" | "finished" | "not_run"
+  tries: integer
+}
+```
+
+Refuses: `no_such_scan`, `not_allowed`, `scan_already_recorded`, `scan_without_reading`, and the engine's own refusals.
+
+### retrySiteReading
+
+Reads a scan's website again once the wait after an unreachable try is over (F-A76).
+
+Params:
+
+```
+{
+  scanId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  scanId: string (uuid)
+}
+```
+
+Refuses: `no_such_scan`, `scan_not_due`, and the engine's own refusals.
 
 ### recordIrsRelease
 
@@ -7159,6 +7279,54 @@ Answer:
 ```
 
 Refuses: `no_such_screening`, and the engine's own refusals.
+
+### websiteScan
+
+A nonprofit's latest website scan (POL-417): its band, each fact found with its result and source page, and its active-as-of date. A sponsor reads it only for a nonprofit it has looked up; Pollen also sees each quote and the flags. A scan that didn't run (no website on the return) has no band. Each read of a named person's details is in the access log.
+
+Params:
+
+```
+{
+  nonprofitId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  state: "reading" | "finished" | "not_run"
+  domain?: string
+  band?: "Corroborated" | "Partial" | "Conflicting" | "Unreadable"
+  activeAsOf?: string
+  requestedAt: string
+  finishedAt?: string
+  results?: {
+    address: "matches" | "conflicts" | "not_found" | "couldnt_read"
+    phone: "matches" | "conflicts" | "not_found" | "couldnt_read"
+  }
+  flags?: {
+    lapsedDomain: boolean
+    lapsedReasons: ("parked" | "for_sale" | "another_organization" | "unregistered" | "registered_after_return")[]
+    dormant: boolean
+  }
+  rdap?: unknown
+  facts: {
+    kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post" | "site_status"
+    result?: "matches" | "conflicts" | "not_found" | "couldnt_read"
+    url: string
+    fetchedAt?: string
+    value?: string
+    title?: string
+    postedOn?: string
+    quote?: string
+  }[]
+}
+```
+
+Refuses: `no_such_scan`, and the engine's own refusals.
 
 ### claimsToReview
 
