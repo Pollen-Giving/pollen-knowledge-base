@@ -21,7 +21,7 @@ Three kinds of actor sign in, each in a different way. Keeping the paths apart m
   Not written down yet: exactly which actions grants members, finance members and viewers may each run, and the threshold at which a batch needs a second approver (F-B5). Each will be decided per action as the actions are built. So far only the member actions exist, and only a sponsor admin may run them.
 </Info>
 
-**Step-up.** Some actions ask for a fresh second factor, whatever factor the person signed in with: changing the external account, adding or removing a member or changing a role, approving a batch, and resetting someone else's factors. The action is refused unless the person's last step-up is under 5 minutes old. Operators use their passkey again for every money action and factor reset they carry out or approve.
+**Step-up.** Some actions ask for a fresh second factor, whatever factor the person signed in with: changing the external account, adding or removing a member or changing a role, approving a batch, and resetting someone else's factors. The action is refused unless the person's last step-up is under 5 minutes old. For a claimant on the nonprofit host, the second factor that signs them in counts as their first step-up, and starting a bank link accepts an older one than other actions do, so the bank step no longer opens by asking for another code. ADR 0016 has the exact windows. Operators use their passkey again for every money action and factor reset they carry out or approve.
 
 **Factor resets.** Any other admin on the same team can reset a member's factors. A person with no other admin proves who they are to Pollen support, and two operators reset them; the reset opens a Case. An operator who loses both passkeys is reset by two other operators.
 
