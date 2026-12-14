@@ -108,7 +108,8 @@
           {
             "group": "Public API",
             "pages": [
-              "product/public-api/ways-in"
+              "product/public-api/ways-in",
+              "product/public-api/webhooks"
             ]
           },
           {

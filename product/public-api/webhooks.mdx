@@ -1,0 +1,49 @@
+---
+title: "Webhooks"
+description: "How Pollen nudges a sponsor's system that a KYN request moved."
+---
+
+A sponsor's system used to learn that a nonprofit's KYN moved only by asking again. KYN takes days, so most asks learned nothing. Now a sponsor can register a **webhook endpoint**, a URL Pollen sends a short note to when one of its KYN requests changes. The note says which request moved and nothing else. The sponsor's system then reads the request itself.
+
+## What Pollen sends
+
+Each note is a **webhook event** with an `id`, a `type`, a time and a little data.
+
+| Type                  | When                                                                                           | Data                             |
+| --------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------- |
+| `kyn_request.created` | the sponsor made a KYN request, through the API or the dashboard                               | the request's id and `updatedAt` |
+| `kyn_request.updated` | the request moved in the change feed: its status, step, `waitingOn`, eligibility or invitation | the request's id and `updatedAt` |
+| `webhook.test`        | someone sent a test event to the endpoint                                                      | nothing                          |
+
+An event carries no personal data and none of the sponsor's metadata. The receiver calls `GET /v1/kyn-requests/{id}` for the state. Pollen keeps no event log and has no replay: a sponsor that missed something reads the change feed from its last `pollCursor`, and should keep doing that as a sweep.
+
+## Choosing events
+
+An endpoint hears every event type, including types added later, unless it chose some (`enabledEvents`). So an endpoint that chose only `kyn_request.updated` hears nothing when a request is made. A test event always reaches the endpoint it was sent to, whatever it chose. A change of events applies from then on. The exact rules are in [ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request).
+
+<Info>
+  Not written down yet: Arjun hasn't decided on any other event types, such as one for a verified or blocked request.
+</Info>
+
+## Who sets one up
+
+An endpoint is in one mode, `test` or `live`, and hears only requests made in that mode.
+
+- **Test endpoints** are managed through the API with any `pollen_test_` key.
+- **Live endpoints** are managed only on screen, by a sponsor admin confirming with their second step. A key can read live endpoints and their deliveries, and send a test event, but can't change them. This is the same rule as for [API keys](/product/sponsor-app/api-keys): a leaked key shouldn't be able to send a sponsor's KYN activity somewhere else.
+
+On screen, the Developers page lists a team's endpoints in one table, with each one's mode and events. Every member sees it; an admin adds and changes endpoints there, choosing their events (POL-415).
+
+## When delivery fails
+
+Delivery is at least once, in no promised order, so receivers dedupe on the event `id`. Pollen retries a failed delivery for 3 days. An endpoint that failed every attempt for 3 days is turned off, and the sponsor's admins get one email. It stays off until someone turns it on again, and turning it on resends nothing. Each event is signed with the endpoint's own secret, and Pollen sends only to public HTTPS addresses. The retry schedule, the signature and the address checks are in [ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request).
+
+## What to remember
+
+- A webhook is a nudge, not the record. The change feed is the record.
+- An event never carries a nonprofit's state; the receiver reads the request.
+- An endpoint hears every event type unless it chose some.
+- Live endpoints are changed on screen by an admin, never by an API key.
+- An endpoint that fails for 3 days is turned off, and nothing is resent when it is turned on.
+
+Rules: [Thin webhooks](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) · [The public API is built around KYN requests](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests) · [Glossary](/reference/glossary/index#changing-anything)
