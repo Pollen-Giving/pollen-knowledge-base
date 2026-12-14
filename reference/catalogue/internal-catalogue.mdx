@@ -139,6 +139,9 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`expirePhoneCode`](#expirephonecode) | job | no | no | no | internal |
 | [`recordPhoneCodeReminder`](#recordphonecodereminder) | provider | no | no | no | internal |
 | [`offerLetter`](#offerletter) | job | no | no | no | internal |
+| [`sendKynLetter`](#sendkynletter) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/letters` (`createKynRequestLetter`) |
+| [`recordLetterSent`](#recordlettersent) | provider | no | no | no | internal |
+| [`markLetterStalled`](#markletterstalled) | job | no | no | no | internal |
 | [`recordIncomingCall`](#recordincomingcall) | provider | no | no | no | internal |
 | [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
 | [`recordMailedCodeDelivery`](#recordmailedcodedelivery) | provider | no | no | no | internal |
@@ -3536,7 +3539,7 @@ Refuses: `no_such_phone_code`, `phone_only`, and the engine's own refusals.
 
 ### placePhoneCall
 
-The minute job places a call that is due: within working hours in the nonprofit's zone and the claim's 3 calls a day, to a number no one asked not to be called again, it queues the line-type lookup. Otherwise the call waits for the next opening, is cancelled when it's no longer needed, or can't be made.
+The minute job places a call that is due: within working hours in the nonprofit's zone and the claim's 3 calls a day, to a number no one asked not to be called again, it queues the line-type lookup. Otherwise the call waits for the next opening, is cancelled when it's no longer needed, or can't be made. With `anyHour` (staging's POLLEN_PHONE_ANY_HOUR), the working hours are skipped: a call is due when asked for, a retry 2 hours after the missed call.
 
 Params:
 
@@ -3544,6 +3547,7 @@ Params:
 {
   phoneCallId: string (uuid)
   at: string (date-time)
+  anyHour?: boolean
 }
 ```
 
@@ -3863,6 +3867,166 @@ Answer:
 {
   claimId: string (uuid)
   offered: boolean
+}
+```
+
+Refuses: `job_only`, `no_such_claim`, and the engine's own refusals.
+
+### sendKynLetter
+
+Sends the nonprofit the letter with its mailed code, once Pollen's calls to its number on record have gone unanswered for 3 working days and the request's `letter` is `offered` or `stalled`. Pollen posts it to the nonprofit's qualified mailing address, confirming that address first when it needs to, and goes on calling. The letter posts once per claim, whoever sends it. Refused before it is offered, once it was sent, once a code was entered, after an objection, or once Pollen decided the claim.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
+  lookup: {
+    id: string (uuid)
+    lookedUpAt: string (date-time)
+  }
+  verification: {
+    status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+    waitingOn: "nonprofit" | "pollen" | null
+    decidedAt: string (date-time) | null
+    byMail: boolean | null
+    byPhone: boolean | null
+    steps: {
+      step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
+      status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
+      waitingOn: "nonprofit" | "pollen" | null
+      since: string (date-time) | null
+      attempts?: {
+        result: "passed" | "failed"
+        at: string (date-time)
+      }[]
+    }[]
+    checks: {
+      name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
+      outcome: "passed" | "requires_review" | "awaiting_result"
+      since: string (date-time)
+    }[]
+    reasons: {
+      check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
+      code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
+      sentence: string
+    }[]
+  }
+  progress: {
+    passed: integer
+    total: integer
+    sections: {
+      section: "organization" | "sanctions" | "people" | "bank" | "review"
+      passed: integer
+      total: integer
+      waitingOn: "nonprofit" | "pollen" | null
+    }[]
+  }
+  invitation: {
+    id: string (uuid)
+    state: "sent" | "claimed"
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+    undelivered: {
+      method: "email" | "letter"
+      at: string (date-time)
+    } | null
+  } | null
+  letter: {
+    status: "offered" | "stalled" | "sent" | "withdrawn"
+    offeredAt: string (date-time)
+    stalledAt: string (date-time) | null
+    sentAt: string (date-time) | null
+  } | null
+  metadata: { [key: string]: string }
+  createdAt: string (date-time)
+  updatedAt: string (date-time)
+}
+```
+
+Refuses: `claim_decided`, `claim_objected`, `code_redeemed`, `letter_already_sent`, `letter_not_offered`, `no_such_kyn_request`, and the engine's own refusals.
+
+### recordLetterSent
+
+A sponsor sent the letter: the claim is marked so, and the mailed code posts as on the mail route, to the qualified address once it is known and the account connected.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  posted: boolean
+}
+```
+
+Refuses: `no_such_letter_send`, and the engine's own refusals.
+
+### markLetterStalled
+
+The phone-call job marks a claim's letter stalled 14 days after it was offered with no sponsor sending it, while it is still needed. Nothing is sent: the sponsor, operators and the claimant see it.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  stalled: boolean
 }
 ```
 
@@ -4607,6 +4771,12 @@ Answer:
       at: string (date-time)
     } | null
   } | null
+  letter: {
+    status: "offered" | "stalled" | "sent" | "withdrawn"
+    offeredAt: string (date-time)
+    stalledAt: string (date-time) | null
+    sentAt: string (date-time) | null
+  } | null
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -4713,6 +4883,12 @@ Answer:
       method: "email" | "letter"
       at: string (date-time)
     } | null
+  } | null
+  letter: {
+    status: "offered" | "stalled" | "sent" | "withdrawn"
+    offeredAt: string (date-time)
+    stalledAt: string (date-time) | null
+    sentAt: string (date-time) | null
   } | null
   metadata: { [key: string]: string }
   createdAt: string (date-time)
@@ -6159,6 +6335,13 @@ Answer:
       at: string (date-time)
     } | null
   } | null
+  letter: {
+    status: "offered" | "stalled" | "sent" | "withdrawn"
+    offeredAt: string (date-time)
+    stalledAt: string (date-time) | null
+    sentAt: string (date-time) | null
+  } | null
+  kynRequestId: string (uuid) | null
   city: string | null
   state: string | null
   metadata: { [key: string]: string }
@@ -6285,6 +6468,13 @@ Answer:
       at: string (date-time)
     } | null
   } | null
+  letter: {
+    status: "offered" | "stalled" | "sent" | "withdrawn"
+    offeredAt: string (date-time)
+    stalledAt: string (date-time) | null
+    sentAt: string (date-time) | null
+  } | null
+  kynRequestId: string (uuid) | null
   city: string | null
   state: string | null
   metadata: { [key: string]: string }
@@ -6526,6 +6716,12 @@ Answer:
       at: string (date-time)
     } | null
   } | null
+  letter: {
+    status: "offered" | "stalled" | "sent" | "withdrawn"
+    offeredAt: string (date-time)
+    stalledAt: string (date-time) | null
+    sentAt: string (date-time) | null
+  } | null
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -6628,6 +6824,12 @@ Answer:
         method: "email" | "letter"
         at: string (date-time)
       } | null
+    } | null
+    letter: {
+      status: "offered" | "stalled" | "sent" | "withdrawn"
+      offeredAt: string (date-time)
+      stalledAt: string (date-time) | null
+      sentAt: string (date-time) | null
     } | null
     metadata: { [key: string]: string }
     createdAt: string (date-time)
