@@ -292,7 +292,7 @@ One entry per call to the public API: when, which API key, the method, the route
 _Avoid_: API log, access log (that is protected data's)
 
 **Webhook endpoint**:
-A sponsor's HTTPS URL that Pollen sends webhook events to, in one mode, test or live, with its own signing secret. Test endpoints are managed with a test API key; live ones only by a sponsor admin on screen. One that fails for 3 days is turned off ([ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request)).
+A sponsor's HTTPS URL that Pollen sends webhook events to, in one mode, test or live, with its own signing secret. It hears every event type, including ones added later, unless it chose some; a test event reaches it whatever it chose. Test endpoints are managed with a test API key; live ones only by a sponsor admin on screen. One that fails for 3 days is turned off ([ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request)).
 _Avoid_: Callback URL, hook, subscription
 
 **Webhook event**:
