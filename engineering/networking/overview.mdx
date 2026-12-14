@@ -70,9 +70,9 @@ An action never calls a provider. It writes an effect to the outbox, and the wor
 
 ## In from providers: the inbox
 
-A provider's webhook arrives at `POST /inbox/<provider>` on the API. The route checks the signature on the raw body, saves the event stripped to ids, type and outcome, and answers 200. The worker then turns it into an action. Today only the fake Email provider has an inbox route. On staging and demo it answers 401 to everything, because the fake signs webhooks only in tests. Prod mounts no inbox route yet.
+A provider's webhook arrives at `POST /inbox/<provider>` on the API. The route checks the signature on the raw body, saves the event stripped to ids, type and outcome, and answers 200. The worker then turns it into an action. A provider's route is mounted only where the API has that provider's webhook secret, or runs its fake. A fake's route answers 401 to everything when deployed, because fakes sign webhooks only in tests.
 
-One inbox route answers a phone call rather than a webhook. When someone calls Pollen's own number, Twilio waits on `POST /inbox/phone/incoming` to learn what the caller hears. The route checks Twilio's signature, replies with a recorded message and a hang-up, and saves the call for the worker. The signature covers the exact URL, so the number's setting must use the same host, with no trailing slash. The route is served only where the customer API has the secret `POLLEN_TWILIO_AUTH_TOKEN`, and Cloudflare Access must let it through like the other provider webhooks. The steps are in [Phone calls](/reference/runbooks/phone-calls).
+One inbox route answers a phone call rather than a webhook. When someone calls Pollen's own number, Twilio waits on `POST /inbox/phone/incoming` to learn what the caller hears. The route checks Twilio's signature, replies with a recorded message and a hang-up, and saves the call for the worker. It is served only where the customer API has the Twilio Auth Token. The setup and its checks are in [Phone calls](/reference/runbooks/phone-calls).
 
 See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
 
