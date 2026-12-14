@@ -65,11 +65,7 @@ Whether an invitation email was delivered or bounced comes from Resend's webhook
   Not written down yet: a live Resend send. POL-105 tracks credentialed acceptance, sender DNS and signed callbacks.
 </Info>
 
-The `phone` interface places the phone code's calls and looks up line types. It has two more settings, and `render.yaml` declares neither yet. `POLLEN_PHONE_ALLOWED_NUMBERS` is a comma-separated list of E.164 numbers (such as `+12025550101`): the only ones a sandbox worker calls. Any other number is declined with `phone_sandbox_recipient_refused`. Set it as a Render secret on the worker; the worker refuses to start with it unless `POLLEN_PHONE_PROVIDER=sandbox`. `POLLEN_PHONE_MOBILE_CALLS` (`on` or `off`, default `off`) lets a mobile get the call once the claimant consents. Staging turns it on, and prod refuses `on` until counsel signs off (POL-402). The fake's events arrive at `/inbox/phone`; deployed, that route has no signing secret and answers 401. See [Phone calls](/reference/runbooks/phone-calls).
-
-<Info>
-  Not written down yet: a vendor adapter for Phone. Until POL-405, `sandbox` and `live` leave phone effects pending.
-</Info>
+The `phone` interface places the phone code's calls and looks up line types. Two more settings shape it. `POLLEN_PHONE_ALLOWED_NUMBERS` lists the only numbers a sandbox worker may call, and the worker refuses it in any other mode. `POLLEN_PHONE_MOBILE_CALLS` lets a mobile get the call once the claimant consents; prod refuses it until counsel signs off (POL-402). The fake's events arrive at `/inbox/phone`. The values, and what each setting refuses, are in [Phone calls](/reference/runbooks/phone-calls).
 
 To try the OpenSanctions OFAC trial, run a local or staging worker with `POLLEN_SANCTIONS_PROVIDER=sandbox`, the worker secret `POLLEN_OPENSANCTIONS_TRIAL_API_KEY`, and `POLLEN_OPENSANCTIONS_TRIAL_FIXTURE_IDS`: the comma-separated UUIDs of the synthetic nonprofits and claims to screen. The worker refuses to start in that mode without both. A request for anything else is declined and stays unresolved. Before you start, confirm that the trial account has free credits and paid auto-recharge is off; Pollen cannot check either. Demo and prod cannot activate the trial. The steps are in [the runbook](/reference/runbooks/opensanctions-ofac-trial). `render.yaml` doesn't declare these settings yet.
 
