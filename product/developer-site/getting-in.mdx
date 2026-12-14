@@ -13,6 +13,8 @@ The developer site has no sign-in of its own. People arrive from Pollen, already
   <Step title="From the sponsor app">
     **Read the docs** on Developers. Anyone signed out signs in on the sponsor app and comes straight back.
 
+    Someone who belongs to several sponsors reads as the one they are working for in the sponsor app right now. If they haven't chosen one, the sponsor app asks first and then brings them back. Pollen never picks for them. Try it names that sponsor and links back to the chooser to switch.
+
     <Frame>
       <img src="/images/developer-site/signed-out.png" alt="Sign in to read the developer docs" />
     </Frame>
@@ -29,6 +31,7 @@ The developer site has no sign-in of its own. People arrive from Pollen, already
 <Info>
   ADR 0037 moves the developer site to Fern, public and with no sign-in. Fern serves it at `docs-staging.pollengiving.com` first; at the cutover (POL-304) `developers.pollengiving.com` moves too. Until then this page describes our own site, which still serves `developers.` with its sign-in hand-off. After the cutover, anyone can read the docs, and only calling the API needs a key.
 </Info>
+AI tools can't sign in, so they send a Pollen API key instead. The docs as Markdown, `/llms.txt`, `/llms-full.txt`, `/openapi.json` and the MCP server take a key in `Authorization: Bearer`. Use a viewer key: a test key on staging, a live key on prod. The pages themselves stay for signed-in readers.
 
 <Note>
   The staff console link isn't built yet. Staff use a test sponsor on staging. Rules: [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify), amended by [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key)

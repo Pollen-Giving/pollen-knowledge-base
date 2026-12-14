@@ -15,7 +15,11 @@ must be in the same mode, and the worker's one restricted key needs both
 products' permissions. The worker creates a Customer and
 a Financial Connections Session, retrieves the session and exact account,
 and refreshes and reads ownership under API version `2026-11-18.endive`.
-The claimant's bank screen requires a fresh WorkOS challenge. Its Stripe.js
+The claimant's bank screen starts a link with no code when the claimant's
+sign-in, or a later challenge, is under 15 minutes old; past that it asks
+once, on its own "Confirm it's you" screen, for a fresh WorkOS challenge.
+Recording the chosen account still needs one from the last five minutes, and
+asks on the same screen when it is older. Its Stripe.js
 collection is limited to one checking or savings account. A connected account
 can receive the verification letter while ownership is pending. The ordinary
 decision still requires cross-nonprofit reuse evidence. The 180-day shortcut

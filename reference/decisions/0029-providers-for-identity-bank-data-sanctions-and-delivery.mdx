@@ -10,6 +10,8 @@ _Amended by POL-217 for the hosted OFAC trial._
 
 _Amended 2026-12-08: Stripe replaced Plaid for the person check and the bank account, to ship the MVP sooner. Stripe comes first; Plaid fills only a gap Stripe leaves, and no Plaid adapter exists today. Rewritten Stripe-first on 2026-12-09; the original Plaid choice is under Considered options._
 
+_Amended 2026-12-13 by POL-405: Retell is the phone code's voice agent, on Pollen's own Twilio number, as [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence) asked. ElevenLabs Agents is the fallback; no adapter for it exists._
+
 _Scope: the MVP, with a later part. Sanctions re-screening waits for monitoring after Verified (POL-108), and an address for account opening comes with Payments._
 
 Pollen buys identity checks, bank data, sanctions screening, email and print-and-mail, and keeps the job of deciding what their answers mean. The KYN flow (`docs/flows/kyn-from-sponsor-lookup.md`) defines the checks; this ADR picks the provider behind each one. A provider's answer becomes evidence for the versioned rules ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code)), and only Pollen decides a lane. Choosing a provider is separate from having its product enabled and from deploying it: those are tracked in POL-105 and POL-111. The choices were made in the KYN decision tree's [Providers tab](https://docs.google.com/document/d/1AJkuDzINJOdwuT0Qdy4NdktQdxypnlJhcKY2z8HcW0o/edit?tab=t.nif2cyv934mt).
@@ -22,6 +24,7 @@ Pollen buys identity checks, bank data, sanctions screening, email and print-and
 - **Plaid: only where Stripe leaves a gap.** None is integrated. If one is added, it must meet the same evidence rules as the Stripe check it backs up, and its webhooks follow the exception below.
 - **Sanctions screening: OpenSanctions hosted trial, limited to OFAC (POL-217).** Screen the legal nonprofit during sponsor lookup, before invitation (step 7). During the claim, reuse a current nonprofit clearance and screen the verified claimant (step 21). Query the U.S. Treasury's Specially Designated Nationals and Blocked Persons List and Consolidated Non-SDN List. Pollen's rules decide from the screening evidence and operator findings. [OFAC Sanctions List Service](https://ofac.treasury.gov/sanctions-list-service)
 - **Email: Resend.** Sign-in codes, invitations, domain-verification links (step 25) and updates. A delivered email is never evidence.
+- **Phone: Retell on Pollen's Twilio (POL-405).** Retell's agent reads the phone code ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)) on a call from Pollen's Twilio number, and Twilio Lookup says each number's line type. Details below.
 - **Mail: Lob.** It checks the postal address and sends invitation letters and mailed-code letters. Lob's deliverability and tracking, and an address a sponsor typed, don't make an address qualified.
 - **Public records.** The IRS's own releases are the source of federal status and filings, kept as organization records with their retrieval date too. ProPublica can help find a nonprofit but decides nothing. The California Attorney General's "may not operate" list surfaces state listings for an operator (steps 7–9); its silence proves nothing about good standing, or about other states (POL-107). Candid is not used in the MVP.
 
@@ -41,6 +44,25 @@ last four digits do not establish that identity across separate Customers.
 When there is no supported equivalent, a claimant may receive and redeem the
 letter, and the decision stays in Review. An operator cannot waive this check.
 The history shortcut stays disabled. See [Stripe's account fields](https://docs.stripe.com/api/financial_connections/accounts/object).
+
+## Phone: Retell on Pollen's Twilio (POL-405)
+
+[ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence) left the voice agent to a staging trial with team numbers only. Juno chose Retell on 2026-12-13, after real test calls to Retell and ElevenLabs Agents on the same script.
+
+- **Cost.** About $0.07 to $0.105 a minute, billed by the second, with no plan to buy. ElevenLabs costs about the same but needs a paid plan for commercial use.
+- **Deletion.** Retell's delete is documented as permanent, and its retention can be set from 1 to 730 days on any plan. The agent keeps 1 day. ElevenLabs doesn't say what its delete removes, and its zero-retention mode looks Enterprise-only.
+- **The calls.** Both followed the script, read the code twice only after a yes, and hung up on their own. Retell heard the test name right where ElevenLabs didn't.
+
+How the adapter (`src/providers/phone/retell.ts`) uses it:
+
+- **Pollen's number, Pollen's trunk.** Retell dials out as Pollen's Twilio number through Pollen's Twilio SIP trunk, which admits only Retell's addresses. The number's incoming calls stay free for later.
+- **The script's three variables.** Each call sends the nonprofit's name, the claimant's role and the code (F-A27). Its metadata carries Pollen's call and effect ids, nothing else.
+- **One call per effect.** Retell's idempotency key is the effect's id. Retell replays a creation for one hour, so the worker retries a call for 59 minutes after its first attempt and then reconciles rather than calls again.
+- **The model's answer is checked.** The agent's post-call analysis gives an outcome, the name given and whether the code was read twice. The adapter treats the outcome as a hint: a call where the person never spoke is no answer whatever the model said, a hang-up before any answer is no answer, and a yes counts only once the code was read twice.
+- **The webhook keeps ids.** Retell signs its webhook with the one API key it designates for that, and only the API holds it; the worker places calls with another. The inbox keeps only `call_analyzed` for a call Pollen placed, stripped to ids and the outcome ([ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)). Any other verified event is acknowledged and dropped, so Retell doesn't retry it; only a bad or stale signature is refused.
+- **Retell's copy is deleted.** Retell's transcript and summary hold the code and the name in plain text. The worker fetches the record, with its recording at once since Retell's recording links expire in minutes, seals it, and deletes Retell's copy. The 1-day retention is only a backstop.
+- **Line types from Twilio.** Lookup's line type intelligence answers the five types Pollen routes on. Anything else is declined, so it is never called.
+- **Staging calls only the allowed numbers.** The sandbox Phone provider is real Retell, wrapped so it calls only `POLLEN_PHONE_ALLOWED_NUMBERS`. Prod's `live` mode has no adapter yet, so its calls stay pending.
 
 ## If Plaid fills a gap, its webhooks are a third exception to [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)
 
@@ -96,4 +118,6 @@ A complete zero-candidate search clears the sanctions check for that subject. Fo
 - **Plaid Monitor.** The prior choice paired screening with Plaid identity verification. POL-217 selects a separate screening provider for the KYN flow.
 - **Stripe for sanctions screening.** Stripe publishes its own sanctions policy, documents verification of submitted connected-account information in Connect, and lists individual verification checks for Identity. Those public materials do not establish an on-demand pre-onboarding nonprofit search or a claimant screening response with list, designation and matching evidence. [Stripe sanctions policy](https://support.stripe.com/questions/understanding-sanctions) · [Connect account verification](https://docs.stripe.com/connect/identity-verification) · [Stripe Identity checks](https://docs.stripe.com/identity/verification-checks)
 - **Building sanctions list ingestion and matching ourselves.** More work than the MVP needs.
+- **ElevenLabs Agents for the phone code.** It passed the same test calls and stays the fallback, with its agent kept on staging. See the cost and deletion reasons above.
+- **Twilio ConversationRelay for the phone code.** [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence) listed it for the trial. It means running the voice loop ourselves, which a hosted agent spares us for the pilot.
 - **One ADR per provider** (as #16 and #17 drafted Plaid and Resend). Every choice here fills a step in one flow, so they are recorded together and amended together.
