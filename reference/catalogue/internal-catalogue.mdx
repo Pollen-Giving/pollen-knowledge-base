@@ -201,6 +201,7 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`verifiedIdentity`](#verifiedidentity) | yes | internal |
 | [`identitiesUnderOldKeys`](#identitiesunderoldkeys) | no | internal |
 | [`claimPhoneNumbers`](#claimphonenumbers) | no | internal |
+| [`claimPhoneCode`](#claimphonecode) | no | internal |
 | [`irsLetter`](#irsletter) | yes | internal |
 | [`documentsUnderOldKeys`](#documentsunderoldkeys) | no | internal |
 | [`lookup`](#lookup) | no | internal |
@@ -5720,6 +5721,48 @@ Answer:
     status: "qualified" | "needs corroboration" | "not offered"
     why?: "preparer" | "claimant's own line" | "officer match pending"
   }[]
+}
+```
+
+Refuses: `no_such_claim`, and the engine's own refusals.
+
+### claimPhoneCode
+
+Where the claimant's own phone code stands: the latest code (requested, issued, redeemed, expired, replaced or voided, and whether an account change voided it), its latest call (queued until when, ended how, or why it couldn't be made), the calls left today and when the cap lets them ask again, and whether the sponsor was offered the letter. No numbers.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  zone: string | null
+  code: {
+    state: "requested" | "issued" | "redeemed" | "expired" | "replaced" | "voided"
+    phoneId: string (uuid)
+    vouched: boolean
+    requestedAt: string (date-time)
+    issuedAt: string (date-time) | null
+    expiresAt: string (date-time) | null
+    accountChanged: boolean
+  } | null
+  call: {
+    state: "queued" | "looking_up" | "calling" | "placed" | "ended" | "uncallable" | "cancelled"
+    dueAt: string (date-time)
+    outcome: string | null
+    reason: string | null
+  } | null
+  callsPerDay: integer
+  callsLeft: integer
+  askAgainFrom: string (date-time) | null
+  letterOffered: boolean
 }
 ```
 
