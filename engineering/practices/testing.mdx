@@ -56,7 +56,7 @@ CI runs the same steps in the `ci` workflow on every push to `main` and on every
 ## What this means for your work
 
 - Install Node 24 (`.nvmrc`) and Docker, then run `npm install` so the hook is in place.
-- Run `npm run check` before you mark a pull request ready (see [Code review](/engineering/practices/code-review) for the dev box's full-suite lock). A red `ci` run blocks staging and prod deploys.
+- Run `npm run check` before you mark a pull request ready (see [Pull requests and CI](/reference/engineering/agents#pull-requests-and-ci) for the dev box's full-suite lock). A red `ci` run blocks staging and prod deploys.
 - Write tests that touch the database against real Postgres. Don't mock it.
 - Say who each query acts as, with `database.as(scope, …)` or through the engine.
 - When you add a table, add its fixture to `test/security/isolation.test.ts`.
