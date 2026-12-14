@@ -98,6 +98,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`startQueuedWebsiteScan`](#startqueuedwebsitescan) | provider | no | no | no | internal |
 | [`recordSiteReading`](#recordsitereading) | provider | no | no | no | internal |
 | [`retrySiteReading`](#retrysitereading) | job | no | no | no | internal |
+| [`reviewScanFlag`](#reviewscanflag) | operator | no | yes | yes | internal |
 | [`recordIrsRelease`](#recordirsrelease) | job | no | no | no | internal |
 | [`loadOrganizationRecords`](#loadorganizationrecords) | job | no | no | no | internal |
 | [`finishIrsRelease`](#finishirsrelease) | job | no | no | no | internal |
@@ -2619,6 +2620,38 @@ Answer:
 
 Refuses: `no_such_scan`, `scan_not_due`, and the engine's own refusals.
 
+### reviewScanFlag
+
+An operator records their finding on a flag the website scan raised on a claim: confirm the latest return's fact, correct it with their own independent finding (a corrected address is their corroborated current address), or record that it can't be verified, which keeps the claim in Review. A confirmation counts for 12 months on later claims.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  flag: "address" | "phone" | "domain" | "dormant"
+  finding: "confirmed" | "corrected" | "cant_verify"
+  address?: {
+    line1: string
+    line2?: string
+    city: string
+    state: string
+    zip: string
+  }
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  evidenceId: string (uuid)
+}
+```
+
+Refuses: `address_only_when_correcting_the_address`, `claim_not_open`, `no_such_claim`, `no_such_scan_flag`, and the engine's own refusals.
+
 ### recordIrsRelease
 
 The IRS job records a release whose files it has archived, with each file's hash.
@@ -3669,7 +3702,7 @@ Answer:
 }
 ```
 
-Refuses: `claim_not_open`, `claim_objected`, `code_redeemed`, `no_such_claim`, `phone_call_cap`, `phone_code_live`, `phone_code_not_ready`, `phone_number_not_offered`, and the engine's own refusals.
+Refuses: `claim_not_open`, `claim_objected`, `code_redeemed`, `no_such_claim`, `phone_call_cap`, `phone_code_live`, `phone_code_not_ready`, `phone_number_not_offered`, `phone_number_set_aside`, and the engine's own refusals.
 
 ### recordPhoneCodeIssued
 
@@ -3904,14 +3937,14 @@ Refuses: `no_such_phone_call`, `phone_only`, and the engine's own refusals.
 
 ### settleUnclearCall
 
-An operator who listened to an unclear call settles it: on a clear yes, Pollen calls again at once, within working hours but outside the day's cap, since only a redeemed code is evidence; a clear no is an objection.
+An operator who listened to an unclear call settles it: on a clear yes, Pollen calls again at once, within working hours but outside the day's cap, since only a redeemed code is evidence; a clear no is an objection. On a number the website contradicts, a no from someone who didn't speak for the nonprofit sets the number aside instead: it isn't called again, and with no other number the letter posts.
 
 Params:
 
 ```
 {
   phoneCallId: string (uuid)
-  heard: "yes" | "no"
+  heard: "yes" | "no" | "set_aside"
 }
 ```
 
@@ -3924,7 +3957,7 @@ Answer:
 }
 ```
 
-Refuses: `claim_not_open`, `no_such_phone_call`, `phone_call_not_unclear`, and the engine's own refusals.
+Refuses: `claim_not_open`, `no_such_phone_call`, `number_not_contradicted`, `phone_call_not_unclear`, and the engine's own refusals.
 
 ### recordPhonePilotConsent
 
@@ -5300,7 +5333,7 @@ Answer:
   required: number
   evidence: {
     id: string (uuid)
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "phone code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "phone code" | "recent change" | "account history" | "signals" | "objection" | "supporting document" | "website scan" | "scan review"
     outcome: string
   }[]
 }
@@ -5374,7 +5407,7 @@ Answer:
   required: number
   evidence: {
     id: string (uuid)
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "phone code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "phone code" | "recent change" | "account history" | "signals" | "objection" | "supporting document" | "website scan" | "scan review"
     outcome: string
   }[]
   told: {
@@ -6194,7 +6227,7 @@ Answer:
   stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
   lane: "verified" | "blocked" | "review" | null
   checks: {
-    kind: "person_check" | "officer_match" | "qualified_standing" | "confirmed_adverse" | "qualified_address" | "domain_email" | "domain_record" | "irs_letter" | "operator_finding" | "bank_ownership" | "prior_payment_match" | "mailed_code" | "phone_code" | "recent_change" | "account_history" | "signals" | "objection" | "supporting_document"
+    kind: "person_check" | "officer_match" | "qualified_standing" | "confirmed_adverse" | "qualified_address" | "domain_email" | "domain_record" | "irs_letter" | "operator_finding" | "bank_ownership" | "prior_payment_match" | "mailed_code" | "phone_code" | "recent_change" | "account_history" | "signals" | "objection" | "supporting_document" | "website_scan" | "scan_review"
     outcome: string
     step?: "3" | "4" | "13" | "4a" | "irs_letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "11p" | "objection"
     at: string
