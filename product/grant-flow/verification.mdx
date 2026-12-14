@@ -18,7 +18,7 @@ Pollen buys each check from a provider and keeps the job of deciding what the an
 | The person check | Stripe Identity | An ID document, a matching selfie and liveness. Replaced Plaid (ADR 0029's Stripe amendment). |
 | The bank account | Stripe Financial Connections | ADR 0029 chose Plaid; its amendment adds Stripe Financial Connections for the mail route, and that is the only bank-data adapter built. See [Stripe Financial Connections on staging](/reference/runbooks/stripe-financial-connections-on-staging). |
 | Letters (invitations and mailed codes) | Lob | Chosen in ADR 0029. Its adapter isn't built yet. |
-| Phone calls | Twilio, with a voice agent behind the adapter | Planned (ADR 0039). Its provider and adapter aren't built; POL-405 tries three voice agents on staging. |
+| Phone calls | Retell, on Pollen's own Twilio number | Chosen in ADR 0029's POL-405 amendment, for ADR 0039. Built for staging only; prod has no live adapter yet. See [Phone calls](/reference/runbooks/phone-calls). |
 | Email | Resend | Never evidence. |
 
 ## The checks, in order
@@ -71,31 +71,27 @@ Once the person check has passed, the account is connected and the address quali
 - **Reissues:** the claimant can ask for two new letters; after that only an operator reissues. A new letter cancels the old code. Changing the account cancels the code too.
 - **A misdirected letter:** an operator cancels both codes, two operators corroborate the current address, and the letter is reissued to the same claimant.
 
-## The phone code
-
-A mailed code takes 5 to 10 days to arrive. [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence) adds a faster way to prove the same thing: that someone with access to a channel on the nonprofit's public record knows about the claim. Pollen calls a phone number from the nonprofit's e-filed IRS returns and reads out a code. A redeemed phone code is evidence like a redeemed mailed code. It never verifies a claim by itself: one operator still checks it, and the rules decide.
-
-<Info>
-  **Decided, not built yet.** ADR 0039 is the rule, but `src/providers/` has no phone provider and the rules version that reads a phone code (the one after `kyn-2026.12.1`) isn't written. Counsel's sign-off (POL-402) blocks general launch. Until then prod would call only pilot nonprofits that gave written consent to an automated, recorded call.
-</Info>
-
-- **Phone first, the letter as fallback.** If the claim has a qualified number, the claimant gets a phone code. The letter posts on its own only when no number can be called. Otherwise the sponsor can send it once 3 working days of calls have gone unanswered, and the claimant can't pick it. If the sponsor hasn't sent it 14 days later, the claim is marked stalled. The first code redeemed voids the other.
-- **Numbers come only from IRS e-filed returns**, never from the claimant: the nonprofit's phone and the signing officer's. They are protected data. A number qualifies under the same 12-month bar as an address. Never offered: the preparer's number, the claimant's own line, a number on the claimant's Pollen account, and any number while the latest return isn't loaded.
-- **No texting.** A mobile is called only after the claimant vouches for the colleague who uses it, and a non-fixed VoIP number is never called.
-- **A fixed script.** The agent says it is an AI and the call is recorded, names the nonprofit and the claimant's role, asks for the person's name and a yes-or-no on the claimant's authority, then reads the code twice. Anything off script puts the claim in Review. A clear no is an objection.
-- **The code** has 6 digits, is single use and expires after 24 hours. Only the claimant redeems it, for that EIN and account. A claim gets 5 wrong tries in all.
-- **Calling rules.** Calls go out on working days, 9am to 5pm in the nonprofit's time zone, at most 3 a day. Nothing is left on voicemail. "Don't call again" stops every later call to that number.
-- **Incoming calls never count**, because caller ID can be spoofed.
-- **Exceptions can use it too.** A phone code satisfies the code an exception needs, and an operator still checks the exception's own evidence.
-- **Recordings and transcripts are protected data**, sealed like an IRS letter.
-
-The phone route reaches only some nonprofits: those that file a 990 or 990-EZ with a qualified number. The ADR's estimate is about 20% to 76% of them, depending on how often the claimant signs the return. Everyone else keeps the mail route.
-
 ### The objection code
 
 The same letter carries a separate objection code. Anyone holding the letter can enter it without signing in (`objectToClaim`). It cancels the mailed code and stops the claim until an operator looks into it. It gives the person no access. If the objection is unfounded, the operator records that and the claim goes on with a reissued code. If it shows a real problem, two operators confirm the adverse evidence (`confirmAdverseEvidence`: impersonation, fabricated evidence, no officer authority, or insisting on an unrelated account), and the rules give Blocked.
 
 Runbook: [Bank accounts and mailed codes](/reference/runbooks/bank-accounts-and-mailed-codes).
+
+## The phone code
+
+A mailed code takes 5 to 10 days to arrive. [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence) adds a faster way to prove the same thing: that someone with access to a channel on the nonprofit's public record knows about the claim. Pollen calls a qualified number from the nonprofit's e-filed IRS returns, and an automated assistant reads out a code once the person who answers confirms the claimant's authority. A redeemed phone code is evidence like a redeemed mailed code. It never verifies a claim by itself: one operator still checks it, and the rules decide.
+
+<Info>
+  **Where it stands.** Staging places the calls through Retell, to the team's own numbers only. Prod has no live phone adapter yet, so it places no calls. Counsel's sign-off (POL-402) blocks general launch; until then prod may call only pilot nonprofits that gave written consent to an automated, recorded call.
+</Info>
+
+- **Phone first, the letter as fallback.** If the claim has a qualified number, the claimant gets a phone code. If the calls go unanswered, the sponsor can send the letter; the claimant can't pick it.
+- **Numbers come only from IRS returns**, never from the claimant, and are protected data. A number qualifies under the same 12-month bar as an address, and some numbers, such as the claimant's own line, are never offered.
+- **A fixed script and set calling rules.** A clear no on the call is an objection; anything off script puts the claim in Review.
+- **No texting, and incoming calls never count**, because caller ID can be spoofed.
+- **Recordings and transcripts are protected data**, sealed like an IRS letter.
+
+The phone route reaches only nonprofits that file a 990 or 990-EZ with a qualified number. Everyone else keeps the mail route. ADR 0039 and the [phone code flow](/reference/flows/phone-code) hold the exact rules: the script, the calling hours, the code's limits and which numbers are never offered.
 
 ## The bank account reuse check with Stripe
 
@@ -113,7 +109,7 @@ The claimant can withdraw their own open claim (`withdrawClaim`). A Verified or 
 
 ## Evidence: the facts the rules read
 
-Evidence is a fact recorded on a claim and never edited. The rules read only evidence: a person check, a screening result, a bank ownership match, a redeemed mailed code, an IRS letter, a domain record or email link, a recent-change signal, or an operator's finding. A person check's evidence is its outcome and the provider's reference, never the ID images. An operator corrects their own finding with an amendment that names it; the earlier one is kept. The [glossary](/reference/glossary/index#verifying) has the full list, including a match with a prior payment, which waits for POL-101 and isn't used in the MVP.
+Evidence is a fact recorded on a claim and never edited. The rules read only evidence: a person check, a screening result, a bank ownership match, a redeemed mailed code or phone code, an IRS letter, a domain record or email link, a recent-change signal, or an operator's finding. A person check's evidence is its outcome and the provider's reference, never the ID images. An operator corrects their own finding with an amendment that names it; the earlier one is kept. The [glossary](/reference/glossary/index#verifying) has the full list, including a match with a prior payment, which waits for POL-101 and isn't used in the MVP.
 
 ## Decisions, lanes and routes
 
@@ -122,7 +118,7 @@ A decision is the rules' answer on a claim at one moment: its lane, route and re
 - **A confirmed finding gives Blocked**, such as impersonation, a prohibited sanctions match, insisting on a personal account, no officer authority or fabricated evidence. Blocked is final for that claim. The way back is a successor claim with new evidence.
 - **A provider still answering gives no decision yet.** The claim is pending, and errors are retried.
 - **Missing or unclear evidence gives Review.** People gather more evidence, and the rules decide again. Unclear evidence never gives Blocked.
-- **Every check passing gives Verified.** There are no tiers. The decision records the **route**: standard (not available in the MVP), mail (a redeemed mailed code and one operator), or exception (two operators).
+- **Every check passing gives Verified.** There are no tiers. The decision records the **route**: standard (not available in the MVP), mail (a redeemed mailed code and one operator), phone (a redeemed phone code and one operator), or exception (two operators).
 
 Operators work claims in Review, but they add evidence, never lanes: a finding at a step, or their check of the evidence. Then the rules decide again. See [Review](/product/trust-and-safety/review).
 
@@ -140,7 +136,7 @@ The result is explained in plain language, and no result is a "rejection" screen
 
 - The rules decide every lane, from evidence alone. People add evidence; nobody sets a lane.
 - Every MVP claim takes the mail route: a mailed code to a qualified address, then at least one operator's check.
-- ADR 0039 adds a phone code on a number from the nonprofit's IRS returns, called first with the letter as fallback. It is decided but not built.
+- ADR 0039 adds the phone route: a phone code on a qualified number from the nonprofit's IRS returns, called first, with the letter as fallback. Prod places no calls yet.
 - Only the claimant redeems a mailed code. Anyone holding the letter can object, which stops the claim.
 - With a Stripe-connected account, the account reuse check keeps the claim in Review. That's an open question.
 - Never show or describe Blocked to a nonprofit as a rejection.
