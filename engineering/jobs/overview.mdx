@@ -3,7 +3,7 @@ title: "Scheduled jobs"
 description: "How the worker runs Pollen's scheduled jobs: one at a time, under a lease, each with a heartbeat."
 ---
 
-Some work in Pollen isn't asked for by a person or a provider. It happens because time passed: a mailed code runs out after 30 days, an invitation stalls after 14, the IRS publishes new files. That work is done by **scheduled jobs**. A job is not a special path around the rules: it reads what is due, then asks for actions like anyone else, as the actor `job`, and every one of them lands in the action log.
+Some work in Pollen isn't asked for by a person or a provider. It happens because time passed: a mailed code runs out after 30 days, a phone code after 24 hours, an invitation stalls after 14, the IRS publishes new files. That work is done by **scheduled jobs**. A job is not a special path around the rules: it reads what is due, then asks for actions like anyone else, as the actor `job`, and every one of them lands in the action log.
 
 ## Where jobs run
 
@@ -17,6 +17,7 @@ The worker (`src/worker/main.ts`) runs two loops side by side: the outbox and in
 | `api requests` | daily | Deletes request log entries (`api_requests`) older than 30 days, as ADR 0019 keeps them. It also prunes the webhook delivery log the same way (attempts older than 30 days, and finished deliveries), as [ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) says, so webhooks needed no new heartbeat. Deleting one is not an action. |
 | `invitations` | daily | Marks an invitation stalled 14 days after its latest send, through `markInvitationStalled`. Nothing is resent. |
 | `dead letters` | every 15 minutes | Counts outbox effects and inbox events dead-lettered since the check before, plus help-request emails to support that were declined or bounced, and alerts if there are any. |
+| `phone calls` | every minute | Places the phone calls that are due, within calling hours, expires unused phone codes, and offers the sponsor's letter three working days after a claim's first call. See the [Phone calls runbook](/reference/runbooks/phone-calls) for the hours and the prod pilot gate (ADR 0039). |
 | `irs` | daily | Downloads, archives and loads the IRS files. See [The IRS job](/engineering/jobs/irs). |
 
 The `irs` job is only added where the worker has the archive settings. Without them it logs `jobs.irs_unconfigured` and its heartbeat goes unpinged, so Better Stack alerts.
