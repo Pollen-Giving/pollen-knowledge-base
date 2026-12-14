@@ -22,7 +22,7 @@ _Amended by POL-95, 2026-12-08: a fifth. The staff console's `sponsorMembers` re
 
 _Amended by POL-202: `POST /uploads/supportingDocument`, on the staff host, waits on the documents bucket as `POST /uploads/irsLetter` does. It stores an operator's sealed bank statement, bank letter or legal-payee document before it runs `uploadSupportingDocument`, because the bytes can't ride in an action's params. It previews the action first, so anyone but an operator is refused before anything is stored. It is Pollen's own storage, not a provider interface._
 
-_Proposed by POL-213 for the Stripe Identity alternative: after the authorization action checks the signed-in claimant, `POST /identity/:claimId/handoff` reads the current session for its single-use Stripe URL. Stripe directs integrations to hand the URL to the claimant without storing it. Session creation and all evidence retrieval still go through the worker. See the [Stripe Identity integration notes](../stripe-identity.md)._
+_Proposed by POL-213 for the Stripe Identity alternative: after the authorization action checks the signed-in claimant, `POST /identity/:claimId/handoff` reads the current session for its single-use client secret (first its single-use URL; the secret since POL-202, so the check opens over the claim page). Stripe directs integrations to hand it to the claimant without storing it. Session creation and all evidence retrieval still go through the worker. See the [Stripe Identity integration notes](../stripe-identity.md)._
 
 _Amended by [ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo): there is no demo, so no environment uses only fakes. Production refuses fakes, and live keys are refused outside production._
 
