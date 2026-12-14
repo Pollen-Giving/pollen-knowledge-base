@@ -16,7 +16,7 @@ Protected data is narrower than personal data.
 | Kind | Examples | How it is guarded |
 | --- | --- | --- |
 | Protected data | The donor's sharing fields; a person's verified name, date of birth and, for the control person, home address | Encrypted by the app, and every read logged |
-| Other personal data | A person's email, IP address | Disk encryption and row-level security |
+| Other personal data | A person's email, sign-in phone number, IP address | Disk encryption and row-level security |
 | Never stored | A Social Security number, a full account or routing number | Not in Pollen at all |
 
 Pollen does not encrypt every piece of personal data. Every sign-in lookup and email would then need a decrypt or an index, for data that row-level security already keeps to its owner. The SSN is never protected data, because Pollen never stores it. It reaches the bank through the [vault](/engineering/security/vault).
