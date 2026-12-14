@@ -154,6 +154,43 @@ stateDiagram-v2
   removed --> [*]
 ```
 
+## phoneCall
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued
+  queued --> looking_up
+  queued --> uncallable
+  queued --> cancelled
+  looking_up --> calling
+  looking_up --> uncallable
+  looking_up --> cancelled
+  calling --> placed
+  calling --> uncallable
+  placed --> ended
+  ended --> [*]
+  uncallable --> [*]
+  cancelled --> [*]
+```
+
+## phoneCode
+
+```mermaid
+stateDiagram-v2
+  [*] --> requested
+  requested --> issued
+  requested --> replaced
+  requested --> voided
+  issued --> redeemed
+  issued --> expired
+  issued --> replaced
+  issued --> voided
+  redeemed --> [*]
+  expired --> [*]
+  replaced --> [*]
+  voided --> [*]
+```
+
 ## screening
 
 ```mermaid
@@ -177,4 +214,16 @@ stateDiagram-v2
   declined --> [*]
   delivered --> [*]
   bounced --> [*]
+```
+
+## webhookEndpoint
+
+```mermaid
+stateDiagram-v2
+  [*] --> enabled
+  enabled --> disabled
+  enabled --> deleted
+  disabled --> enabled
+  disabled --> deleted
+  deleted --> [*]
 ```

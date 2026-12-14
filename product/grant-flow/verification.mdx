@@ -84,7 +84,7 @@ Runbook: [Bank accounts and mailed codes](/reference/runbooks/bank-accounts-and-
 
 Pollen must make sure the receiving account isn't already verified for another nonprofit. That needs an identity for the account that can be compared across nonprofits. ADR 0029's Stripe amendment says Stripe Financial Connections' account ID, account-holder names and last four digits don't establish that identity across separate Stripe customers. So when there's no supported equivalent, the claimant may still receive and redeem the letter, and **the decision stays in Review**. An operator can't waive this check.
 
-In the code, a claim whose account came through Stripe has no comparable account identity, so its conflicts check can't pass and the claim stays in Review after the mailed code. Stripe is the only bank-data adapter built, so as things stand an MVP claim does not reach Verified. How this gets resolved is an open product question.
+In the code, a claim whose account came through Stripe can pass this check only if Pollen can compare the account's fingerprint with other nonprofits' accounts. Today that happens only in the Stripe sandbox. A missing fingerprint or a possible duplicate keeps the claim in Review after the mailed code. The live integration still asks Stripe for ownership only, pending a separate production decision, so a live MVP claim does not reach Verified yet. How this gets resolved is an open product question. See [Stripe Financial Connections on staging](/reference/runbooks/stripe-financial-connections-on-staging).
 
 ## Withdrawing a claim
 
@@ -120,7 +120,7 @@ The result is explained in plain language, and no result is a "rejection" screen
 - The rules decide every lane, from evidence alone. People add evidence; nobody sets a lane.
 - Every MVP claim takes the mail route: a mailed code to a qualified address, then at least one operator's check.
 - Only the claimant redeems a mailed code. Anyone holding the letter can object, which stops the claim.
-- With a Stripe-connected account, the account reuse check keeps the claim in Review. That's an open question.
+- With a Stripe-connected account, the account reuse check passes only when the account has a fingerprint to compare, which today means the sandbox. Live, it keeps the claim in Review. That's an open question.
 - Never show or describe Blocked to a nonprofit as a rejection.
 
 ## The full detail
