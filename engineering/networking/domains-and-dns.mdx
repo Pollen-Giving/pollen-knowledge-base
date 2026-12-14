@@ -40,7 +40,7 @@ No CAA record is set, so any certificate authority may issue certificates for th
 The MX, SPF, DKIM and site verification records for Google are the ones in the Entri preset.
 
 <Info>
-  Not written down yet: the `developers` and `developers-staging` records. ADR 0032 serves the developer site from our own app, proxied by Cloudflare, so they are not Mintlify records. `render.yaml` lists `developers-staging.pollengiving.com`, but nothing confirms the records at Squarespace, so none is in the table.
+  Not written down yet: the `developers` and `developers-staging` records. ADR 0032 serves the developer site from our own app, proxied by Cloudflare like the other app hosts, so each is a proxied CNAME to the Render service and needs no Mintlify record. `render.yaml` lists `developers-staging.pollengiving.com`; nothing here confirms its record exists, and prod's `developers.` is not in `render.yaml`, so neither is in the table.
 </Info>
 
 <Info>
