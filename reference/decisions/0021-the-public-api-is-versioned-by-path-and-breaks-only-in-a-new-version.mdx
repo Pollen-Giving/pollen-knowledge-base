@@ -12,6 +12,8 @@ _Amended by [ADR 0031](/reference/decisions/0031-developers-read-the-public-api-
 
 _Amended by [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify): the changelog becomes `developers/changelog.md`, and the snapshot check names that path._
 
+_Amended by [ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue): until the first sponsor holds a key, test or live, v1 may break in place: the breaking-change check is off and the changelog check stays. After that, this ADR applies in full._
+
 The public API is a promise to sponsors' systems ([ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)), so we have to say what may change under them and how they hear about it. Tributary served `/v1/` but had no rule for what a change to it could do. We version by path only: `/v1/` stays compatible for its whole life, and a change that would break a caller ships as `/v2/` beside it. With a handful of sponsors we talk to directly, avoiding breaking changes is cheaper than a compatibility layer for every change.
 
 ## Considered options
