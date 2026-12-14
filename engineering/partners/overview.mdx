@@ -14,8 +14,8 @@ Pollen relies on outside companies to do what it can't do itself: hold bank acco
 | Provider | What it does for Pollen | Status | Page |
 | --- | --- | --- | --- |
 | Increase | The bank that holds each nonprofit's Pollen account and moves payments | Named in the ADRs; other banks under research | [Banking partner](/engineering/partners/banking) |
-| Plaid | Person checks on whoever claims a nonprofit (Identity Verification), and the exact bank account with its owner names and history | Decided (ADR 0029); not built yet | [Plaid](/engineering/partners/plaid) |
-| Stripe | The person check (Identity) and, on the ordinary mail route, the claimant's bank account (Financial Connections) | Amends ADR 0029 (POL-213, POL-214); staging acceptance is POL-218 | [Stripe](/engineering/partners/stripe) |
+| Stripe | Person checks on whoever claims a nonprofit (Identity), and the exact bank account they pick (Financial Connections) | Decided (ADR 0029); both adapters are built, sandbox on staging | [Stripe](/engineering/partners/stripe) |
+| Plaid | Fallback only, for a gap Stripe leaves; it replaced nothing and no adapter exists | Decided as fallback (ADR 0029) | [Plaid](/engineering/partners/plaid) |
 | Basis Theory | The vault: carries the control person's SSN and bank documents to the bank | Decided (ADR 0017) | [Vault](/engineering/security/vault) |
 | WorkOS | Sign-in for sponsor and nonprofit members | Decided (ADR 0016) | [WorkOS](/engineering/partners/workos) |
 | Google Workspace | First step of staff sign-in, limited to Pollen's domain | Decided (ADR 0016) | [Sign-in](/engineering/security/auth) |
@@ -24,13 +24,13 @@ Pollen relies on outside companies to do what it can't do itself: hold bank acco
 | PlanetScale | Postgres in AWS `us-east-1` | Decided (ADR 0015) | [PlanetScale](/engineering/partners/planetscale) |
 | Better Stack | Checks `/health` every minute and pages people | In use ([the runbook](/reference/runbooks/paging)) | [Incidents](/engineering/practices/incidents) |
 | Resend | Sends Pollen's email: the `email` provider interface, including sign-in codes and invitations from WorkOS | Chosen; the adapter is built (`src/providers/email/resend.ts`) and the templates live in the repo (`src/emails/`), credentials, sender DNS and signed callbacks are not (POL-105) | None yet |
-| Lob | Prints and posts mailed codes to a nonprofit's address on record: the `mail` provider interface | Under evaluation | None yet |
+| Lob | Prints and posts invitation letters and mailed codes to a nonprofit's address on record: the `mail` provider interface | Chosen in ADR 0029; the Test-mode adapter is built (`src/providers/mail/lob.ts`), live mailing is not | [Submitting a test invitation letter](/reference/runbooks/submitting-a-test-invitation-letter) |
 | OpenSanctions | Screens nonprofits and the people acting for them against the two U.S. Treasury OFAC lists, as a hosted trial: the `sanctions` provider interface | Chosen for the trial (ADR 0029, POL-217); the adapter is built (`src/providers/sanctions/opensanctions.ts`) for a local or staging worker with synthetic fixtures only; staging deployment is still pending | [Environments](/engineering/practices/environments) |
 | Airtable | Holds the team's list of landing-page sign-ups, saved by `POST /interest` while the visitor waits (not through the outbox) | In use (ADR 0008 and 0027); [the runbook](/reference/runbooks/landing-page-sign-ups) | [Outbox and inbox](/engineering/architecture/outbox-and-inbox#the-exceptions-signing-in-and-the-landing-pages-sign-up) |
 | Greptile | Reviews every pull request on the pollen repo and posts its findings | In use | [Code review](/engineering/practices/code-review#how-we-use-greptile) |
 
 <Info>
-  Not written down yet: an ADR recording Lob. Plaid, Resend and OpenSanctions are recorded in [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions). Their interfaces exist in `src/environment.ts`. The adapters so far are Pollen's fakes, the Resend email adapter and the OpenSanctions trial adapter. The trial adapter runs only in a local or staging worker set to `sandbox`, for allowlisted synthetic fixtures. `render.yaml` declares none of its settings, and prod and demo cannot activate it.
+  Stripe, Plaid (as fallback), Resend, OpenSanctions and Lob are recorded in [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery). Their interfaces exist in `src/environment.ts`. Besides Pollen's fakes, `src/providers/` has adapters for Stripe (Identity and Financial Connections), Resend, Lob, OpenSanctions and WorkOS; none yet for the bank or the vault.
 </Info>
 
 ## How Pollen talks to a provider
@@ -49,7 +49,7 @@ flowchart LR
 
 So a slow provider never holds a transaction open, and the effect's id, used as the provider's idempotency key, stops a retry sending a payment twice.
 
-Pollen's own fakes exist for Email, Sign-in, Identity, Sanctions, Mail and BankData (`src/providers/<interface>/fake.ts`), and serve them on staging and demo. Email has a real adapter, Resend (`src/providers/email/resend.ts`, used when `POLLEN_RESEND_API_KEY` and `POLLEN_RESEND_FROM` are set); an operator's `sendTestEmail` goes through the outbox, the worker and the adapter, and comes back as actions. Sanctions has the OpenSanctions trial adapter (`src/providers/sanctions/opensanctions.ts`), for a local or staging worker in `sandbox` mode. Where an interface has no adapter in an environment's mode, as in prod today, the worker never claims its effects and they wait as pending. Resend remembers an idempotency key for 24 hours, so the worker stops retrying a send before that ends and dead-letters it as `send_outcome_unknown` for a person to reconcile. See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
+Pollen's own fakes exist for Email, Sign-in, Identity, Sanctions, Mail and BankData (`src/providers/<interface>/fake.ts`), and serve them on staging and demo. Email has a real adapter, Resend (`src/providers/email/resend.ts`, used when `POLLEN_RESEND_API_KEY` and `POLLEN_RESEND_FROM` are set); an operator's `sendTestEmail` goes through the outbox, the worker and the adapter, and comes back as actions. Mail has Lob in Test mode (`src/providers/mail/lob.ts`, used when `POLLEN_MAIL_PROVIDER=sandbox` and the `POLLEN_LOB_TEST_*` settings are set): a Test letter is rendered as proofs in Lob and never enters the post. Lob's signed `letter.rendered_pdf` event reaches the API at `POST /inbox/mail` when `POLLEN_LOB_TEST_WEBHOOK_SECRET` is set; postal tracking events happen only in Live. See [Submitting a test invitation letter](/reference/runbooks/submitting-a-test-invitation-letter). Sanctions has the OpenSanctions trial adapter (`src/providers/sanctions/opensanctions.ts`), for a local or staging worker in `sandbox` mode. Where an interface has no adapter in an environment's mode, as in prod today, the worker never claims its effects and they wait as pending. Resend remembers an idempotency key for 24 hours, so the worker stops retrying a send before that ends and dead-letters it as `send_outcome_unknown` for a person to reconcile. See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
 
 ## Fakes, sandboxes and live keys
 
@@ -63,6 +63,10 @@ Each provider interface runs in one of three modes: `fake` (Pollen's own stand-i
 
 The API and the worker refuse to start on a setting that breaks these rules.
 
+<Note>
+  Before you send a staging letter through Lob, set the Lob account's **US address strictness** to **Relaxed**. A Test key never verifies an address, so under Strict and Normal Lob refuses every letter with `failed_deliverability_strictness`. Pollen records that as an address the mail provider declined, and the claimant's page says the letter wasn't sent. Fix the setting, then reissue the letter from the staff host. The steps are in [the runbook](/reference/runbooks/submitting-a-test-invitation-letter).
+</Note>
+
 ## What this means for your work
 
 - Never call a provider from inside an action or a request handler. Queue an outbox effect, and record the answer in a new action.
@@ -75,7 +79,7 @@ The API and the worker refuse to start on a setting that breaks these rules.
 
 - [Glossary: Outside providers](/reference/glossary/index#outside-providers): exact meanings of provider, provider interface, vault, outbox and inbox.
 - [ADR 0002](/reference/decisions/0002-actions-run-serializable-and-never-call-providers): why actions never call providers.
-- [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions): which provider does each check, and why.
+- [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery): which provider does each check, and why.
 - [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox): the outbox and inbox rules, fakes and contract suites.
 - [Engineering rules](/reference/engineering/agents): the stack table, including hosting.
 - [Outbox and inbox](/engineering/architecture/outbox-and-inbox): the handbook's walkthrough of the pattern.

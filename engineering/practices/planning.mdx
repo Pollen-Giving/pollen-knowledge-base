@@ -61,7 +61,7 @@ flowchart TD
 
 ## How the skills know about Pollen
 
-The skills are written for any repo. `/setup-matt-pocock-skills` configured them for Pollen once, and wrote the result into the pollen repo: the **Agent skills** section of `AGENTS.md`, plus `docs/agents/`. That is how they know issues live in Linear, which labels mean what, and that the glossary and ADRs are the domain docs.
+The skills are written for any repo. `/setup-matt-pocock-skills` configured them for Pollen once, and wrote the result into the pollen repo: the **Agent skills** section of `AGENTS.md`, plus `docs/agents/`. That is how they know issues live in Linear, which labels mean what, and that the requirements in `docs/product/`, the flows in `docs/flows/`, the glossary and the ADRs are the domain docs.
 
 <Info>
   Not written down yet: how a new engineer installs the skills. They live in each person's `~/.claude/skills`, not in the pollen repo. Also not written down: whether every change goes through the full flow, or where the line is for small fixes.
@@ -80,6 +80,6 @@ The skills are written for any repo. `/setup-matt-pocock-skills` configured them
 - [Engineering rules](/reference/engineering/agents): the Agent skills section the setup wrote.
 - [Issue tracker](/reference/engineering/issue-tracker): how the skills read and write Linear, including the wayfinding operations.
 - [Triage labels](/reference/engineering/triage-labels): the labels `/triage` and `/to-spec` apply.
-- [Domain docs](/reference/engineering/domain): how the skills read the glossary and ADRs.
+- [Domain docs](/reference/engineering/domain): how the skills read the requirements, flows, glossary and ADRs.
 - [Working with agents](/engineering/practices/working-with-agents): where an agent's instructions live.
 - [Workflow](/engineering/practices/workflow): the path from a Linear issue to `main`.
