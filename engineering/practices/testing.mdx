@@ -3,7 +3,7 @@ title: "Testing"
 description: "How and why we test against real Postgres."
 ---
 
-Pollen's tests are its specification: the codebase is built as deep modules behind few seams, and the tests at those seams say what the system must do. They run with Node's own test runner against a real Postgres database, never a mock. One command, `npm run check`, runs everything CI runs, and a hook runs it for you before every push.
+Pollen's tests are its specification: the codebase is built as deep modules behind few seams, and the tests at those seams say what the system must do. They run with Node's own test runner against a real Postgres database, never a mock. One command, `npm run check`, runs everything CI runs, and a lighter hook runs before every push.
 
 ## Why real Postgres
 
@@ -45,18 +45,18 @@ The tests also build the Docker image, and check that `drizzle-kit` would genera
 
 Playwright is not part of `npm run check`. `npm run test:e2e` builds `web/` and loads each host's page in Chromium, and CI runs it as its own job; neither needs the database. See [ADR 0030](/reference/decisions/0030-the-dashboard-is-a-react-app-built-from-ui-kit-on-a-host-per-party) for why the screens are built this way.
 
-CI runs the same steps in the `ci` workflow on every pull request and every push to `main`. A separate `gitleaks` workflow scans the full git history for committed secrets.
+CI runs the same steps in the `ci` workflow on every push to `main` and on every pull request once it is marked ready (a draft runs nothing). A separate `gitleaks` workflow scans the full git history for committed secrets.
 
 ## Two guards
 
-**The pre-push hook.** `.githooks/pre-push` runs `npm run check` before anything leaves your machine. `npm install` installs it, by pointing git's `core.hooksPath` at `.githooks`.
+**The pre-push hook.** `.githooks/pre-push` runs the quick checks before anything leaves your machine: Prettier, both typechecks and the test files your branch changed. The full suite is `npm run check`, which you run before marking a pull request ready. `npm install` installs it, by pointing git's `core.hooksPath` at `.githooks`.
 
 **The no-JavaScript guard.** Pollen is TypeScript everywhere, run on the server by Node 24's type stripping with no build step; only the browser code in `web/` is built (ADR 0030). `test/guards/no-javascript.test.ts` fails the build on any `.js`, `.mjs`, `.cjs` or `.jsx` file in the repo, tracked or not yet added. A file can be allowed only by listing it in that test with a reason. Today the list is empty.
 
 ## What this means for your work
 
 - Install Node 24 (`.nvmrc`) and Docker, then run `npm install` so the hook is in place.
-- Run `npm run check` before you open a pull request. A red `ci` run blocks staging and prod deploys.
+- Run `npm run check` before you mark a pull request ready (see [Code review](/engineering/practices/code-review) for the dev box's full-suite lock). A red `ci` run blocks staging and prod deploys.
 - Write tests that touch the database against real Postgres. Don't mock it.
 - Say who each query acts as, with `database.as(scope, …)` or through the engine.
 - When you add a table, add its fixture to `test/security/isolation.test.ts`.
