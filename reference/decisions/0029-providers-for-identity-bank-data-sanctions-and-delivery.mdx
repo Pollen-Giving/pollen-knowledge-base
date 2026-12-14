@@ -34,6 +34,8 @@ Pollen requires document verification, a matching selfie and liveness for the cl
 
 The staging customer API and worker use Stripe's sandbox for synthetic acceptance. The staging customer API verifies deliveries with the signing secret for its registered endpoint.
 
+Prod uses live Identity, approved for the Pollen Giving account, from 2026-12-14. Each prod service has its own live restricted key. The worker's key reads the verified date of birth through Stripe's recent detailed results, which last 48 hours after a check. The customer API verifies deliveries to `www.pollengiving.com/inbox/identity`. A real pass on prod, and a redelivered event that adds no second identity, are tracked in POL-383.
+
 ## Bank account: Stripe Financial Connections (POL-214/215)
 
 A standalone Stripe collection can identify the selected account for its
