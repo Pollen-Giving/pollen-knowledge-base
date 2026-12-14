@@ -7,7 +7,7 @@ Render runs Pollen's code. Each environment has two services, the API and the wo
 
 ## What runs where
 
-Render runs one project, `pollen`, with three environments: `staging`, `demo` and `prod`. Each has the same two services.
+Render runs one project, `pollen`, with three environments: `staging`, `demo` and `prod`. Each has the same two services. Staging also has a third, `pollen-staff-staging`, which serves the staff host `admin-staging.` (POL-257).
 
 | Service | Command | Job |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ Render runs one project, `pollen`, with three environments: `staging`, `demo` an
 | Worker (`pollen-worker-<env>`) | `node src/worker/main.ts` | Sends outbox effects to providers and turns inbox events into actions. No public address. |
 
 <Note>
-  **Decided, not built (ADR 0030).** `pollen-api-<env>` is to be renamed `pollen-web-<env>`, in Render first and then in `render.yaml`, so the auto-syncing Blueprint doesn't create a second service. It will serve the landing page and the customer app. `pollen-staff-<env>` serves the staff host, and the public API, when it comes, is `pollen-public-api-<env>`. `render.yaml` still names `pollen-api-<env>`.
+  **Decided, not built (ADR 0030).** `pollen-api-<env>` is to be renamed `pollen-web-<env>`, in Render first and then in `render.yaml`, so the auto-syncing Blueprint doesn't create a second service. It will serve the landing page and the customer app. `pollen-staff-<env>` serves the staff host (`pollen-staff-staging` exists in `render.yaml`; prod has none yet), and the public API, when it comes, is `pollen-public-api-<env>`. `render.yaml` still names `pollen-api-<env>`.
 </Note>
 
 The `Dockerfile` builds the one image. Node 24 runs the server's TypeScript as it is, with no build step; ADR 0030 adds a build for the browser code only. `render.yaml` is the Render Blueprint that declares all of this. Read it before you change a service.
@@ -40,7 +40,7 @@ Rolling back is a deploy of an earlier green commit through the same workflow. I
 
 During a deploy, Render starts the new worker before it stops the old one. In a test they overlapped for about 76 seconds. So nothing in the worker may assume it runs alone: it claims each effect with `FOR UPDATE SKIP LOCKED` under a lease, and on SIGTERM it finishes the effect in hand and claims nothing more.
 
-On staging and demo the worker serves Email, Sign-in, Identity, Sanctions, Mail and BankData through Pollen's fakes, inside its own process, so nothing leaves Render. The only real adapter is Resend, for email. Prod's worker sends through Resend only once `POLLEN_RESEND_API_KEY` and `POLLEN_RESEND_FROM` are set; until then it logs `worker.unserved` at start and leaves every effect pending (see [Environments](/engineering/practices/environments)). See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
+On staging and demo the worker serves Email, Sign-in, Identity, Sanctions, Mail and BankData through Pollen's fakes, inside its own process, so nothing leaves Render. The only real adapter there is Resend, for email. The OpenSanctions trial adapter is for a local or staging worker set to `sandbox` with synthetic fixtures, and `render.yaml` doesn't enable it. Prod's worker sends through Resend only once `POLLEN_RESEND_API_KEY` and `POLLEN_RESEND_FROM` are set; until then it logs `worker.unserved` at start and leaves every effect pending (see [Environments](/engineering/practices/environments)). See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
 
 ## Settings and secrets
 
