@@ -17,6 +17,8 @@ A lookup answers from **organization records**: dated facts about a nonprofit fr
 
 The list lives in `src/irs/sources.ts`; each source's parser is in `src/irs/parse.ts`.
 
+The job does not load the phone numbers on e-filed returns. When a claim opens, the worker reads the claimed nonprofit's returns (2013 on) out of the archived zips and records the numbers as protected data, for the phone route in [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence). Pollen holds no number for a nonprofit nobody has claimed.
+
 IRS data is a **source, not a provider interface** (ADR 0008). Nothing about it goes through the outbox: the job reads public files, and the facts reach the database only through actions.
 
 ## How a run flows
