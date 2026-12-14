@@ -185,7 +185,8 @@
             "pages": [
               "engineering/architecture/stack",
               "engineering/architecture/action-pattern",
-              "engineering/architecture/outbox-and-inbox"
+              "engineering/architecture/outbox-and-inbox",
+              "engineering/architecture/sponsor-webhooks"
             ]
           },
           {
@@ -245,6 +246,7 @@
             "pages": [
               "engineering/partners/overview",
               "engineering/partners/banking",
+              "engineering/partners/stripe",
               "engineering/partners/plaid",
               "engineering/partners/stripe",
               "engineering/partners/workos",

@@ -22,7 +22,7 @@ Render already runs on Cloudflare, and it supports a Cloudflare-proxied custom d
 | `admin.` (prod) | Operators' sign-in and screens | Not set up: prod has a Cloudflare Access application but no record or service |
 | `api.` | The public API, as a second Render service | When the public API exists |
 
-All hosts are under `pollengiving.com`, and there is no `app.` (ADR 0030). The prod API answers `www.` with the landing page, and the apex redirects there (ADR 0027). Prod's `sponsor.` and `nonprofit.` stay on Vercel as DNS-only records until POL-148, so they are not shielded yet. Each environment's transform rule lists that environment's hosts exactly, so a host left out answers `forbidden` to everything but `/health`; the runbook's "Adding a host" has the steps. `www` and the apex moved off Vercel on 2026-12-02: `www` is a proxied record to the prod service, and the apex is proxied only for the redirect. The handbook (on Mintlify) is not part of this decision, and neither is the developer site at `developers.` (ADR 0031), which is DNS only like `handbook.` because Mintlify runs its own edge. The other hosts on Vercel aren't either, but the plan is to move them to Render behind Cloudflare too, which would put every Pollen host behind this shield. See [How traffic flows](/engineering/networking/overview#the-website-and-other-vercel-hosts).
+All hosts are under `pollengiving.com`, and there is no `app.` (ADR 0030). The prod API answers `www.` with the landing page, and the apex redirects there (ADR 0027). Prod's `sponsor.` and `nonprofit.` stay on Vercel as DNS-only records until POL-148, so they are not shielded yet. Each environment's transform rule lists that environment's hosts exactly, so a host left out answers `forbidden` to everything but `/health`; the runbook's "Adding a host" has the steps. `www` and the apex moved off Vercel on 2026-12-02: `www` is a proxied record to the prod service, and the apex is proxied only for the redirect. The handbook (on Mintlify) is not part of this decision, and the developer site at `developers.` is no longer outside it: ADR 0032 serves it from our own app, proxied like the other app hosts. The other hosts on Vercel aren't part of it either, but the plan is to move them to Render behind Cloudflare too, which would put every Pollen host behind this shield. See [How traffic flows](/engineering/networking/overview#the-website-and-other-vercel-hosts).
 
 ```mermaid
 flowchart LR
@@ -54,6 +54,21 @@ The staff admin host gets tighter Cloudflare rules, such as allowing only the US
 ## What Cloudflare sees and logs
 
 Cloudflare decrypts traffic to inspect it, so it sees what passes through. It never sees Social Security numbers or bank documents: those go straight into the vault's field (ADR 0017). Request-body logging is off, and Cloudflare's logs keep IP addresses, paths and status codes only. Cloudflare is listed as a subprocessor for sponsors' security reviews.
+
+## Cloudflare Access on staging and the staff host
+
+Behind the shield, the staging hosts and prod's staff host sit behind Cloudflare Access too (ADR 0020, amended 2026-12-08). Access asks a person to sign in before the request reaches Pollen.
+
+- **Staging.** One Access application, **Staging**, covers `staging.`, `sponsor-staging.`, `nonprofit-staging.`, `admin-staging.` and `developers-staging.`. It lets in only an `@pollengiving.com` email.
+- **Prod's staff host.** `admin.` has its own application, **Staff dashboard**.
+- **Let through.** `/health` on the staging hosts other than `developers-staging.` bypasses Access so uptime checks reach it, and so do the provider webhooks under `/inbox/`.
+- **Left out.** `api-staging.` stays outside Access, because an API key is its only credential.
+
+The origin secret still guards every host behind Cloudflare, so Access adds a lock and removes none. Staging and prod are the only environments (ADR 0033). The applications, their policy and login methods are in the runbook's [Cloudflare Access on staging](/reference/runbooks/opening-api#cloudflare-access-on-staging).
+
+<Note>
+  Today prod's `admin.` has only its Access application, with no DNS record or service yet. See [The staff host](/reference/runbooks/the-staff-host).
+</Note>
 
 ## Cost
 
@@ -99,6 +114,7 @@ Every response carries a `cf-ray` header you can search in Cloudflare's Security
 - Don't depend on an `onrender.com` address. It is turned off.
 - Adding a host means a proxied CNAME, an edit to its environment's transform rule, the Managed Ruleset and rate limit covering it, and the host in `render.yaml`. Follow [Adding a host](/reference/runbooks/adding-a-host).
 - When a request fails through a shielded host, you can't take Cloudflare out of the picture from outside. Use Render's events and logs, the request's `cf-ray` in Cloudflare's Security Events, or a `525` or `526` (no valid certificate for the custom domain). The runbook's "Debugging through Cloudflare" has the steps.
+- A staging host asks you to sign in with an `@pollengiving.com` email first. Uptime checks and provider webhooks get through only on `/health` and `/inbox/`, and `api-staging.` is not behind Access.
 - Every route but `/health` needs the `pollen-origin-secret` header, so a request that skips Cloudflare gets `403 forbidden`.
 - After rotating an origin secret, change Render's `POLLEN_ORIGIN_SECRET` and the Cloudflare transform rule together. Until both match, that environment refuses everything but `/health`.
 - Keep request bodies out of every log, Cloudflare's included. Personal data never appears in a log.
