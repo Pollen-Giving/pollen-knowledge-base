@@ -18,6 +18,8 @@ A sponsor admin or grants member looks a nonprofit up by EIN (`lookUpNonprofit`)
 
 Not eligible ends there: the sponsor sees the reasons, and no one at the nonprofit is contacted.
 
+**Asking again.** A sponsor has at most one current lookup of a nonprofit, and asking again returns it rather than recording a new one. A clear lookup stays current when a fresher screening of the nonprofit is clear too, whoever started it, or while a newer screening runs or after one fails, as long as its own clearance is still fresh. So asking again never starts a screening just because someone else screened the nonprofit. An unclear or matching screening still makes a new lookup, for an operator to settle. When new IRS records make a lookup stale, the new one reuses a fresh clearance; only a missing or expired clearance starts a screening. The exact rule is in [ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue).
+
 Runbook: [Lookups and invitations](/reference/runbooks/lookups-and-invitations).
 
 ## Sending the invitation
@@ -38,7 +40,11 @@ Never both. Pollen checks the nonprofit's clearance and eligibility again before
 | `already_in_progress` | An invitation or claim for this nonprofit is already under way. |
 | `no_address`, `no_invitation_method` | No postal address for a letter, or no channel chosen. |
 
-Sending and reminding also count against a rate limit. See [Invitation limits and alerts](/reference/runbooks/invitation-limits-and-alerts).
+<Info>
+  The dashboard now asks for verification with a KYN request (`createKynRequest`), as the public API does. A second sponsor's request is recorded and follows the invitation already sent, instead of being refused. Reminders are unchanged. The refusals above are `sendInvitation`'s; [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests) has a KYN request's.
+</Info>
+
+Sending, requesting and reminding also count against a rate limit, from the dashboard or an API key. See [Invitation limits and alerts](/reference/runbooks/invitation-limits-and-alerts).
 
 ## When no one claims it
 

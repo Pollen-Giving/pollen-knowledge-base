@@ -13,7 +13,7 @@ Every sign-in has two steps, and lasts 12 hours.
 
 <Steps>
   <Step title="Email and password">
-    Google or Microsoft can stand in for the password. The design also shows passkeys, which aren't built.
+    Google or Microsoft can stand in for the password. Sometimes WorkOS won't accept a Google or Microsoft account's address on trust, for example when a Microsoft account joins a person WorkOS already knows through Google. Pollen then emails a code to that address, and the person types it in before going on to the second step. The design also shows passkeys, which aren't built.
 
     <Frame>
       <img src="/images/sponsor-app/sign-in.png" alt="Sign in" />
@@ -63,5 +63,5 @@ Every sign-in has two steps, and lasts 12 hours.
 </Steps>
 
 <Note>
-  Built today, as [ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey) was amended on 2026-12-08: the first step is Google, Microsoft, or an email and password, which WorkOS checks. The second step is always an authenticator app's code. Passkeys and text messages are not built.
+  Built today, as [ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey) was amended on 2026-12-08: the first step is Google, Microsoft, or an email and password, which WorkOS checks. The second step is always an authenticator app's code. Passkeys and text messages are not built. ADR 0016 was amended on 2026-12-11 so that text messages (US numbers only) can be chosen under the authenticator app, which stays first and recommended.
 </Note>

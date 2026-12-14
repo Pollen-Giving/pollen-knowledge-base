@@ -125,7 +125,24 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`reencryptBankConnection`](#reencryptbankconnection) | job | no | no | no | internal |
 | [`issueMailedCode`](#issuemailedcode) | operator | no | yes | yes | internal |
 | [`reissueMailedCode`](#reissuemailedcode) | person; operator | no | no | yes | internal |
-| [`redeemMailedCode`](#redeemmailedcode) | person | no | no | yes | internal |
+| [`redeemCode`](#redeemcode) | person | no | no | yes | internal |
+| [`requestPhoneCode`](#requestphonecode) | person | no | no | yes | internal |
+| [`recordPhoneCodeIssued`](#recordphonecodeissued) | provider | no | no | no | internal |
+| [`placePhoneCall`](#placephonecall) | job | no | no | no | internal |
+| [`recordNumberType`](#recordnumbertype) | provider | no | no | no | internal |
+| [`recordPhoneCallPlaced`](#recordphonecallplaced) | provider | no | no | no | internal |
+| [`recordPhoneCallOutcome`](#recordphonecalloutcome) | provider | no | no | no | internal |
+| [`recordPhoneCallRecord`](#recordphonecallrecord) | provider | no | no | no | internal |
+| [`recordPhoneCallRecordDeleted`](#recordphonecallrecorddeleted) | provider | no | no | no | internal |
+| [`settleUnclearCall`](#settleunclearcall) | operator | no | no | yes | internal |
+| [`recordPhonePilotConsent`](#recordphonepilotconsent) | operator | no | no | yes | internal |
+| [`expirePhoneCode`](#expirephonecode) | job | no | no | no | internal |
+| [`recordPhoneCodeReminder`](#recordphonecodereminder) | provider | no | no | no | internal |
+| [`offerLetter`](#offerletter) | job | no | no | no | internal |
+| [`sendKynLetter`](#sendkynletter) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/letters` (`createKynRequestLetter`) |
+| [`recordLetterSent`](#recordlettersent) | provider | no | no | no | internal |
+| [`markLetterStalled`](#markletterstalled) | job | no | no | no | internal |
+| [`recordIncomingCall`](#recordincomingcall) | provider | no | no | no | internal |
 | [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
 | [`recordMailedCodeDelivery`](#recordmailedcodedelivery) | provider | no | no | no | internal |
 | [`recordMailedCodeSent`](#recordmailedcodesent) | provider | no | no | no | internal |
@@ -187,6 +204,7 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`verifiedIdentity`](#verifiedidentity) | yes | internal |
 | [`identitiesUnderOldKeys`](#identitiesunderoldkeys) | no | internal |
 | [`claimPhoneNumbers`](#claimphonenumbers) | no | internal |
+| [`claimPhoneCode`](#claimphonecode) | no | internal |
 | [`irsLetter`](#irsletter) | yes | internal |
 | [`documentsUnderOldKeys`](#documentsunderoldkeys) | no | internal |
 | [`lookup`](#lookup) | no | internal |
@@ -1568,7 +1586,7 @@ Refuses: `api_key_revoked`, `no_such_api_key`, and the engine's own refusals.
 
 ### createWebhookEndpoint
 
-Registers a webhook endpoint: Pollen sends it a signed event each time one of your KYN requests changes. With a key, it is a test endpoint and hears your test requests; live endpoints are registered on the dashboard. The signing secret is in this answer only. At most 5 endpoints in each mode.
+Registers a webhook endpoint: Pollen sends it a signed event each time one of your KYN requests changes, of the types it chose in `enabledEvents` (all of them unless it says). With a key, it is a test endpoint and hears your test requests; live endpoints are registered on the dashboard. The signing secret is in this answer only. At most 5 endpoints in each mode.
 
 Params:
 
@@ -1577,6 +1595,7 @@ Params:
   url: string
   description?: string
   mode?: "test" | "live"
+  enabledEvents?: ("*" | "kyn_request.created" | "kyn_request.updated")[]
 }
 ```
 
@@ -1588,6 +1607,7 @@ Answer:
   url: string
   description: string
   mode: "test" | "live"
+  enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
   enabled: boolean
   disabledReason: "by_sponsor" | "failing" | null
   disabledAt: string (date-time) | null
@@ -1600,7 +1620,7 @@ Refuses: `admins_only`, `live_webhook_endpoints_on_screen`, `too_many_webhook_en
 
 ### updateWebhookEndpoint
 
-Changes a test webhook endpoint's URL or description, or turns it off or on again. Turning one on sends nothing it missed: read the change feed to catch up. Live endpoints are changed on the dashboard.
+Changes a test webhook endpoint's URL, description or the events it hears, or turns it off or on again. A change to its events applies to changes from then on. Turning one on sends nothing it missed: read the change feed to catch up. Live endpoints are changed on the dashboard.
 
 Params:
 
@@ -1609,6 +1629,7 @@ Params:
   id: string (uuid)
   url?: string
   description?: string
+  enabledEvents?: ("*" | "kyn_request.created" | "kyn_request.updated")[]
   enabled?: boolean
 }
 ```
@@ -1621,6 +1642,7 @@ Answer:
   url: string
   description: string
   mode: "test" | "live"
+  enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
   enabled: boolean
   disabledReason: "by_sponsor" | "failing" | null
   disabledAt: string (date-time) | null
@@ -3043,6 +3065,7 @@ Params:
       domain: string | null
       records: string
       mailedCode: string (uuid) | null
+      phoneCode?: string (uuid)
     }
   }
   amends?: string (uuid)
@@ -3407,7 +3430,7 @@ Answer:
 }
 ```
 
-Refuses: `claim_not_open`, `claim_objected`, `mailed_code_exists`, `mailed_code_not_ready`, `no_such_claim`, and the engine's own refusals.
+Refuses: `claim_not_open`, `claim_objected`, `code_redeemed`, `mailed_code_exists`, `mailed_code_not_ready`, `no_such_claim`, and the engine's own refusals.
 
 ### reissueMailedCode
 
@@ -3440,11 +3463,11 @@ Answer:
 }
 ```
 
-Refuses: `claim_not_open`, `claim_objected`, `letter_recovery_changed`, `mailed_code_not_ready`, `mailed_code_redeemed`, `no_mailed_code`, `no_such_claim`, `reissue_limit`, and the engine's own refusals.
+Refuses: `claim_not_open`, `claim_objected`, `code_redeemed`, `letter_recovery_changed`, `mailed_code_not_ready`, `mailed_code_redeemed`, `no_mailed_code`, `no_such_claim`, `reissue_limit`, and the engine's own refusals.
 
-### redeemMailedCode
+### redeemCode
 
-The claimant enters the code from the letter, in their own session: the claim gains mailed-code evidence.
+The claimant enters a code, in their own session: the phone code a call read them (6 digits) or the mailed code from the letter. The first redeemed is evidence, and voids the other code and any call still waiting.
 
 Params:
 
@@ -3465,7 +3488,585 @@ Answer:
 }
 ```
 
-Refuses: `claim_not_open`, `claim_objected`, `mailed_code_not_posted`, `no_mailed_code`, `no_such_claim`, and the engine's own refusals.
+Refuses: `claim_not_open`, `claim_objected`, `mailed_code_not_posted`, `no_code_waiting`, `no_such_claim`, `phone_code_not_read`, and the engine's own refusals.
+
+### requestPhoneCode
+
+The claimant chooses one of the claim's qualified numbers for a call that reads them a phone code, ticking the vouching sentence for a mobile. It records the request and calls no one. A new request replaces the claim's live phone code.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  phoneId: string (uuid)
+  vouchesForMobile?: boolean
+  replace?: boolean
+}
+```
+
+Answer:
+
+```
+{
+  phoneCodeId: string (uuid)
+  replaced: string (uuid) | null
+  callDueAt: string (date-time)
+}
+```
+
+Refuses: `claim_not_open`, `claim_objected`, `code_redeemed`, `no_such_claim`, `phone_call_cap`, `phone_code_live`, `phone_code_not_ready`, `phone_number_not_offered`, and the engine's own refusals.
+
+### recordPhoneCodeIssued
+
+Records that a call read the claimant's phone code, keeping only its hash: it is good for 24 hours. A request no longer live records nothing.
+
+Params:
+
+```
+{
+  phoneCodeId: string (uuid)
+  codeHash: string
+}
+```
+
+Answer:
+
+```
+{
+  phoneCodeId: string (uuid)
+  issued: boolean
+}
+```
+
+Refuses: `no_such_phone_code`, `phone_only`, and the engine's own refusals.
+
+### placePhoneCall
+
+The minute job places a call that is due: within working hours in the nonprofit's zone and the claim's 3 calls a day, to a number no one asked not to be called again, it queues the line-type lookup. Otherwise the call waits for the next opening, is cancelled when it's no longer needed, or can't be made. With `anyHour` (staging's POLLEN_PHONE_ANY_HOUR), the working hours are skipped: a call is due when asked for, a retry 2 hours after the missed call.
+
+Params:
+
+```
+{
+  phoneCallId: string (uuid)
+  at: string (date-time)
+  anyHour?: boolean
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  state: "queued" | "looking_up" | "calling" | "placed" | "ended" | "uncallable" | "cancelled"
+  dueAt: string (date-time)
+  letterPosted: boolean
+}
+```
+
+Refuses: `job_only`, `no_such_phone_call`, and the engine's own refusals.
+
+### recordNumberType
+
+Records what kind of line a call's number is, and routes the call: a landline, fixed VoIP or toll-free number is called, a mobile only once the claimant vouched for it, a non-fixed VoIP number never. When none of the claim's numbers can be called, the letter posts.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile"
+    mobileCalls: boolean
+    pilotOnly: boolean
+  }
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  state: "queued" | "looking_up" | "calling" | "placed" | "ended" | "uncallable" | "cancelled"
+  letterPosted: boolean
+}
+```
+
+Refuses: `no_such_phone_call`, `phone_only`, and the engine's own refusals.
+
+### recordPhoneCallPlaced
+
+Records that the phone provider took a call, keeping its reference. A number the provider can't dial makes the call uncallable, and when none of the claim's numbers can be called, the letter posts.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  state: "queued" | "looking_up" | "calling" | "placed" | "ended" | "uncallable" | "cancelled"
+  letterPosted: boolean
+}
+```
+
+Refuses: `no_such_phone_call`, `phone_only`, and the engine's own refusals.
+
+### recordPhoneCallOutcome
+
+Records how a call ended, from the phone provider's event. Delivered (confirmed, or dropped after the code was read twice) issues the phone code for 24 hours. A missed call is retried once, at least 2 hours later, within working hours. A no is an objection. Unclear waits for an operator. Don't call again stops every later call to that number, on every claim. Then the worker fetches and seals the call's record.
+
+Params:
+
+```
+{
+  phoneCallId: string (uuid)
+  effectId: string (uuid)
+  reference: string
+  outcome: "confirmed" | "denied" | "no_answer" | "unclear" | "dropped" | "do_not_call"
+  codeReadTwice?: boolean
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  endedAs: "delivered" | "missed" | "denied" | "unclear" | "do_not_call"
+  retryDueAt: string (date-time) | null
+  letterPosted: boolean
+}
+```
+
+Refuses: `no_such_phone_call`, `not_yet_phone_call_placed`, `phone_call_effect_mismatch`, `phone_only`, and the engine's own refusals.
+
+### recordPhoneCallRecord
+
+Records where the worker sealed a call's recording and transcript in the documents bucket, and the name the person gave as ciphertext, then asks the provider to delete its copy. Read only through read_phone_call_record, which logs the read.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    transcript: {
+      objectKey: string
+      contentType: string
+    }
+    recording?: {
+      objectKey: string
+      contentType: string
+    }
+    nameGiven?: string (base64)
+    keyVersion: integer
+  }
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  sealed: boolean
+}
+```
+
+Refuses: `no_such_phone_call`, `phone_only`, and the engine's own refusals.
+
+### recordPhoneCallRecordDeleted
+
+Records that the phone provider deleted its copy of a call, once Pollen had sealed its own.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  deleted: boolean
+}
+```
+
+Refuses: `no_such_phone_call`, `phone_only`, and the engine's own refusals.
+
+### settleUnclearCall
+
+An operator who listened to an unclear call settles it: on a clear yes, Pollen calls again at once, within working hours but outside the day's cap, since only a redeemed code is evidence; a clear no is an objection.
+
+Params:
+
+```
+{
+  phoneCallId: string (uuid)
+  heard: "yes" | "no"
+}
+```
+
+Answer:
+
+```
+{
+  phoneCallId: string (uuid)
+  callAgainAt: string (date-time) | null
+}
+```
+
+Refuses: `claim_not_open`, `no_such_phone_call`, `phone_call_not_unclear`, and the engine's own refusals.
+
+### recordPhonePilotConsent
+
+An operator records a pilot nonprofit's written consent to an automated, recorded call. Until counsel signs off, prod calls only these nonprofits (POL-402).
+
+Params:
+
+```
+{
+  nonprofitId: string (uuid)
+  note: string
+}
+```
+
+Answer:
+
+```
+{
+  nonprofitId: string (uuid)
+  recorded: boolean
+}
+```
+
+Refuses: `operator_only`, and the engine's own refusals.
+
+### expirePhoneCode
+
+The phone-call job expires a phone code unused 24 hours after a call read it, and sends the claimant one reminder email: they can ask for another call within the cap.
+
+Params:
+
+```
+{
+  phoneCodeId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  phoneCodeId: string (uuid)
+  expired: boolean
+}
+```
+
+Refuses: `job_only`, `no_such_phone_code`, and the engine's own refusals.
+
+### recordPhoneCodeReminder
+
+Records that the reminder about an expired phone code was sent, or why it wasn't.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  sent: boolean
+}
+```
+
+Refuses: `email_only`, and the engine's own refusals.
+
+### offerLetter
+
+The phone-call job marks a claim's letter as offered to its sponsor once 3 working days have passed in the nonprofit's zone since its first call, with no code redeemed, no objection and no letter posted. The KYN request then says the calls have gone unanswered; the sponsor sending it is POL-413.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  offered: boolean
+}
+```
+
+Refuses: `job_only`, `no_such_claim`, and the engine's own refusals.
+
+### sendKynLetter
+
+Sends the nonprofit the letter with its mailed code, once Pollen's calls to its number on record have gone unanswered for 3 working days and the request's `letter` is `offered` or `stalled`. Pollen posts it to the nonprofit's qualified mailing address, confirming that address first when it needs to, and goes on calling. The letter posts once per claim, whoever sends it. Refused before it is offered, once it was sent, once a code was entered, after an objection, or once Pollen decided the claim.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  nonprofit: {
+    id: string (uuid)
+    ein: string
+    name: string
+  }
+  eligibility: {
+    status: "eligible" | "not_eligible" | "unclear" | null
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+  }
+  lookup: {
+    id: string (uuid)
+    lookedUpAt: string (date-time)
+  }
+  verification: {
+    status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
+    waitingOn: "nonprofit" | "pollen" | null
+    decidedAt: string (date-time) | null
+    byMail: boolean | null
+    byPhone: boolean | null
+    steps: {
+      step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
+      status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
+      waitingOn: "nonprofit" | "pollen" | null
+      since: string (date-time) | null
+      attempts?: {
+        result: "passed" | "failed"
+        at: string (date-time)
+      }[]
+    }[]
+    checks: {
+      name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
+      outcome: "passed" | "requires_review" | "awaiting_result"
+      since: string (date-time)
+    }[]
+    reasons: {
+      check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
+      code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
+      sentence: string
+    }[]
+  }
+  progress: {
+    passed: integer
+    total: integer
+    sections: {
+      section: "organization" | "sanctions" | "people" | "bank" | "review"
+      passed: integer
+      total: integer
+      waitingOn: "nonprofit" | "pollen" | null
+    }[]
+  }
+  invitation: {
+    id: string (uuid)
+    state: "sent" | "claimed"
+    sentAt: string (date-time)
+    lastSentAt: string (date-time)
+    stalledAt: string (date-time) | null
+    undelivered: {
+      method: "email" | "letter"
+      at: string (date-time)
+    } | null
+  } | null
+  letter: {
+    status: "offered" | "stalled" | "sent" | "withdrawn"
+    offeredAt: string (date-time)
+    stalledAt: string (date-time) | null
+    sentAt: string (date-time) | null
+  } | null
+  metadata: { [key: string]: string }
+  createdAt: string (date-time)
+  updatedAt: string (date-time)
+}
+```
+
+Refuses: `claim_decided`, `claim_objected`, `code_redeemed`, `letter_already_sent`, `letter_not_offered`, `no_such_kyn_request`, and the engine's own refusals.
+
+### recordLetterSent
+
+A sponsor sent the letter: the claim is marked so, and the mailed code posts as on the mail route, to the qualified address once it is known and the account connected.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  posted: boolean
+}
+```
+
+Refuses: `no_such_letter_send`, and the engine's own refusals.
+
+### markLetterStalled
+
+The phone-call job marks a claim's letter stalled 14 days after it was offered with no sponsor sending it, while it is still needed. Nothing is sent: the sponsor, operators and the claimant see it.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  stalled: boolean
+}
+```
+
+Refuses: `job_only`, `no_such_claim`, and the engine's own refusals.
+
+### recordIncomingCall
+
+Records a call to Pollen's own number, which heard a recorded message and nothing else: its caller-ID result, and the caller's number only as its blind index. It never records evidence. From the number chosen for a pending claim's last phone code, with no live phone code, it requests that claim's call to the number on record, within working hours and the claim's 3 calls a day. A caller ID that failed validation raises a fraud flag on the claim for an operator.
+
+Params:
+
+```
+{
+  reference: string
+  callerId: "verified" | "unverified" | "failed"
+  attestation?: string
+  numberIndex?: string
+}
+```
+
+Answer:
+
+```
+{
+  incomingCallId: string (uuid)
+  claims: {
+    claimId: string (uuid)
+    result: "call_requested" | "phone_code_live" | "phone_code_not_ready" | "phone_number_not_offered" | "phone_call_cap"
+    callDueAt: string (date-time) | null
+    fraudFlag: boolean
+  }[]
+  recorded: boolean
+}
+```
+
+Refuses: `phone_only`, and the engine's own refusals.
 
 ### expireMailedCode
 
@@ -4131,6 +4732,7 @@ Answer:
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
     byMail: boolean | null
+    byPhone: boolean | null
     steps: {
       step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
       status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
@@ -4172,6 +4774,12 @@ Answer:
       method: "email" | "letter"
       at: string (date-time)
     } | null
+  } | null
+  letter: {
+    status: "offered" | "stalled" | "sent" | "withdrawn"
+    offeredAt: string (date-time)
+    stalledAt: string (date-time) | null
+    sentAt: string (date-time) | null
   } | null
   metadata: { [key: string]: string }
   createdAt: string (date-time)
@@ -4237,6 +4845,7 @@ Answer:
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
     byMail: boolean | null
+    byPhone: boolean | null
     steps: {
       step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
       status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
@@ -4278,6 +4887,12 @@ Answer:
       method: "email" | "letter"
       at: string (date-time)
     } | null
+  } | null
+  letter: {
+    status: "offered" | "stalled" | "sent" | "withdrawn"
+    offeredAt: string (date-time)
+    stalledAt: string (date-time) | null
+    sentAt: string (date-time) | null
   } | null
   metadata: { [key: string]: string }
   createdAt: string (date-time)
@@ -4530,7 +5145,7 @@ Answer:
   required: number
   evidence: {
     id: string (uuid)
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "phone code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
     outcome: string
   }[]
 }
@@ -4559,7 +5174,7 @@ Answer:
     ein: string
   }
   openedAt: string (date-time)
-  route: "mail" | "exception"
+  route: "mail" | "phone" | "exception"
   routeReasons: ("officer" | "irsLetter" | "domain" | "bankOwnership" | "flags" | "address")[]
   checks: {
     name: string | null
@@ -4604,7 +5219,7 @@ Answer:
   required: number
   evidence: {
     id: string (uuid)
-    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
+    kind: "person check" | "officer match" | "qualified standing" | "confirmed adverse" | "qualified address" | "domain email" | "domain record" | "irs letter" | "operator finding" | "bank ownership" | "prior payment match" | "mailed code" | "phone code" | "recent change" | "account history" | "signals" | "objection" | "supporting document"
     outcome: string
   }[]
   told: {
@@ -5291,6 +5906,48 @@ Answer:
 
 Refuses: `no_such_claim`, and the engine's own refusals.
 
+### claimPhoneCode
+
+Where the claimant's own phone code stands: the latest code (requested, issued, redeemed, expired, replaced or voided, and whether an account change voided it), its latest call (queued until when, ended how, or why it couldn't be made), the calls left today and when the cap lets them ask again, and whether the sponsor was offered the letter. No numbers.
+
+Params:
+
+```
+{
+  claimId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  claimId: string (uuid)
+  zone: string | null
+  code: {
+    state: "requested" | "issued" | "redeemed" | "expired" | "replaced" | "voided"
+    phoneId: string (uuid)
+    vouched: boolean
+    requestedAt: string (date-time)
+    issuedAt: string (date-time) | null
+    expiresAt: string (date-time) | null
+    accountChanged: boolean
+  } | null
+  call: {
+    state: "queued" | "looking_up" | "calling" | "placed" | "ended" | "uncallable" | "cancelled"
+    dueAt: string (date-time)
+    outcome: string | null
+    reason: string | null
+  } | null
+  callsPerDay: integer
+  callsLeft: integer
+  askAgainFrom: string (date-time) | null
+  letterOffered: boolean
+}
+```
+
+Refuses: `no_such_claim`, and the engine's own refusals.
+
 ### irsLetter
 
 An IRS letter a claimant uploaded, for an operator to check against the IRS's own records, or an operator's supporting document, which has no letter type. The answer and the access log name the document's kind. Every read is in the access log.
@@ -5382,7 +6039,7 @@ Answer:
   stage: "none" | "invited" | "claim_opened" | "checks_running" | "review" | "verified" | "blocked"
   lane: "verified" | "blocked" | "review" | null
   checks: {
-    kind: "person_check" | "officer_match" | "qualified_standing" | "confirmed_adverse" | "qualified_address" | "domain_email" | "domain_record" | "irs_letter" | "operator_finding" | "bank_ownership" | "prior_payment_match" | "mailed_code" | "recent_change" | "account_history" | "signals" | "objection" | "supporting_document"
+    kind: "person_check" | "officer_match" | "qualified_standing" | "confirmed_adverse" | "qualified_address" | "domain_email" | "domain_record" | "irs_letter" | "operator_finding" | "bank_ownership" | "prior_payment_match" | "mailed_code" | "phone_code" | "recent_change" | "account_history" | "signals" | "objection" | "supporting_document"
     outcome: string
     step?: "3" | "4" | "13" | "4a" | "irs_letter" | "5a" | "5b" | "7a" | "8a" | "11a" | "11p" | "objection"
     at: string
@@ -5639,6 +6296,7 @@ Answer:
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
     byMail: boolean | null
+    byPhone: boolean | null
     steps: {
       step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
       status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
@@ -5681,6 +6339,13 @@ Answer:
       at: string (date-time)
     } | null
   } | null
+  letter: {
+    status: "offered" | "stalled" | "sent" | "withdrawn"
+    offeredAt: string (date-time)
+    stalledAt: string (date-time) | null
+    sentAt: string (date-time) | null
+  } | null
+  kynRequestId: string (uuid) | null
   city: string | null
   state: string | null
   metadata: { [key: string]: string }
@@ -5764,6 +6429,7 @@ Answer:
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
     byMail: boolean | null
+    byPhone: boolean | null
     steps: {
       step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
       status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
@@ -5806,6 +6472,13 @@ Answer:
       at: string (date-time)
     } | null
   } | null
+  letter: {
+    status: "offered" | "stalled" | "sent" | "withdrawn"
+    offeredAt: string (date-time)
+    stalledAt: string (date-time) | null
+    sentAt: string (date-time) | null
+  } | null
+  kynRequestId: string (uuid) | null
   city: string | null
   state: string | null
   metadata: { [key: string]: string }
@@ -6004,6 +6677,7 @@ Answer:
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
     byMail: boolean | null
+    byPhone: boolean | null
     steps: {
       step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
       status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
@@ -6045,6 +6719,12 @@ Answer:
       method: "email" | "letter"
       at: string (date-time)
     } | null
+  } | null
+  letter: {
+    status: "offered" | "stalled" | "sent" | "withdrawn"
+    offeredAt: string (date-time)
+    stalledAt: string (date-time) | null
+    sentAt: string (date-time) | null
   } | null
   metadata: { [key: string]: string }
   createdAt: string (date-time)
@@ -6106,6 +6786,7 @@ Answer:
       waitingOn: "nonprofit" | "pollen" | null
       decidedAt: string (date-time) | null
       byMail: boolean | null
+      byPhone: boolean | null
       steps: {
         step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
         status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
@@ -6147,6 +6828,12 @@ Answer:
         method: "email" | "letter"
         at: string (date-time)
       } | null
+    } | null
+    letter: {
+      status: "offered" | "stalled" | "sent" | "withdrawn"
+      offeredAt: string (date-time)
+      stalledAt: string (date-time) | null
+      sentAt: string (date-time) | null
     } | null
     metadata: { [key: string]: string }
     createdAt: string (date-time)
@@ -6207,6 +6894,7 @@ Answer:
   url: string
   description: string
   mode: "test" | "live"
+  enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
   enabled: boolean
   disabledReason: "by_sponsor" | "failing" | null
   disabledAt: string (date-time) | null
@@ -6237,6 +6925,7 @@ Answer:
     url: string
     description: string
     mode: "test" | "live"
+    enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
     enabled: boolean
     disabledReason: "by_sponsor" | "failing" | null
     disabledAt: string (date-time) | null
@@ -6300,6 +6989,7 @@ Answer:
     url: string
     description: string
     mode: "test" | "live"
+    enabledEvents: ("*" | "kyn_request.created" | "kyn_request.updated")[]
     enabled: boolean
     disabledReason: "by_sponsor" | "failing" | null
     disabledAt: string (date-time) | null
