@@ -3057,6 +3057,7 @@ Params:
       domain: string | null
       records: string
       mailedCode: string (uuid) | null
+      phoneCode?: string (uuid)
     }
   }
   amends?: string (uuid)
@@ -4562,6 +4563,7 @@ Answer:
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
     byMail: boolean | null
+    byPhone: boolean | null
     steps: {
       step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
       status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
@@ -4668,6 +4670,7 @@ Answer:
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
     byMail: boolean | null
+    byPhone: boolean | null
     steps: {
       step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
       status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
@@ -4990,7 +4993,7 @@ Answer:
     ein: string
   }
   openedAt: string (date-time)
-  route: "mail" | "exception"
+  route: "mail" | "phone" | "exception"
   routeReasons: ("officer" | "irsLetter" | "domain" | "bankOwnership" | "flags" | "address")[]
   checks: {
     name: string | null
@@ -6070,6 +6073,7 @@ Answer:
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
     byMail: boolean | null
+    byPhone: boolean | null
     steps: {
       step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
       status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
@@ -6195,6 +6199,7 @@ Answer:
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
     byMail: boolean | null
+    byPhone: boolean | null
     steps: {
       step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
       status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
@@ -6435,6 +6440,7 @@ Answer:
     waitingOn: "nonprofit" | "pollen" | null
     decidedAt: string (date-time) | null
     byMail: boolean | null
+    byPhone: boolean | null
     steps: {
       step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
       status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
@@ -6537,6 +6543,7 @@ Answer:
       waitingOn: "nonprofit" | "pollen" | null
       decidedAt: string (date-time) | null
       byMail: boolean | null
+      byPhone: boolean | null
       steps: {
         step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
         status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
