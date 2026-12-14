@@ -17,7 +17,7 @@ The worker (`src/worker/main.ts`) runs two loops side by side: the outbox and in
 | `api requests` | daily | Deletes request log entries (`api_requests`) older than 30 days, as ADR 0019 keeps them. Deleting one is not an action. |
 | `invitations` | daily | Marks an invitation stalled 14 days after its latest send, through `markInvitationStalled`. Nothing is resent. |
 | `dead letters` | every 15 minutes | Counts outbox effects and inbox events dead-lettered since the check before, and alerts if there are any. |
-| `phone calls` | every minute | Places the phone calls that are due, expires phone codes unused after 24 hours (sending one reminder email), and marks a claim as offering the sponsor's letter three working days after its first call. A call goes only from 9 to 5 on a working day in the nonprofit's time zone, and in prod only to a nonprofit with a recorded pilot consent (ADR 0039). |
+| `phone calls` | every minute | Places the phone calls that are due, within calling hours, expires unused phone codes, and offers the sponsor's letter three working days after a claim's first call. See the [Phone calls runbook](/reference/runbooks/phone-calls) for the hours and the prod pilot gate (ADR 0039). |
 | `irs` | daily | Downloads, archives and loads the IRS files. See [The IRS job](/engineering/jobs/irs). |
 
 The `irs` job is only added where the worker has the archive settings. Without them it logs `jobs.irs_unconfigured` and its heartbeat goes unpinged, so Better Stack alerts.
