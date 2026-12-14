@@ -70,7 +70,11 @@ An action never calls a provider. It writes an effect to the outbox, and the wor
 
 ## In from providers: the inbox
 
-A provider's webhook arrives at `POST /inbox/<provider>` on the API. The route checks the signature on the raw body, saves the event stripped to ids, type and outcome, and answers 200. The worker then turns it into an action. Today only the fake Email provider has an inbox route. On staging and demo it answers 401 to everything, because the fake signs webhooks only in tests. Prod mounts no inbox route yet. See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
+A provider's webhook arrives at `POST /inbox/<provider>` on the API. The route checks the signature on the raw body, saves the event stripped to ids, type and outcome, and answers 200. The worker then turns it into an action. Today only the fake Email provider has an inbox route. On staging and demo it answers 401 to everything, because the fake signs webhooks only in tests. Prod mounts no inbox route yet.
+
+One inbox route answers a phone call rather than a webhook. When someone calls Pollen's own number, Twilio waits on `POST /inbox/phone/incoming` to learn what the caller hears. The route checks Twilio's signature, replies with a recorded message and a hang-up, and saves the call for the worker. The signature covers the exact URL, so the number's setting must use the same host, with no trailing slash. The route is served only where the customer API has the secret `POLLEN_TWILIO_AUTH_TOKEN`, and Cloudflare Access must let it through like the other provider webhooks. The steps are in [Phone calls](/reference/runbooks/phone-calls).
+
+See [Outbox and inbox](/engineering/architecture/outbox-and-inbox).
 
 <Info>
   Not written down yet: which public host providers will send webhooks to (a customer host or `api.`), and how Cloudflare's bot filtering will let them through. Webhooks will also have to carry the origin secret, which only Cloudflare adds.
