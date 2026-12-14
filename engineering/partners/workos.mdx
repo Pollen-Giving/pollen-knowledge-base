@@ -10,7 +10,7 @@ WorkOS signs in the people on sponsor and nonprofit teams. ADR 0016 chose it bec
 WorkOS checks who a person is. Pollen decides what they may do.
 
 - **First factor.** An email code, Google or Microsoft, an email and password, or a passkey. Sponsor and nonprofit members sign in the same ways. An invitee who joins with an email and password gets a WorkOS user whose address stays unverified until the emailed code is typed. Pollen sets the chosen password only after that.
-- **Second factor.** A passkey, an authenticator app (TOTP) or SMS. A passkey counts as both factors. The authenticator app is shown first and recommended. Text messages are offered under it, for US numbers only, because WorkOS's MFA API takes no others. SMS is the weaker factor, since a number can be moved to another SIM.
+- **Second factor.** A passkey, an authenticator app (TOTP) or SMS. A passkey counts as both factors. The authenticator app is shown first and recommended. Text messages are offered under it, for US numbers only, because WorkOS's MFA API takes no others. The sign-in number is a security factor (a number can be moved to another SIM), so no teammate can read it: Pollen keeps it only with the SMS factor, and the person sees just its last 2 digits.
 - **SAML per sponsor.** A sponsor can sign in through its own identity provider, at $125 a connection a month. Its members' MFA then happens at their identity provider.
 
 Hosted AuthKit offers only TOTP as a second factor. So Pollen builds its own sign-in screens on WorkOS's APIs.
@@ -29,7 +29,7 @@ Hosted AuthKit offers only TOTP as a second factor. So Pollen builds its own sig
 
 **Audit.** A successful sign-in is an action in the request that creates the session. Failed sign-ins, factor changes and revoked sessions come from WorkOS's Events API through the inbox. Those events carry the person's email and IP address, so the adapter saves only the event id, type, WorkOS user id, outcome and time.
 
-**The person record.** WorkOS holds each person's factors and is still the sign-in identity: Pollen knows a person by their WorkOS user id, and its own copy of their name and email signs no one in. Since POL-264, Pollen also keeps each person's name, email and phone on their person, so a page that names a member never asks WorkOS. The name comes from WorkOS at each sign-in and on each `user.updated` event, and the email does too once WorkOS has verified it. A member joins only when WorkOS has verified the address they were invited at. The phone stays empty for now, because WorkOS lists only authenticator-app factors; it will come from Pollen's own SMS enrolment. A person's verified identity stays only with Pollen.
+**The person record.** WorkOS holds each person's factors and is still the sign-in identity: Pollen knows a person by their WorkOS user id, and its own copy of their name and email signs no one in. Since POL-264, Pollen also keeps each person's name and email on their person, so a page that names a member never asks WorkOS. The name comes from WorkOS at each sign-in and on each `user.updated` event, and the email does too once WorkOS has verified it. A member joins only when WorkOS has verified the address they were invited at. A sign-in phone number is kept only with the SMS factor, never on the person. A person's verified identity stays only with Pollen.
 
 ## Who doesn't use WorkOS
 
