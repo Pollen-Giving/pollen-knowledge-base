@@ -59,15 +59,23 @@ A person's request to act for a nonprofit in Pollen and to receive its grants in
 _Avoid_: Application, enrollment, signup
 
 **Evidence**:
-A fact recorded on a claim and never edited: a person check, a bank ownership match, a match with a prior payment, a redeemed mailed code, an IRS letter, a domain record, a recent-change signal, a monitoring result, or an operator's finding. The rules read only evidence. A person check's evidence is its outcome and the vendor's reference, never the ID images. An operator corrects their own finding with an amendment that names it: the earlier finding is kept and stops counting, and the amendment is still the same operator's. An operator's final check records the claim it was made on (claimant, verified identity, EIN, exact account, address, screenings, and the IRS records, filing, domain and mailed code it rests on) and every piece of evidence they ticked; it counts only while those are still the claim's.
+A fact recorded on a claim and never edited: a person check, a bank ownership match, a match with a prior payment, a redeemed mailed code, a redeemed phone code, an IRS letter, a domain record, a recent-change signal, a monitoring result, or an operator's finding. The rules read only evidence. A person check's evidence is its outcome and the vendor's reference, never the ID images. An operator corrects their own finding with an amendment that names it: the earlier finding is kept and stops counting, and the amendment is still the same operator's. An operator's final check records the claim it was made on (claimant, verified identity, EIN, exact account, screenings, and the IRS records, filing and domain it rests on, with the address and mailed code on the mail route, or the phone code and its number on the phone route) and every piece of evidence they ticked; it counts only while those are still the claim's.
 _Avoid_: Proof, check result
 
 **Mailed code**:
 A single-use code posted to a nonprofit's qualified address: its own address, found in a record at least 12 months old (for a new organization, an IRS letter sent there) and still current. Only the claimant can enter it, in their own session, and entering it records evidence on the claim.
 _Avoid_: Postcard, PIN, verification code
 
+**Phone code**:
+A single-use code read out on a call Pollen places to a nonprofit's qualified number, after the person who answers confirms the claimant's authority ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)). Only the claimant can enter it, in their own session, and entering it records evidence on the claim, as a mailed code does. An incoming call never gives one.
+_Avoid_: Call code, voice code
+
+**Qualified number**:
+A nonprofit's own number, or its signing officer's, found on its e-filed returns: on the latest return and on one filed at least 12 months before the claim ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)). A number found only on the latest return counts once an operator corroborates it. Never a number the claimant gives, a preparer's number, or the claimant's own line.
+_Avoid_: Registered number, phone on file
+
 **Objection**:
-Someone at a nonprofit saying they don't recognise a claim on it, by entering the objection code printed on its mailed-code letter. It needs no sign-in. It stops the claim until an operator finds it unfounded.
+Someone at a nonprofit saying they don't recognise a claim on it, by entering the objection code printed on its mailed-code letter, or by saying no on a phone-code call. It needs no sign-in. It stops the claim until an operator finds it unfounded.
 _Avoid_: Dispute, complaint, report
 
 **IRS letter**:
@@ -90,6 +98,10 @@ _Avoid_: Invite, outreach, member invitation (for this meaning)
 A sponsor's request, through the public API, that a nonprofit be verified: one record per request, with the sponsor's own metadata. It sends an invitation only when the nonprofit has none and no claim; otherwise it follows the invitation a sponsor already sent and the one claim, so several sponsors' requests for one nonprofit share one invitation and one verification. It reads the nonprofit's eligibility from the sponsor's latest lookup. Never evidence, and never an invitation itself ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)).
 _Avoid_: Verification request, KYC request, application
 
+**Section review**:
+A sponsor's own record that someone on its team has looked at one section of a nonprofit's KYN report: who and when, shared with the team and never with another sponsor. When what the section shows changes, as on a new lookup or as the claim moves on, the section reads as changed until someone reviews it again. It never touches the lane or Verified, and is not the Review lane (POL-315).
+_Avoid_: Sign-off, review (on its own, for this meaning)
+
 **Member invitation**:
 An email asking a person to join a sponsor's or nonprofit's team with a role. A team's admins invite; for a sponsor, Pollen staff may also invite anyone, in any role, stepped up and recorded in its account history. Pollen sends it to every invitee, whether or not WorkOS already knows them, and shows whether it was sent, delivered or bounced. Its link opens the signup, and works only for that invitee, for 7 days, until they join; sending the invitation again replaces the link. They join, becoming an active member, by signing in themselves with the address they were invited at: never before, and never with another address. An invitee who accepts with another address, or one not yet verified, has a held join: Pollen staff see why, and so will their team, and they join once their sign-in account shows the invited address, verified.
 _Avoid_: Invitation (on its own, for this meaning)
@@ -105,6 +117,10 @@ _Avoid_: Status, claim status
 **Decision**:
 The rules' answer on a claim at one moment: its lane, route and reasons, with the rules version and the evidence it read. A claim is in the lane of its latest decision.
 _Avoid_: Verdict, determination, ruling
+
+**Claim note**:
+An operator's note on a claim for other operators, such as who they called. It is never evidence: the rules never read it, and no sponsor or claimant sees it. A note is never edited.
+_Avoid_: Comment, annotation
 
 **Organization record**:
 A dated fact about a nonprofit from a source of record, such as the IRS files, a state registry or a sanctions list, kept with its source and release date.
@@ -127,7 +143,7 @@ The lane for a claim the evidence rules out, such as impersonation or insisting 
 _Avoid_: Reject, rejected, denied
 
 **Route**:
-How a Verified claim met the one standard: the standard route, with an account at least 12 months old; the mail route, with a mailed code instead; or an exception route, with operators' corroboration. It records how many operators approved. Only Pollen sees a route by name. A sponsor sees Verified and, on a KYN request, `byMail`: whether the decision rested on a redeemed mailed code, which never tells a route ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests), POL-291).
+How a Verified claim met the one standard: the standard route, with an account at least 12 months old; the mail route, with a mailed code instead; the phone route, with a phone code instead ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)); or an exception route, with operators' corroboration. It records how many operators approved. Only Pollen sees a route by name. A sponsor sees Verified and, on a KYN request, `byMail`: whether the decision rested on a redeemed mailed code, and `byPhone`, whether it rested on a redeemed phone code; neither tells a route ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests), POL-291). Nor does any step: the operator review is the same on every route (POL-322).
 _Avoid_: Tier, level, grade
 
 **Rules version**:
@@ -274,6 +290,14 @@ _Avoid_: Secret key, credential (as a defined term)
 **Request log**:
 One entry per call to the public API: when, which API key, the method, the route, the status and the refusal code, never a secret or a body. A sponsor's members see their own keys' entries; entries are kept 30 days. It is apart from the action log and the audit log.
 _Avoid_: API log, access log (that is protected data's)
+
+**Webhook endpoint**:
+A sponsor's HTTPS URL that Pollen sends webhook events to, in one mode, test or live, with its own signing secret. It hears every event type, including ones added later, unless it chose some; a test event reaches it whatever it chose. Test endpoints are managed with a test API key; live ones only by a sponsor admin on screen. One that fails for 3 days is turned off ([ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request)).
+_Avoid_: Callback URL, hook, subscription
+
+**Webhook event**:
+Pollen's signed note to a webhook endpoint that one KYN request changed, carrying its id and nothing of its state: the receiver reads the request. It is a nudge, sent at least once in no promised order; the change feed stays the record ([ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request)).
+_Avoid_: Notification, callback, push
 
 **Developer site**:
 Where developers with access read how to call Pollen's public API: `developers.pollengiving.com`. It holds only what is public. Pollen staff can read it, from `admin.`, and so can every member of a sponsor, from `sponsor.`, each holding a reader session. It is never indexed.

@@ -18,6 +18,8 @@ A sponsor admin or grants member looks a nonprofit up by EIN (`lookUpNonprofit`)
 
 Not eligible ends there: the sponsor sees the reasons, and no one at the nonprofit is contacted.
 
+**Asking again.** A sponsor has at most one current lookup of a nonprofit, and asking again returns it rather than recording a new one. A clear lookup stays current when a fresher screening of the nonprofit is clear too, whoever started it, or while a newer screening runs or after one fails, as long as its own clearance is still fresh. So asking again never starts a screening just because someone else screened the nonprofit. An unclear or matching screening still makes a new lookup, for an operator to settle. When new IRS records make a lookup stale, the new one reuses a fresh clearance; only a missing or expired clearance starts a screening. The exact rule is in [ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue).
+
 Runbook: [Lookups and invitations](/reference/runbooks/lookups-and-invitations).
 
 ## Sending the invitation
@@ -74,6 +76,6 @@ An invitation to claim a nonprofit is not a member invitation, which adds a pers
 - [Internal catalogue](/reference/catalogue/internal-catalogue): `lookUpNonprofit`, `reconcileOrganization`, `sendInvitation`, `remindInvitation` and `markInvitationStalled`, with every refusal.
 - [Glossary: Verifying](/reference/glossary/index#verifying): lookup, invitation, member invitation, claim.
 - [ADR 0028](/reference/decisions/0028-one-active-kyn-claim-per-nonprofit-across-sponsors): one contact per invitation, one active claim.
-- [ADR 0029](/reference/decisions/0029-plaid-checks-the-claimant-the-account-and-sanctions): OFAC screening before invitation.
+- [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery): OFAC screening before invitation.
 - [ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties): what a sponsor can and can't see about a nonprofit.
 - [Claims](/product/grant-flow/claims) and [Verification](/product/grant-flow/verification): what happens after someone at the nonprofit signs in.

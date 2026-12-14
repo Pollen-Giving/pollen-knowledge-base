@@ -55,6 +55,10 @@ A **rules version** is a named, frozen set of every check, threshold and limit, 
 
 The **release gate** is different: its checks are fixed and have no versions.
 
+<Note>
+  Today the latest version is `kyn-2026.12.1`, a copy of `kyn-2026.12.0` that decides every claim the same way, and new decisions use it. Until it first deploys to prod, the work on exceptions (the IRS letter, bank ownership and flags reaching Verified) changes it in place, as `kyn-2026.11.0` was changed before its release. From then on it is frozen like any other version ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by POL-202).
+</Note>
+
 ## How a rule change happens
 
 <Steps>
