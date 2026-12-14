@@ -9,7 +9,7 @@ WorkOS signs in the people on sponsor and nonprofit teams. ADR 0016 chose it bec
 
 WorkOS checks who a person is. Pollen decides what they may do.
 
-- **First factor.** An email code, Google or Microsoft, a passkey, or an email and password chosen when joining from an invitation. An invitee who joins with an email and password gets a WorkOS user whose address stays unverified until the emailed code is typed. Pollen sets the chosen password only after that.
+- **First factor.** An email code, Google or Microsoft, an email and password, or a passkey. Sponsor and nonprofit members sign in the same ways. An invitee who joins with an email and password gets a WorkOS user whose address stays unverified until the emailed code is typed. Pollen sets the chosen password only after that.
 - **Second factor.** A passkey, an authenticator app (TOTP) or SMS. A passkey counts as both factors. The authenticator app is shown first and recommended. Text messages are offered under it, for US numbers only, because WorkOS's MFA API takes no others. SMS is the weaker factor, since a number can be moved to another SIM.
 - **SAML per sponsor.** A sponsor can sign in through its own identity provider, at $125 a connection a month. Its members' MFA then happens at their identity provider.
 
@@ -48,6 +48,8 @@ The live WorkOS adapter is in `src/providers/signIn/workos.ts`. It is switched o
 ## Customer Google sign-in and the authenticator step
 
 The customer API has a Google route for claimant sign-in. `POST /sign-in/google` starts Google through WorkOS. On the nonprofit host, Google is a first factor only: Pollen asks for the second factor itself, by authenticator app or text message, through WorkOS's MFA API, and starts the session only once the person passes it (ADR 0016, amended by POL-57). A first sign-in offers to add a US number in place of the app, and the number is kept only once its code signs the person in. Whichever code signs a claimant in, app or text, is their session's first step-up, and starting a bank link accepts one from the last 15 minutes (ADR 0016, amended by POL-202). Past that, the claimant takes a fresh challenge, by app or by a text to the kept number, which stamps the session afresh (ADR 0008, amended by POL-160). [The runbook](/reference/runbooks/workos-customer-google-sign-in-in-staging) covers staging, which needs one redirect URI on the nonprofit staging host, a staging WorkOS client and key, and a `session.revoked` webhook to `/inbox/signIn`.
+
+On the nonprofit host, Microsoft (`POST /sign-in/microsoft`) and an email and password (`POST /sign-in/password`) go through the same claimant sign-in, each followed by a second factor (ADR 0016, amended by POL-372). As on the sponsor host, a first Google or Microsoft sign-in to a WorkOS user no one at Pollen uses yet replaces its password with one no one knows, so a password set before anyone proved the address can't sign in. A sign-in whose address WorkOS wants confirmed by email is turned away on the nonprofit host for now.
 
 ADR 0016, amended by ADR 0030 (POL-172), also puts customer passkeys on Pollen's own screens, with the relying party ID `pollengiving.com` shared by the sponsor and nonprofit hosts. WorkOS keeps Google, Microsoft, email codes, SAML, TOTP and SMS. Staff passkeys stay specific to the staff host.
 
