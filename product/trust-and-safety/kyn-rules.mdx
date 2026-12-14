@@ -14,7 +14,7 @@ The rules read only **evidence**: facts recorded on a claim and never edited. Ev
 - an officer match against the latest return, or an IRS letter
 - a domain record or a confirmed email link on the nonprofit's domain
 - a bank ownership match
-- a redeemed mailed code, and any objection
+- a redeemed mailed code or, from `kyn-2026.12.2`, a redeemed phone code, and any objection
 - a recent-change or conflict signal (see [Fraud signals](/product/trust-and-safety/fraud-signals))
 - an operator's finding or check (see [Review](/product/trust-and-safety/review))
 
@@ -31,14 +31,15 @@ Each check in a rules version gives one of four results, with reasons. It passes
 | Any check found fraud               | Blocked     | none                                    |
 | Otherwise, any check pending        | No decision | none                                    |
 | Otherwise, any check needs a person | Review      | none                                    |
-| Every check passes                  | Verified    | standard, mail or exception (see below) |
+| Every check passes                  | Verified    | standard, mail, phone or exception (see below) |
 
 **Verified** is the only lane in which a nonprofit can be paid. **Review** means a person must act, such as an operator recording evidence. **Blocked** means the evidence confirms fraud or ineligibility. Missing or unclear evidence never gives Blocked. A nonprofit is never shown Blocked as a rejection.
 
 There are no tiers: every Verified claim meets one standard ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by the KYN decision tree). What differs is the **route** it took, and the decision records it:
 
 - **Standard:** an account at least 12 months old and a verified domain, no flags, no operator. Not available in the MVP.
-- **Mail:** a redeemed mailed code and one operator. Every MVP claim takes this route or an exception.
+- **Mail:** a redeemed mailed code and one operator. Every MVP claim takes this route, the phone route or an exception.
+- **Phone:** a redeemed phone code and one operator, from `kyn-2026.12.2` ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)). The rules read it wherever they read a mailed code, and it needs no qualified mailing address beside it. A claim that relies on an exception keeps the exception route, whichever code it redeemed. Someone denying the claim on the call is an objection, as with a mailed code.
 - **Exception:** any exception step, such as an IRS letter, no domain or a domain mismatch, and two operators.
 
 How many operators a route needs is a check inside the rules version, not a rule in an action. An operator's check is evidence the rules read, not an approval. Only Pollen sees a route; a sponsor sees only Verified.
