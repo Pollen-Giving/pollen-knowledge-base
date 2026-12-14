@@ -6,7 +6,7 @@ description: "Person checks and bank data: what Stripe does for Pollen."
 Before Pollen pays a nonprofit, it must know that the person claiming it is real and that the bank account is the nonprofit's. ADR 0029 picks Stripe for both, each in its own product: Stripe Identity for the person check, and Stripe Financial Connections for the bank account. Stripe replaced Plaid on 2026-12-08 to ship the MVP sooner; Plaid stays only as a fallback for a gap Stripe leaves (see [Plaid](/engineering/partners/plaid)). Sanctions screening is not Stripe's: it is an OpenSanctions hosted trial limited to OFAC (see [Partners & vendors](/engineering/partners/overview)). Pollen buys the answers and keeps the job of deciding what they mean.
 
 <Note>
-  **What exists today.** Both adapters are built: `src/providers/identity/stripe.ts` for the person check and `src/providers/bankData/stripe.ts` for the bank account. Staging uses Stripe's sandbox for synthetic acceptance (POL-218 tracks it), production uses live mode, and demo uses only fakes. Choosing a provider is separate from having its product enabled and from deploying it (POL-105 and POL-111).
+  **What exists today.** Both adapters are built: `src/providers/identity/stripe.ts` for the person check and `src/providers/bankData/stripe.ts` for the bank account. Staging uses Stripe's sandbox for synthetic acceptance (POL-218 tracks it), and production uses live mode. Choosing a provider is separate from having its product enabled and from deploying it (POL-105 and POL-111).
 </Note>
 
 ## Two checks, two sessions

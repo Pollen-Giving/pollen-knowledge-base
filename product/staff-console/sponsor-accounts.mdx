@@ -7,7 +7,7 @@ description: "Add a sponsor, see its people, reset a sign-in."
   Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). This part is still a proposal.
 </Info>
 
-Pollen adds every sponsor by hand during the pilot. Built today, on staging only: the sponsors list with a search, **Add a sponsor** (`addSponsor`), and a sponsor's page with its **API access** switch and its API keys. The rest of this page is the design. A sponsor's page also lists its **People**, where **Add a member** invites anyone to its team, in any role, admins included (`inviteSponsorMember`), whether or not it has an admin yet.
+Pollen adds every sponsor by hand during the pilot. Built today, on staging only: the sponsors list with a search, **Add a sponsor** (`addSponsor`), and a sponsor's page with its **API access** switch and its API keys. The rest of this page is the design. A sponsor's page also lists its **People**, where **Add a member** invites anyone to its team, in any role, admins included (`inviteSponsorMember`), whether or not it has an admin yet. The People panel shows each member who has joined by name and email, which Pollen keeps itself (ADR 0016). A member whose join is held, because they signed in with another address or one WorkOS hasn't verified, shows why.
 
 <Steps>
   <Step title="Sponsors">
