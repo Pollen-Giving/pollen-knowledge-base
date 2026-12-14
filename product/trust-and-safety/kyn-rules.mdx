@@ -14,7 +14,7 @@ The rules read only **evidence**: facts recorded on a claim and never edited. Ev
 - an officer match against the latest return, or an IRS letter
 - a domain record or a confirmed email link on the nonprofit's domain
 - a bank ownership match
-- a redeemed mailed code, and any objection
+- a redeemed mailed code, or once ADR 0039 is built a redeemed phone code, and any objection
 - a recent-change or conflict signal (see [Fraud signals](/product/trust-and-safety/fraud-signals))
 - an operator's finding or check (see [Review](/product/trust-and-safety/review))
 
@@ -38,7 +38,7 @@ Each check in a rules version gives one of four results, with reasons. It passes
 There are no tiers: every Verified claim meets one standard ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by the KYN decision tree). What differs is the **route** it took, and the decision records it:
 
 - **Standard:** an account at least 12 months old and a verified domain, no flags, no operator. Not available in the MVP.
-- **Mail:** a redeemed mailed code and one operator. Every MVP claim takes this route or an exception.
+- **Mail:** a redeemed mailed code and one operator. Every MVP claim takes this route or an exception. ADR 0039 decides that a redeemed phone code counts the same way, with the decision recording the phone route. The rules version after `kyn-2026.12.1` will read it; it isn't built yet.
 - **Exception:** any exception step, such as an IRS letter, no domain or a domain mismatch, and two operators.
 
 How many operators a route needs is a check inside the rules version, not a rule in an action. An operator's check is evidence the rules read, not an approval. Only Pollen sees a route; a sponsor sees only Verified.
