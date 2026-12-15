@@ -6,6 +6,8 @@ title: "0038: Sponsors get thin webhooks that nudge them to read a KYN request"
   Synced from [`docs/adr/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
 </Note>
 
+_Amended by [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides) (POL-292): a fourth event type, `scan.completed` with `{ scanId }`, fires when a fuzzy scan finishes. A finished KYN scan moves the change feed, so it fires `kyn_request.updated` as any change does._
+
 _Scope: after the MVP (Customer API, POL-245). Builds on [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests) (KYN requests and the change feed), [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) (API keys) and [ADR 0014](/reference/decisions/0014-protected-data-is-ciphertext-under-an-app-held-key) (protected data). Decided 2026-12-11 (Arjun, in a grilling session; un-parked without a named sponsor). Amended 2026-12-14 (Arjun): an endpoint chooses the events it hears, as in Stripe (Q8)._
 
 A sponsor's system learns that a nonprofit's KYN moved only by asking again. The change feed (`GET /v1/kyn-requests` with `pollCursor`, [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)) never loses a change, but KYN takes days, so most polls learn nothing. Chariot, Goodstack and Stripe each push an event instead. Pollen now does too, without a second record of what changed: the feed stays the record, and a webhook only says which request to read.

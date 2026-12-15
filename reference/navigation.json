@@ -39,7 +39,8 @@
       "reference/decisions/0036-the-public-api-is-built-around-kyn-requests",
       "reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key",
       "reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request",
-      "reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence"
+      "reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence",
+      "reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides"
     ]
   }
 ]
