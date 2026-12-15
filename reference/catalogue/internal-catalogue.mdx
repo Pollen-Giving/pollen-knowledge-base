@@ -153,6 +153,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`sendKynLetter`](#sendkynletter) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/letters` (`createKynRequestLetter`) |
 | [`recordLetterSent`](#recordlettersent) | provider | no | no | no | internal |
 | [`markLetterStalled`](#markletterstalled) | job | no | no | no | internal |
+| [`checkImpermissibleBenefit`](#checkimpermissiblebenefit) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/benefit-checks` (`createKynRequestBenefitCheck`) |
 | [`recordIncomingCall`](#recordincomingcall) | provider | no | no | no | internal |
 | [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
 | [`recordMailedCodeDelivery`](#recordmailedcodedelivery) | provider | no | no | no | internal |
@@ -4376,7 +4377,19 @@ Answer:
     kind: "impermissible_benefit"
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
     ranAt: string (date-time) | null
-    detail: null
+    detail: ({
+      reason: "no_people_on_return" | null
+      checkedAgainst: {
+        form: string
+        taxPeriodEnd: string
+      } | null
+      matches: {
+        strength: "match" | "possible_match"
+        title: string | null
+        form: string
+        taxPeriodEnd: string
+      }[]
+    } | null) | null
   } | {
     kind: "adverse_media"
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -4447,6 +4460,41 @@ Answer:
 ```
 
 Refuses: `job_only`, `no_such_claim`, and the engine's own refusals.
+
+### checkImpermissibleBenefit
+
+Checks whether any of a fund's donors or advisors is a person on the nonprofit's latest return: its officers, directors, trustees and key employees (990 Part VII Section A, 990-EZ Part IV, 990-PF Part VIII), or a 990-N's principal officer. Send 1 to 20 names. Pollen compares them at once and answers; it never stores a name, only the result. Any match makes it `flagged`, and the grant is your decision. Off until Pollen turns it on for you.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  status: "flagged" | "clear" | "unavailable"
+  reason?: "no_people_on_return"
+  matches: {
+    index: integer
+    strength: "match" | "possible_match"
+    title: string | null
+    form: string
+    taxPeriodEnd: string
+  }[]
+  checkedAgainst?: {
+    form: string
+    taxPeriodEnd: string
+  }
+  checkedAt: string
+}
+```
+
+Refuses: `extra_check_not_enabled`, `name_not_comparable`, `no_people_sent`, `no_such_kyn_request`, `too_many_people`, and the engine's own refusals.
 
 ### recordIncomingCall
 
@@ -5230,7 +5278,19 @@ Answer:
     kind: "impermissible_benefit"
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
     ranAt: string (date-time) | null
-    detail: null
+    detail: ({
+      reason: "no_people_on_return" | null
+      checkedAgainst: {
+        form: string
+        taxPeriodEnd: string
+      } | null
+      matches: {
+        strength: "match" | "possible_match"
+        title: string | null
+        form: string
+        taxPeriodEnd: string
+      }[]
+    } | null) | null
   } | {
     kind: "adverse_media"
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -5381,7 +5441,19 @@ Answer:
     kind: "impermissible_benefit"
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
     ranAt: string (date-time) | null
-    detail: null
+    detail: ({
+      reason: "no_people_on_return" | null
+      checkedAgainst: {
+        form: string
+        taxPeriodEnd: string
+      } | null
+      matches: {
+        strength: "match" | "possible_match"
+        title: string | null
+        form: string
+        taxPeriodEnd: string
+      }[]
+    } | null) | null
   } | {
     kind: "adverse_media"
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -7258,7 +7330,19 @@ Answer:
     kind: "impermissible_benefit"
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
     ranAt: string (date-time) | null
-    detail: null
+    detail: ({
+      reason: "no_people_on_return" | null
+      checkedAgainst: {
+        form: string
+        taxPeriodEnd: string
+      } | null
+      matches: {
+        strength: "match" | "possible_match"
+        title: string | null
+        form: string
+        taxPeriodEnd: string
+      }[]
+    } | null) | null
   } | {
     kind: "adverse_media"
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -7405,7 +7489,19 @@ Answer:
       kind: "impermissible_benefit"
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
       ranAt: string (date-time) | null
-      detail: null
+      detail: ({
+        reason: "no_people_on_return" | null
+        checkedAgainst: {
+          form: string
+          taxPeriodEnd: string
+        } | null
+        matches: {
+          strength: "match" | "possible_match"
+          title: string | null
+          form: string
+          taxPeriodEnd: string
+        }[]
+      } | null) | null
     } | {
       kind: "adverse_media"
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
