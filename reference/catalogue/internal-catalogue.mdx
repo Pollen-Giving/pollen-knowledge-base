@@ -101,6 +101,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`decideClaimAfterRescreen`](#decideclaimafterrescreen) | provider | no | no | no | internal |
 | [`requestWebsiteScan`](#requestwebsitescan) | operator; job | no | no | no | internal |
 | [`startQueuedWebsiteScan`](#startqueuedwebsitescan) | provider | no | no | no | internal |
+| [`startStrandedScan`](#startstrandedscan) | job | no | no | no | internal |
 | [`recordSiteReading`](#recordsitereading) | provider | no | no | no | internal |
 | [`retrySiteReading`](#retrysitereading) | job | no | no | no | internal |
 | [`judgeNeverRead`](#judgeneverread) | job | no | no | no | internal |
@@ -889,6 +890,13 @@ Answer:
   } | null
   adverseMedia: {
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    searchedAt: string (date-time) | null
+    searches: integer | null
+    searched: {
+      name: string
+      city: string | null
+      state: string | null
+    } | null
     hits: {
       category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
       publishedOn: string (date) | null
@@ -2744,6 +2752,29 @@ Answer:
 
 Refuses: only with the engine's own refusals.
 
+### startStrandedScan
+
+As the website scans job, starts the KYN scan under a sponsor's scan row settled on a nonprofit whose scan never started (no KYN scan linked and no scanWebsite pending): held for that row's sponsor and linked to the row, as startQueuedWebsiteScan does.
+
+Params:
+
+```
+{
+  scanId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  scanId: string (uuid)
+  state: "reading" | "finished" | "not_run"
+}
+```
+
+Refuses: `no_such_scan`, `scan_not_stranded`, and the engine's own refusals.
+
 ### recordSiteReading
 
 Records one read of a scan's website: an unreachable try, to be tried again (F-A76), or what code makes of the pages, each kept fact's result, the band, the active-as-of date and the flags (F-A38–F-A47).
@@ -2803,6 +2834,7 @@ Params:
       }
     }
     phoneIndexes: (string | null)[]
+    mode?: "fake" | "sandbox" | "live"
   }
 }
 ```
@@ -2893,6 +2925,12 @@ Params:
       category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
     }[]
     webQueries: integer
+    mode?: "fake" | "sandbox" | "live"
+    searched: {
+      name: string
+      city?: string
+      state?: string
+    }
   } | {
     outcome: "unavailable"
     code: string
@@ -4577,6 +4615,13 @@ Answer:
     } | null
     adverseMedia: {
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      searchedAt: string (date-time) | null
+      searches: integer | null
+      searched: {
+        name: string
+        city: string | null
+        state: string | null
+      } | null
       hits: {
         category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
         publishedOn: string (date) | null
@@ -5559,6 +5604,13 @@ Answer:
     } | null
     adverseMedia: {
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      searchedAt: string (date-time) | null
+      searches: integer | null
+      searched: {
+        name: string
+        city: string | null
+        state: string | null
+      } | null
       hits: {
         category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
         publishedOn: string (date) | null
@@ -5766,6 +5818,13 @@ Answer:
     } | null
     adverseMedia: {
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      searchedAt: string (date-time) | null
+      searches: integer | null
+      searched: {
+        name: string
+        city: string | null
+        state: string | null
+      } | null
       hits: {
         category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
         publishedOn: string (date) | null
@@ -7700,6 +7759,13 @@ Answer:
     } | null
     adverseMedia: {
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      searchedAt: string (date-time) | null
+      searches: integer | null
+      searched: {
+        name: string
+        city: string | null
+        state: string | null
+      } | null
       hits: {
         category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
         publishedOn: string (date) | null
@@ -7903,6 +7969,13 @@ Answer:
       } | null
       adverseMedia: {
         status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+        searchedAt: string (date-time) | null
+        searches: integer | null
+        searched: {
+          name: string
+          city: string | null
+          state: string | null
+        } | null
         hits: {
           category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
           publishedOn: string (date) | null
@@ -8395,6 +8468,13 @@ Answer:
   } | null
   adverseMedia: {
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    searchedAt: string (date-time) | null
+    searches: integer | null
+    searched: {
+      name: string
+      city: string | null
+      state: string | null
+    } | null
     hits: {
       category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
       publishedOn: string (date) | null
