@@ -26,3 +26,9 @@ Fill in the threat list for the change, and keep it in the PR description under 
 - Screen changes and domain logic go in separate PRs, so a PR titled for screens contains only screens.
 - Aim for under about 800 lines of real code (tests count; lockfile, vendored packages and generated files don't).
 - Before opening it, run `/code-review high` on your branch and fix or answer what it finds. Greptile and people then review a cleaner PR.
+
+## Filled in: WorkOS live key format (PR #372)
+
+- **Vendor behaviour relied on:** WorkOS keys carry an `sk_` prefix ([API keys](https://workos.com/docs/reference/api-keys)); sandbox keys in this environment start `sk_test_`, as staging's does. Live mode refuses `sk_test_` keys and accepts any other `sk_` key, so a sandbox key without that prefix in prod is not caught by this check. Confirm sandbox keys start `sk_test_` if that ever changes.
+- **Outside calls:** unchanged; the check runs at startup, before any call.
+- **Personal data:** none read or logged; the key never appears in a refusal reason.
