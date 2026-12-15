@@ -18,7 +18,7 @@ A preview banner shows until the API opens.
     </Frame>
   </Step>
   <Step title="Reference">
-    One page per call, with its refusals and examples. On staging only, a Try it panel sends the call as one of your team's test keys, picked by label and last four, and shows the answer. It is for sponsor members, not staff, and production has no Try it ([ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook)).
+    One page per call, with its refusals and examples. A Try it panel sends the call with a test key the reader pastes in, and shows the answer. It works on staging only for now: production's site names `api.`, which allows no browser calls yet.
 
     <Frame>
       <img src="/images/developer-site/reference.png" alt="whoami reference" />
@@ -34,7 +34,7 @@ A preview banner shows until the API opens.
 </Steps>
 
 <Note>
-  On Fern (ADR 0037) Try it is Fern's API Explorer. A reader pastes a `pollen_test_` key they issued on `sponsor-staging.`. It stays in their browser tab, and the call goes straight to `api-staging.`, never through Fern. The reference lists staging only for now. See [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key).
+  Pollen's docs are on Fern and only there (ADR 0037); the old site Pollen served itself is gone. Two public sites come from the same pages: `docs.pollengiving.com` for production and `docs-staging.pollengiving.com` for the team. Try it is Fern's API Explorer. A reader pastes a `pollen_test_` key they issued on `sponsor-staging.`. It stays in their browser tab, and the call goes straight to `api-staging.`, never through Fern. The reference lists staging only for now. See [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key).
 </Note>
 
 <Note>

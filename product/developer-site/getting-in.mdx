@@ -29,9 +29,9 @@ The developer site has no sign-in of its own. People arrive from Pollen, already
 </Steps>
 
 <Info>
-  ADR 0037 moves the developer site to Fern, public and with no sign-in. Fern serves it at `docs-staging.pollengiving.com` first; at the cutover (POL-304) `developers.pollengiving.com` moves too. Until then this page describes our own site, which still serves `developers.` with its sign-in hand-off. After the cutover, anyone can read the docs, and only calling the API needs a key.
+  The steps above describe the old site, which is retired. The developer site is on Fern, public, with no sign-in and no hand-off from the sponsor app (ADR 0037, amended 2026-12-14 and 2026-12-15). Anyone can read the docs at `docs.pollengiving.com`, or `docs-staging.pollengiving.com` for staging, and only calling the API needs a key. The sponsor app's **Read the docs** link goes to the site for its own environment.
 </Info>
-AI tools can't sign in, so they send a Pollen API key instead. The docs as Markdown, `/llms.txt`, `/llms-full.txt`, `/openapi.json` and the MCP server take a key in `Authorization: Bearer`. Use a viewer key: a test key on staging, a live key on prod. The pages themselves stay for signed-in readers.
+AI tools need no key to read the docs. The pages, `/llms.txt`, the Markdown pages and Fern's MCP server (`/_mcp/server`) are public (ADR 0037).
 
 <Note>
   The staff console link isn't built yet. Staff use a test sponsor on staging. Rules: [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify), amended by [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key)
