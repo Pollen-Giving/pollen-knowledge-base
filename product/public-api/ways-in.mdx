@@ -149,6 +149,19 @@ A sponsor's system can ask Pollen to nudge it when a KYN request moves, instead 
   **What exists today.** Registering, changing, rolling and deleting an endpoint is built, for test keys (POL-324). Nothing is sent yet: delivery, signing, retries, turning off a failing endpoint, the delivery log and the test event are POL-325, and the Developers screen for live endpoints is POL-326.
 </Note>
 
+## Extra checks and the re-screen
+
+One standard decides the lane, and every sponsor sees the same lane for a nonprofit ([ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)). A sponsor that wants more can ask for two things on a KYN request.
+
+- **Extra checks.** Pollen staff turn an [extra check](/reference/glossary/index#verifying) on for one sponsor in the staff console; there is no switch for the sponsor. Its result is reported beside the lane, in the request's `extraChecks`, and never changes the lane. A check that is off refuses its inputs with `extra_check_not_enabled`, and turning one off keeps its past results visible. There are two kinds. **Impermissible benefit** takes 1 to 20 donor or advisor names (`POST /v1/kyn-requests/\{id\}/benefit-checks`), compares them in memory with the people on the nonprofit's latest return and answers in the same call. Pollen never stores the names, and every answer names the return it checked against. **Adverse media** searches the open web for the organization, never a person, and an operator confirms every hit before a sponsor sees it.
+- **A re-screen.** Any sponsor can ask for a fresh sanctions screening (`POST /v1/kyn-requests/\{id\}/screenings`), for example before a grant, at no charge. It is part of the one standard, not an extra check: a possible match moves the lane, even for a Verified nonprofit, and a screening under 24 hours old is reused. The request carries `screening: \{ status, screenedAt \}` so a sponsor can see how fresh it is.
+
+A finished extra check or re-screen moves the asking sponsor's change feed and fires `kyn_request.updated`; there is no new event type.
+
+<Note>
+  **What exists today.** The impermissible-benefit endpoint is in the code. The re-screen and adverse-media endpoints (`POST /v1/kyn-requests/\{id\}/adverse-media-runs`) are in the ADR, but I found no public route for them in the code yet. The SPLC hate-group list isn't offered until counsel decides, and whether extra checks have a price is Paul's question.
+</Note>
+
 ## Rules
 
-[Webhooks](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) · [API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [`setSponsorApiAccess`](/reference/catalogue/internal-catalogue#setsponsorapiaccess) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [The API's resource paths](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue) · [Two environments](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo) · [Opening `api.`](/reference/runbooks/opening-api)
+[Extra checks](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen) · [Webhooks](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) · [API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [`setSponsorApiAccess`](/reference/catalogue/internal-catalogue#setsponsorapiaccess) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [The API's resource paths](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue) · [Two environments](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo) · [Opening `api.`](/reference/runbooks/opening-api)
