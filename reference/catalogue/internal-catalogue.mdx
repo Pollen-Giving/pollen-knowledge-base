@@ -104,8 +104,6 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`recordSiteReading`](#recordsitereading) | provider | no | no | no | internal |
 | [`retrySiteReading`](#retrysitereading) | job | no | no | no | internal |
 | [`judgeNeverRead`](#judgeneverread) | job | no | no | no | internal |
-| [`requestAdverseMedia`](#requestadversemedia) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/adverse-media-runs` (`createKynRequestAdverseMediaRun`) |
-| [`startQueuedAdverseMedia`](#startqueuedadversemedia) | provider | no | no | no | internal |
 | [`recordAdverseMediaQuery`](#recordadversemediaquery) | provider | no | no | no | internal |
 | [`retryAdverseMediaQuery`](#retryadversemediaquery) | job | no | no | no | internal |
 | [`recordAdverseMediaFinding`](#recordadversemediafinding) | operator | no | no | yes | internal |
@@ -776,7 +774,7 @@ Params:
 ```
 {
   sponsorId: string (uuid)
-  kind: "impermissible_benefit" | "adverse_media"
+  kind: "impermissible_benefit"
 }
 ```
 
@@ -785,7 +783,7 @@ Answer:
 ```
 {
   sponsorId: string (uuid)
-  kind: "impermissible_benefit" | "adverse_media"
+  kind: "impermissible_benefit"
   enabled: boolean
 }
 ```
@@ -801,7 +799,7 @@ Params:
 ```
 {
   sponsorId: string (uuid)
-  kind: "impermissible_benefit" | "adverse_media"
+  kind: "impermissible_benefit"
 }
 ```
 
@@ -810,7 +808,7 @@ Answer:
 ```
 {
   sponsorId: string (uuid)
-  kind: "impermissible_benefit" | "adverse_media"
+  kind: "impermissible_benefit"
   enabled: boolean
 }
 ```
@@ -2823,208 +2821,9 @@ Answer:
 
 Refuses: `no_such_scan`, `scan_not_due`, and the engine's own refusals.
 
-### requestAdverseMedia
-
-Searches the open web again for news about the request's nonprofit organization, for a sponsor with the adverse-media check on (F-A109). A search under 30 days old is reused, whichever sponsor started it (F-A114). The request's `extraChecks` entry reads `running`, then `clear`, `in_review` while an operator works each hit, `flagged` with the relevant hits, or `unavailable`. It never changes `verification`. On a test key's request nothing runs: it answers the same, and the entry stays `not_run`.
-
-Params:
-
-```
-{
-  id: string (uuid)
-}
-```
-
-Answer:
-
-```
-{
-  id: string (uuid)
-  nonprofit: {
-    id: string (uuid)
-    ein: string
-    name: string
-  }
-  eligibility: {
-    status: "eligible" | "not_eligible" | "unclear" | null
-    reasons: {
-      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
-      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
-      sentence: string
-      source?: string
-      releasedAt?: string
-    }[]
-    finding: {
-      outcome: "eligible" | "not_eligible"
-      sentence: string
-      at: string
-    } | null
-  }
-  lookup: {
-    id: string (uuid)
-    lookedUpAt: string (date-time)
-  }
-  verification: {
-    status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
-    waitingOn: "nonprofit" | "pollen" | null
-    decidedAt: string (date-time) | null
-    byMail: boolean | null
-    byPhone: boolean | null
-    steps: {
-      step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
-      status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
-      waitingOn: "nonprofit" | "pollen" | null
-      since: string (date-time) | null
-      attempts?: {
-        result: "passed" | "failed"
-        at: string (date-time)
-      }[]
-    }[]
-    checks: {
-      name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
-      outcome: "passed" | "requires_review" | "awaiting_result"
-      since: string (date-time)
-    }[]
-    reasons: {
-      check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
-      code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
-      sentence: string
-    }[]
-  }
-  progress: {
-    passed: integer
-    total: integer
-    sections: {
-      section: "organization" | "sanctions" | "people" | "bank" | "review"
-      passed: integer
-      total: integer
-      waitingOn: "nonprofit" | "pollen" | null
-    }[]
-  }
-  invitation: {
-    id: string (uuid)
-    state: "sent" | "claimed"
-    sentAt: string (date-time)
-    lastSentAt: string (date-time)
-    stalledAt: string (date-time) | null
-    undelivered: {
-      method: "email" | "letter"
-      at: string (date-time)
-    } | null
-  } | null
-  letter: {
-    status: "offered" | "stalled" | "sent" | "withdrawn"
-    offeredAt: string (date-time)
-    stalledAt: string (date-time) | null
-    sentAt: string (date-time) | null
-  } | null
-  scan: {
-    status: "not_run" | "running" | "done"
-    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    scannedAt: string (date-time) | null
-    facts: {
-      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      value: string | null
-      title: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
-    contacts: {
-      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      value: string | null
-      title: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-      warning: "off_domain" | null
-    }[]
-    activeAsOf: string (date) | null
-  }
-  screening: {
-    status: "running" | "done" | "unavailable"
-    screenedAt: string (date-time) | null
-  }
-  extraChecks: ({
-    kind: "impermissible_benefit"
-    enabled: boolean
-    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
-    ranAt: string (date-time) | null
-    detail: ({
-      reason: "no_people_on_return" | null
-      checkedAgainst: {
-        form: string
-        taxPeriodEnd: string
-      } | null
-      matches: {
-        strength: "match" | "possible_match"
-        title: string | null
-        form: string
-        taxPeriodEnd: string
-      }[]
-    } | null) | null
-  } | {
-    kind: "adverse_media"
-    enabled: boolean
-    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
-    ranAt: string (date-time) | null
-    detail: {
-      hits: {
-        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
-        publishedOn: string (date) | null
-        url: string (uri)
-      }[]
-    } | null
-  })[]
-  metadata: { [key: string]: string }
-  createdAt: string (date-time)
-  updatedAt: string (date-time)
-}
-```
-
-Refuses: `extra_check_not_enabled`, `no_such_kyn_request`, and the engine's own refusals.
-
-### startQueuedAdverseMedia
-
-As Pollen, once a sponsor's KYN request has asked for adverse media: links the run to the nonprofit's search under 30 days old, whichever sponsor started it, copying its start and result (F-A114), or starts a search of the open web (F-A110).
-
-Params:
-
-```
-{
-  effectId: string (uuid)
-  outcome: {
-    kind: "answered"
-    reference: string
-  } | {
-    kind: "declined"
-    reason: {
-      code: string
-      sentence: string
-    }
-  }
-}
-```
-
-Answer:
-
-```
-{
-  runId: string (uuid) | null
-  queryId: string (uuid) | null
-  reused: boolean
-}
-```
-
-Refuses: only with the engine's own refusals.
-
 ### recordAdverseMediaQuery
 
-Records the answer to an adverse-media search: the hits whose URL the search itself returned (F-A111), each waiting for an operator, or a try the model couldn't answer. The third such try within the hour ends the search `unavailable`, never `clear` (F-A115). Each run that shows the search reads its new status.
+Records the answer to an adverse-media search: the hits whose URL the search itself returned (F-A111), each waiting for an operator, or a try the model couldn't answer. The third such try within the hour ends the search `unavailable`, never `clear` (F-A115). Each request that holds the scan moves (F-A70).
 
 Params:
 
@@ -3094,7 +2893,7 @@ Refuses: `adverse_media_query_not_due`, `no_such_adverse_media_query`, and the e
 
 ### recordAdverseMediaFinding
 
-An operator works an adverse-media hit (F-A112): having opened its link, relevant, with a category, or not relevant. Once every hit of the search is worked, each request that shows it reads `flagged`, with the relevant hits' category, date and URL, or `clear` (F-A113). A finding can be recorded again, to correct it: `replacing` names the finding the operator saw (null for the first), and if another operator has recorded one since, it's refused with `finding_changed`, so no one overwrites a finding they never saw.
+An operator works an adverse-media hit (F-A112): having opened its link, relevant, with a category, or not relevant. Once every hit of the search is worked, each request that holds its scan reads `flagged` under `scan.adverseMedia`, with the relevant hits' category, date and URL, or `clear` (F-A113). A finding can be recorded again, to correct it: `replacing` names the finding the operator saw (null for the first), and if another operator has recorded one since, it's refused with `finding_changed`, so no one overwrites a finding they never saw.
 
 Params:
 
@@ -3113,7 +2912,7 @@ Answer:
 {
   hitId: string (uuid)
   finding: "relevant" | "not_relevant"
-  status: "running" | "in_review" | "clear" | "flagged" | "unavailable" | "not_run"
+  status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
 }
 ```
 
@@ -4708,12 +4507,20 @@ Answer:
       warning: "off_domain" | null
     }[]
     activeAsOf: string (date) | null
+    adverseMedia: {
+      status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      hits: {
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publishedOn: string (date) | null
+        url: string
+      }[]
+    }
   }
   screening: {
     status: "running" | "done" | "unavailable"
     screenedAt: string (date-time) | null
   }
-  extraChecks: ({
+  extraChecks: {
     kind: "impermissible_benefit"
     enabled: boolean
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -4731,19 +4538,7 @@ Answer:
         taxPeriodEnd: string
       }[]
     } | null) | null
-  } | {
-    kind: "adverse_media"
-    enabled: boolean
-    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
-    ranAt: string (date-time) | null
-    detail: {
-      hits: {
-        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
-        publishedOn: string (date) | null
-        url: string (uri)
-      }[]
-    } | null
-  })[]
+  }[]
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -5658,12 +5453,20 @@ Answer:
       warning: "off_domain" | null
     }[]
     activeAsOf: string (date) | null
+    adverseMedia: {
+      status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      hits: {
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publishedOn: string (date) | null
+        url: string
+      }[]
+    }
   }
   screening: {
     status: "running" | "done" | "unavailable"
     screenedAt: string (date-time) | null
   }
-  extraChecks: ({
+  extraChecks: {
     kind: "impermissible_benefit"
     enabled: boolean
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -5681,19 +5484,7 @@ Answer:
         taxPeriodEnd: string
       }[]
     } | null) | null
-  } | {
-    kind: "adverse_media"
-    enabled: boolean
-    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
-    ranAt: string (date-time) | null
-    detail: {
-      hits: {
-        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
-        publishedOn: string (date) | null
-        url: string (uri)
-      }[]
-    } | null
-  })[]
+  }[]
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -5833,12 +5624,20 @@ Answer:
       warning: "off_domain" | null
     }[]
     activeAsOf: string (date) | null
+    adverseMedia: {
+      status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      hits: {
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publishedOn: string (date) | null
+        url: string
+      }[]
+    }
   }
   screening: {
     status: "running" | "done" | "unavailable"
     screenedAt: string (date-time) | null
   }
-  extraChecks: ({
+  extraChecks: {
     kind: "impermissible_benefit"
     enabled: boolean
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -5856,19 +5655,7 @@ Answer:
         taxPeriodEnd: string
       }[]
     } | null) | null
-  } | {
-    kind: "adverse_media"
-    enabled: boolean
-    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
-    ranAt: string (date-time) | null
-    detail: {
-      hits: {
-        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
-        publishedOn: string (date) | null
-        url: string (uri)
-      }[]
-    } | null
-  })[]
+  }[]
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -6296,7 +6083,7 @@ Answer:
   fuzzyScans: boolean
   fuzzyScansSince: string (date-time) | null
   extraChecks: {
-    kind: "impermissible_benefit" | "adverse_media"
+    kind: "impermissible_benefit"
     since: string (date-time)
     enabledBy: string | null
   }[]
@@ -7735,12 +7522,20 @@ Answer:
       warning: "off_domain" | null
     }[]
     activeAsOf: string (date) | null
+    adverseMedia: {
+      status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      hits: {
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publishedOn: string (date) | null
+        url: string
+      }[]
+    }
   }
   screening: {
     status: "running" | "done" | "unavailable"
     screenedAt: string (date-time) | null
   }
-  extraChecks: ({
+  extraChecks: {
     kind: "impermissible_benefit"
     enabled: boolean
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -7758,19 +7553,7 @@ Answer:
         taxPeriodEnd: string
       }[]
     } | null) | null
-  } | {
-    kind: "adverse_media"
-    enabled: boolean
-    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
-    ranAt: string (date-time) | null
-    detail: {
-      hits: {
-        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
-        publishedOn: string (date) | null
-        url: string (uri)
-      }[]
-    } | null
-  })[]
+  }[]
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -7906,12 +7689,20 @@ Answer:
         warning: "off_domain" | null
       }[]
       activeAsOf: string (date) | null
+      adverseMedia: {
+        status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+        hits: {
+          category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+          publishedOn: string (date) | null
+          url: string
+        }[]
+      }
     }
     screening: {
       status: "running" | "done" | "unavailable"
       screenedAt: string (date-time) | null
     }
-    extraChecks: ({
+    extraChecks: {
       kind: "impermissible_benefit"
       enabled: boolean
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -7929,19 +7720,7 @@ Answer:
           taxPeriodEnd: string
         }[]
       } | null) | null
-    } | {
-      kind: "adverse_media"
-      enabled: boolean
-      status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
-      ranAt: string (date-time) | null
-      detail: {
-        hits: {
-          category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
-          publishedOn: string (date) | null
-          url: string (uri)
-        }[]
-      } | null
-    })[]
+    }[]
     metadata: { [key: string]: string }
     createdAt: string (date-time)
     updatedAt: string (date-time)
