@@ -98,8 +98,6 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`reencryptVerifiedIdentity`](#reencryptverifiedidentity) | job | no | no | no | internal |
 | [`requestScreening`](#requestscreening) | operator; job | no | no | no | internal |
 | [`recordScreening`](#recordscreening) | provider | no | no | no | internal |
-| [`rescreenKynRequest`](#rescreenkynrequest) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/screenings` (`createKynRequestScreening`) |
-| [`startRescreen`](#startrescreen) | provider | no | no | no | internal |
 | [`decideClaimAfterRescreen`](#decideclaimafterrescreen) | provider | no | no | no | internal |
 | [`requestWebsiteScan`](#requestwebsitescan) | operator; job | no | no | no | internal |
 | [`startQueuedWebsiteScan`](#startqueuedwebsitescan) | provider | no | no | no | internal |
@@ -2617,208 +2615,9 @@ Answer:
 
 Refuses: `no_such_screening`, `not_allowed`, `screening_already_recorded`, `screening_subject_mismatch`, `screening_without_result`, and the engine's own refusals.
 
-### rescreenKynRequest
-
-Asks Pollen to screen the request's nonprofit against the OFAC sanctions lists again, and its claimant too once the claim has a verified identity: call it right before you grant. A screening under 24 hours old is reused, so calling it at every grant costs nothing extra. It answers 202 with the request: `screening.status` reads `running` until the screening finishes, then `done` with the new `screenedAt`, and `kyn_request.updated` fires. A clear screening changes nothing else. A possible match puts the nonprofit's claim in Review, even a verified one, until Pollen's operators have looked at it, so `verification.status` reads `in_review`: never which list. At most 200 a day, reused ones included, then 429 until midnight UTC.
-
-Params:
-
-```
-{
-  id: string (uuid)
-}
-```
-
-Answer:
-
-```
-{
-  id: string (uuid)
-  nonprofit: {
-    id: string (uuid)
-    ein: string
-    name: string
-  }
-  eligibility: {
-    status: "eligible" | "not_eligible" | "unclear" | null
-    reasons: {
-      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
-      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
-      sentence: string
-      source?: string
-      releasedAt?: string
-    }[]
-    finding: {
-      outcome: "eligible" | "not_eligible"
-      sentence: string
-      at: string
-    } | null
-  }
-  lookup: {
-    id: string (uuid)
-    lookedUpAt: string (date-time)
-  }
-  verification: {
-    status: "not_started" | "invited" | "in_progress" | "verified" | "in_review" | "blocked"
-    waitingOn: "nonprofit" | "pollen" | null
-    decidedAt: string (date-time) | null
-    byMail: boolean | null
-    byPhone: boolean | null
-    steps: {
-      step: "invitation" | "identity" | "person_sanctions" | "officer_authority" | "domain" | "bank_account" | "conflicts" | "operator_review" | "decision"
-      status: "not_started" | "in_progress" | "passed" | "blocked" | "not_needed"
-      waitingOn: "nonprofit" | "pollen" | null
-      since: string (date-time) | null
-      attempts?: {
-        result: "passed" | "failed"
-        at: string (date-time)
-      }[]
-    }[]
-    checks: {
-      name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
-      outcome: "passed" | "requires_review" | "awaiting_result"
-      since: string (date-time)
-    }[]
-    reasons: {
-      check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
-      code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
-      sentence: string
-    }[]
-  }
-  progress: {
-    passed: integer
-    total: integer
-    sections: {
-      section: "organization" | "sanctions" | "people" | "bank" | "review"
-      passed: integer
-      total: integer
-      waitingOn: "nonprofit" | "pollen" | null
-    }[]
-  }
-  invitation: {
-    id: string (uuid)
-    state: "sent" | "claimed"
-    sentAt: string (date-time)
-    lastSentAt: string (date-time)
-    stalledAt: string (date-time) | null
-    undelivered: {
-      method: "email" | "letter"
-      at: string (date-time)
-    } | null
-  } | null
-  letter: {
-    status: "offered" | "stalled" | "sent" | "withdrawn"
-    offeredAt: string (date-time)
-    stalledAt: string (date-time) | null
-    sentAt: string (date-time) | null
-  } | null
-  scan: {
-    status: "not_run" | "running" | "done"
-    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    scannedAt: string (date-time) | null
-    facts: {
-      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      value: string | null
-      title: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
-    contacts: {
-      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      value: string | null
-      title: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-      warning: "off_domain" | null
-    }[]
-    activeAsOf: string (date) | null
-  }
-  screening: {
-    status: "running" | "done" | "unavailable"
-    screenedAt: string (date-time) | null
-  }
-  extraChecks: ({
-    kind: "impermissible_benefit"
-    enabled: boolean
-    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
-    ranAt: string (date-time) | null
-    detail: ({
-      reason: "no_people_on_return" | null
-      checkedAgainst: {
-        form: string
-        taxPeriodEnd: string
-      } | null
-      matches: {
-        strength: "match" | "possible_match"
-        title: string | null
-        form: string
-        taxPeriodEnd: string
-      }[]
-    } | null) | null
-  } | {
-    kind: "adverse_media"
-    enabled: boolean
-    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
-    ranAt: string (date-time) | null
-    detail: {
-      hits: {
-        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
-        publishedOn: string (date) | null
-        url: string (uri)
-      }[]
-    } | null
-  })[]
-  metadata: { [key: string]: string }
-  createdAt: string (date-time)
-  updatedAt: string (date-time)
-}
-```
-
-Refuses: `no_such_kyn_request`, `screening_limit_reached`, and the engine's own refusals.
-
-### startRescreen
-
-As Pollen, once a sponsor has asked for a re-screen (F-A95, F-A96): for the nonprofit, and for the claimant once the open claim has a verified identity, reuses a screening under 24 hours old (or one under way), or starts one, and binds them to the re-screen.
-
-Params:
-
-```
-{
-  effectId: string (uuid)
-  outcome: {
-    kind: "answered"
-    reference: string
-  } | {
-    kind: "declined"
-    reason: {
-      code: string
-      sentence: string
-    }
-  }
-}
-```
-
-Answer:
-
-```
-{
-  rescreenId: string (uuid) | null
-  organizationScreeningId: string (uuid) | null
-  personScreeningId: string (uuid) | null
-}
-```
-
-Refuses: only with the engine's own refusals.
-
 ### decideClaimAfterRescreen
 
-As Pollen, once a re-screen's screenings have landed: decides the claim again, even a Verified one, so a possible match moves it to Review (F-A99). Then the re-screens waiting on it read done.
+As Pollen, once two operators confirmed a prohibited match on a nonprofit with an open claim (F-A99, F-A10): decides the claim again, even a Verified one, so it is Blocked.
 
 Params:
 
@@ -2843,7 +2642,6 @@ Answer:
 ```
 {
   lane: "Verified" | "Review" | "Blocked" | null
-  finished: integer
 }
 ```
 
