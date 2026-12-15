@@ -300,11 +300,11 @@ Pollen's signed note to a webhook endpoint that one KYN request changed, carryin
 _Avoid_: Notification, callback, push
 
 **Developer site**:
-Where developers with access read how to call Pollen's public API: `developers.pollengiving.com`. It holds only what is public. Pollen staff can read it, from `admin.`, and so can every member of a sponsor, from `sponsor.`, each holding a reader session. It is never indexed.
+Where developers read how to call Pollen's public API: Pollen's docs on Fern, public, with no sign-in ([ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key)). `docs.pollengiving.com` documents production; `docs-staging.pollengiving.com`, the team's, documents staging. It holds only what is public. Every link in Pollen to the API's docs goes to its environment's site. The site Pollen served itself ([ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify)) is retired: its host only redirects to the same page on Fern.
 _Avoid_: API docs (as a defined term), docs site, portal
 
 **Reader session**:
-The third kind of session, beside customer and staff sessions: it lets a person read the developer site and do nothing else. `sponsor.` or `admin.` hands it over with a single-use code, and it ends when the session it came from ends or, for a sponsor's member, when they are removed. Nobody signs in on the developer site itself.
+Retired with the developer site Pollen served itself ([ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key), amended 2026-12-14); its code and tables go in POL-304. It was the third kind of session, beside customer and staff sessions: it let a person read that site and do nothing else, handed over by `sponsor.` or `admin.` with a single-use code. Fern's site is public, so nothing replaces it.
 _Avoid_: Docs login, developer account
 
 **Internal catalogue**:
