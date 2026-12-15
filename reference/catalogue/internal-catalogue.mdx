@@ -4753,7 +4753,7 @@ Answer:
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
       since: string (date-time)
-    }[]
+    }[] | null
     reasons: {
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -5381,7 +5381,7 @@ Answer:
     name: string
     title?: string
     principal?: boolean
-  }[]
+  }[] | null
   lookup: {
     id: string (uuid)
     lookedUpAt: string (date-time)
@@ -5853,7 +5853,7 @@ Answer:
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
       since: string (date-time)
-    }[]
+    }[] | null
     reasons: {
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -6182,7 +6182,7 @@ Answer:
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
       since: string (date-time)
-    }[]
+    }[] | null
     reasons: {
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -7601,7 +7601,7 @@ Answer:
     name: string
     title?: string
     principal?: boolean
-  }[]
+  }[] | null
   invitations: {
     id: string (uuid)
     state: string
@@ -7666,7 +7666,7 @@ Answer:
     name: string
     title?: string
     principal?: boolean
-  }[]
+  }[] | null
   lookup: {
     id: string (uuid)
     lookedUpAt: string (date-time)
@@ -7805,7 +7805,7 @@ Answer:
     name: string
     title?: string
     principal?: boolean
-  }[]
+  }[] | null
   invitations: {
     id: string (uuid)
     state: string
@@ -7857,7 +7857,7 @@ Answer:
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
       since: string (date-time)
-    }[]
+    }[] | null
     reasons: {
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -7990,7 +7990,7 @@ Answer:
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
       since: string (date-time)
-    }[]
+    }[] | null
     reasons: {
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -8271,7 +8271,7 @@ Answer:
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
       since: string (date-time)
-    }[]
+    }[] | null
     reasons: {
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -8596,7 +8596,7 @@ Answer:
         name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
         outcome: "passed" | "requires_review" | "awaiting_result"
         since: string (date-time)
-      }[]
+      }[] | null
       reasons: {
         check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
         code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
