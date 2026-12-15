@@ -32,6 +32,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`setSponsorRail`](#setsponsorrail) | operator | operator | yes | yes | internal |
 | [`setSponsorApiAccess`](#setsponsorapiaccess) | operator | no | yes | yes | internal |
 | [`setSponsorFuzzyScans`](#setsponsorfuzzyscans) | operator | no | yes | yes | internal |
+| [`enableExtraCheck`](#enableextracheck) | operator | no | yes | yes | internal |
+| [`disableExtraCheck`](#disableextracheck) | operator | no | yes | yes | internal |
 | [`createFuzzyScan`](#createfuzzyscan) | sponsor admin, grants | no | no | no | `POST /v1/scans` (`createScan`) |
 | [`sendTestEmail`](#sendtestemail) | operator | no | no | no | internal |
 | [`recordTestEmailAnswer`](#recordtestemailanswer) | provider | no | no | no | internal |
@@ -755,6 +757,56 @@ Answer:
 ```
 
 Refuses: `fuzzy_scans_unchanged`, `no_such_sponsor`, and the engine's own refusals.
+
+### enableExtraCheck
+
+An operator turns an extra check on for a sponsor (F-A91): the impermissible-benefit check or adverse media. Every extra check is off until staff turn it on. Its KYN requests then show the check in `extraChecks`, beside the lane, which it never changes.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+  kind: "impermissible_benefit" | "adverse_media"
+}
+```
+
+Answer:
+
+```
+{
+  sponsorId: string (uuid)
+  kind: "impermissible_benefit" | "adverse_media"
+  enabled: boolean
+}
+```
+
+Refuses: `extra_check_already_on`, `no_such_sponsor`, and the engine's own refusals.
+
+### disableExtraCheck
+
+An operator turns an extra check off for a sponsor (F-A93). New runs are refused with `extra_check_not_enabled`; a run already going finishes, and the sponsor's past results stay visible on its KYN requests.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+  kind: "impermissible_benefit" | "adverse_media"
+}
+```
+
+Answer:
+
+```
+{
+  sponsorId: string (uuid)
+  kind: "impermissible_benefit" | "adverse_media"
+  enabled: boolean
+}
+```
+
+Refuses: `extra_check_already_off`, `no_such_sponsor`, and the engine's own refusals.
 
 ### createFuzzyScan
 
@@ -4320,6 +4372,17 @@ Answer:
     }[]
     activeAsOf: string (date) | null
   }
+  extraChecks: ({
+    kind: "impermissible_benefit"
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    ranAt: string (date-time) | null
+    detail: null
+  } | {
+    kind: "adverse_media"
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    ranAt: string (date-time) | null
+    detail: null
+  })[]
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -5163,6 +5226,17 @@ Answer:
     }[]
     activeAsOf: string (date) | null
   }
+  extraChecks: ({
+    kind: "impermissible_benefit"
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    ranAt: string (date-time) | null
+    detail: null
+  } | {
+    kind: "adverse_media"
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    ranAt: string (date-time) | null
+    detail: null
+  })[]
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -5303,6 +5377,17 @@ Answer:
     }[]
     activeAsOf: string (date) | null
   }
+  extraChecks: ({
+    kind: "impermissible_benefit"
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    ranAt: string (date-time) | null
+    detail: null
+  } | {
+    kind: "adverse_media"
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    ranAt: string (date-time) | null
+    detail: null
+  })[]
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -5708,7 +5793,7 @@ Refuses: `no_such_request`, and the engine's own refusals.
 
 ### sponsor
 
-One sponsor: its name, its rail, whether Pollen has turned on its API access and since when, whether it has turned on its fuzzy scans and since when, when it was added, and the name of the operator who added it.
+One sponsor: its name, its rail, whether Pollen has turned on its API access and since when, whether it has turned on its fuzzy scans and since when, which extra checks it has turned on and since when, when it was added, and the name of the operator who added it.
 
 Params:
 
@@ -5729,6 +5814,10 @@ Answer:
   apiAccessSince: string (date-time) | null
   fuzzyScans: boolean
   fuzzyScansSince: string (date-time) | null
+  extraChecks: {
+    kind: "impermissible_benefit" | "adverse_media"
+    since: string (date-time)
+  }[]
   addedAt: string (date-time)
   addedBy: string | null
 }
@@ -7165,6 +7254,17 @@ Answer:
     }[]
     activeAsOf: string (date) | null
   }
+  extraChecks: ({
+    kind: "impermissible_benefit"
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    ranAt: string (date-time) | null
+    detail: null
+  } | {
+    kind: "adverse_media"
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    ranAt: string (date-time) | null
+    detail: null
+  })[]
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -7301,6 +7401,17 @@ Answer:
       }[]
       activeAsOf: string (date) | null
     }
+    extraChecks: ({
+      kind: "impermissible_benefit"
+      status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      ranAt: string (date-time) | null
+      detail: null
+    } | {
+      kind: "adverse_media"
+      status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      ranAt: string (date-time) | null
+      detail: null
+    })[]
     metadata: { [key: string]: string }
     createdAt: string (date-time)
     updatedAt: string (date-time)
