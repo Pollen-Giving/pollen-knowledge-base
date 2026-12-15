@@ -6,6 +6,8 @@ title: "The re-screen and extra checks"
   Synced from [`docs/flows/extra-checks.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/flows/extra-checks.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
 </Note>
 
+_Amended 2026-12-15 ([ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)'s amendment): a sponsor can no longer ask for a re-screen, so steps 1–3 and 12 no longer happen. Steps 4–11 still describe a later screening at an invitation or before Verified, and the release gate's before each payment. Adverse media is now part of every KYN website scan, so steps 13–22 run inside [the website scan](website-scan.md): there is no switch (step 14 and step 22 no longer happen), no `adverse-media-runs` endpoint and no "Search news again", and the result shows as `scan.adverseMedia`, not in `extraChecks`. Steps 15–21 keep their rules. Impermissible benefit is on hold and unchanged._
+
 What happens after a sponsor asks for a re-screen on a KYN request, or for an extra check with a lifecycle. The re-screen is part of the one standard and can move the lane. An extra check is reported beside the lane and never moves it. The requirements are F-A90 to F-A119 in [docs/product/kyn.md](../product/kyn.md), and the decision is [ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen). Step numbers such as "main flow 21a" point to [KYN from a sponsor's lookup](kyn-from-sponsor-lookup.md). Terms are as in [GLOSSARY.md](/reference/glossary/index).
 
 The impermissible-benefit check has no lifecycle. It is answered in the same call that sends the names (F-A103 to F-A108), so it has no steps here.

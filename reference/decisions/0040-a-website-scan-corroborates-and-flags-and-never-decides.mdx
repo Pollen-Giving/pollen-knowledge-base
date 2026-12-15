@@ -6,6 +6,8 @@ title: "0040: A website scan corroborates and flags, and never decides"
   Synced from [`docs/adr/0040-a-website-scan-corroborates-and-flags-and-never-decides.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0040-a-website-scan-corroborates-and-flags-and-never-decides.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
 </Note>
 
+_Amended 2026-12-15 by [ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)'s amendment (Arjun): a KYN scan also searches the open web for news about the organization (adverse media), for every sponsor. See the section at the end._
+
 _Scope: MVP (the pilot), F-A34 to F-A89. Builds on [ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code) (rules versions), 0007 (who sees what), 0008 (the outbox and inbox), 0021 (API versions) and 0029 (providers). Amends [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests) (`createKynRequest` takes `scan`, `invite: "found_contact"` and `fromScan`, and refuses `found_contact_needs_scan` and `no_irs_match`), [ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) (a fourth event type, `scan.completed`) and [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence) (a "no" on a number the website contradicts is not an objection by itself). Grilled with Arjun on POL-292, 2026-12-11 to 14. The PRD is [PRD: Website scan for KYN](https://claude.ai/artifact/EcQiAh4sjYgWnYQa11eD91); the lifecycle is [docs/flows/website-scan.md](../flows/website-scan.md)._
 
 Pollen knows a nonprofit only from IRS records that run one to two years behind. So every claim's address needs an operator to show it is still current (flow 36), a domain that lapsed and was bought by someone else still passes the domain check (flow 25), and a sponsor with no contact for a nonprofit can't invite it. Daffodil compares a nonprofit's website with its 990 and treats the how-to-give page as the source of current contact details (Blue, 2026-12-10); Lisa Jericho and Gretchen Wolf named the missing contacts as their biggest onboarding pain (Nov 30). A website is current, but whoever holds the domain can edit it. We use it to corroborate and to flag, never as a source of facts.
@@ -51,3 +53,15 @@ Pollen knows a nonprofit only from IRS records that run one to two years behind.
 - Cost is about $0.02–0.05 a scan, estimated from list prices; at the 200-a-day cap, under $10 a day per sponsor.
 - Pollen stores named people from public websites. The privacy policy must cover it (POL-384).
 - ADRs 0036 and 0038 were scoped after the MVP; the dashboard already makes KYN requests (POL-307) and webhooks shipped (POL-245), and the scan's API parts are MVP with them.
+
+## Amended 2026-12-15: the KYN scan also searches the news
+
+Every KYN scan also searches the open web for news about the organization, through the same Anthropic setup with Anthropic's web search tool (F-A109 to F-A116; [ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)'s amendment; POL-438).
+
+- **What goes out.** Only the organization's legal name, and the city and state on its latest return, at most 5 searches a scan. Never a person's name, and nothing about a claimant or a sponsor (F-A87, F-A110).
+- **What is kept.** A hit is kept only if its URL is among the search tool's own results. It keeps its URL, publisher, published date and category, with no quote or summary.
+- **Who decides.** An operator works every hit as relevant or not relevant. It never decides the lane, the band or a flag, and no rules version reads it, just as the rest of the scan corroborates and never decides.
+- **When it runs.** It needs only the name, so it runs even when the latest return names no website. `scan: false` skips it, and a fuzzy scan never runs it.
+- **Reuse and visibility.** It is reused and shown with the scan it belongs to (F-A52, F-A68, F-A70), except that a search that ended `unavailable` is run again by the next request or claim that reuses the scan. While a newer scan runs, it reads `running` with no hits. Any change to it moves the change feed as a finished scan does.
+- **What a sponsor sees.** `scan.adverseMedia: { status, hits: [{ category, publishedOn, url }] }` (`publishedOn` a date or null; relevant hits only, newest first), with only relevant hits, and `in_review` while an operator still has hits to work.
+- **Retention.** Hits are deleted 12 months after the scan (F-A86, F-A116).

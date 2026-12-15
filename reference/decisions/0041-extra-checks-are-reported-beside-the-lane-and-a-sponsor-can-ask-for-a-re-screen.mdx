@@ -6,6 +6,8 @@ title: "0041: Extra checks are reported beside the lane, and a sponsor can ask f
   Synced from [`docs/adr/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
 </Note>
 
+_Amended by Arjun on 2026-12-15 (see the section at the end): a sponsor can no longer ask for a re-screen; adverse media is part of the website scan for every sponsor ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)), not an extra check; impermissible benefit is on hold. The decisions below are kept as they were made, and the amendment says which no longer hold._
+
 _Scope: MVP (the pilot), F-A90 to F-A119, except the release gate's use of the re-screen (F-A102), which waits for payments. Builds on [ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code) (rules versions), [ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties) (who sees what), [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox) (the outbox), [ADR 0012](/reference/decisions/0012-protected-columns-are-read-only-through-functions-that-log-the-read) and 0014 (protected data), [ADR 0021](/reference/decisions/0021-the-public-api-is-versioned-by-path-and-breaks-only-in-a-new-version) (API versions), [ADR 0022](/reference/decisions/0022-verification-stays-current-new-facts-re-sort-a-claim) (new facts re-sort a claim), [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery) (providers), [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests) (KYN requests), [ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) (webhooks) and [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides) (the website scan). Grilled with Arjun on POL-294, POL-295 and POL-296, 2026-12-14 and 15. Decisions marked "default" were taken on the recommendation, at Arjun's request, and are open to overrule in review. The PRD is "PRD: Sponsor extra checks, impermissible benefit, and the re-screen before a grant" (Claude Doc, linked from each issue)._
 
 Sponsors differ. Blue (2026-12-10) described DAF sponsors running anything from weeks of manual review to a rubber stamp, and recommended an impermissible-benefit check, adverse media and the SPLC hate-group list. Hannah (SVCF, the founders' call of 2026-12-09) said foundations want sanctions and adverse media checked right before a grant, not only at onboarding. Pollen has one standard and no tiers ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code)), and its rules are frozen code rather than settings, so a check one sponsor wants and another doesn't has had no home. And sanctions are screened at lookup, before each invitation and before Verified, then never again: re-screening waited on monitoring ([ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery), POL-108).
@@ -45,3 +47,39 @@ Paul's counterpoint, on the same call: large foundations may already run sanctio
 - `test/security/` gains a canary: a name sent to the impermissible-benefit check appears in no table, log or outbox row.
 - The staff console gains a switch per extra check on the sponsor page and an adverse-media queue. Re-screen hits use the claim's screening review.
 - The OpenAPI document gains three endpoints and two fields, all additions to v1.
+
+## Amended 2026-12-15: three decisions by Arjun
+
+Arjun decided these around 10:15 CT on 2026-12-15, after the first build. They replace the decisions above where they differ. The requirement IDs stay; kyn.md marks each changed row.
+
+- **No sponsor-triggered re-screen.** `POST /v1/kyn-requests/{id}/screenings`, the "Screen again" button, the 200-a-day limit and the per-sponsor re-screen rows are removed (POL-437). Nothing replaces them until payments. Screening runs at the lookup, before each invitation and before Verified, and the release gate will screen again before each payment (F-A102). What served those screenings stays:
+  - a fresh screening re-decides a Verified claim, so a possible match moves it to Review;
+  - Blocked takes two operators, through lookup reconciliation;
+  - a screening that fails every attempt re-decides nothing.
+
+  The KYN request keeps `screening: { status, screenedAt }`, read-only (F-A98): `screenedAt` from the lookup's screening and the Verified claimant's, and `unavailable` only when Pollen gave up on the lookup's screening, until a later lookup screens the nonprofit again; `screenedAt` keeps the last finished screening meanwhile (POL-437, #355). The migration that drops the re-screen rows marks any pending `rescreen` outbox effects dead. The decision "the re-screen is part of the standard" still describes those screenings. The decisions on the 24-hour reuse, the daily limit and the endpoint no longer hold.
+
+- **Adverse media is part of the website scan, for every sponsor** ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides), amended the same day; POL-438). It is no longer an extra check:
+  - there is no staff switch and no `adverse-media-runs` endpoint;
+  - every KYN scan also searches the news for the organization, with the scan's 30-day reuse, visibility and `scan: false` skip;
+  - the search runs even when the latest return names no website, since it needs only the organization's name;
+  - a fuzzy scan never searches the news.
+
+  Relevant hits show under the KYN request's scan, as `scan.adverseMedia: { status, hits: [{ category, publishedOn, url }] }` (`publishedOn` a date or null; relevant hits only, newest first) (the coordinator's decision; the field name is the POL-438 build's). They don't show under `extraChecks`. The guardrails above are unchanged:
+  - only the organization's legal name, city and state go out;
+  - only URLs the search returned, and at most 5 searches;
+  - an operator works every hit;
+  - the sponsor sees only relevant hits;
+  - hits are deleted after 12 months, and an unworked hit alerts after 2 working days;
+  - it never decides the lane.
+
+- **Impermissible benefit becomes the grant check** (Arjun, around 10:30 CT; POL-439, POL-440). One call before a grant, `POST /v1/kyn-requests/{id}/grant-checks`, sends the amount, the purpose text and the people recommending it. It is the only extra check, with its kind renamed from `impermissible_benefit` to `grant_check`, still switched on per sponsor by staff (the coordinator's default: it reuses the framework, and keeps the model's per-call cost opt-in). `POST …/benefit-checks` is removed. A grant check:
+  - compares the names, in code and in memory, with the people on the latest return and the quote-checked officers of the latest finished scan;
+  - reuses or starts the scan, for its adverse media;
+  - has the model classify the purpose text alone into a category of likely benefit (tickets, membership benefits, tuition, a personal pledge, goods or services, political or lobbying), keeping the matched phrase only if it is in the text.
+
+  It answers 201 with the grant check (`id`, `status` `running` until done, the caller's `metadata`). `GET /v1/kyn-requests/{id}/grant-checks/{checkId}` reads one, the sponsor's own only, and the `extraChecks` entry echoes the latest one's `id` and `metadata`, so two checks close together never hide each other. It reports findings with no name and no position, and never changes the lane.
+  - **Names are still never stored.** The coordinator's default held them sealed for up to 24 hours when the scan was still running, to compare once it finished. That is overruled: Arjun's answer to Q8 was that names are never stored, and a grant check usually comes long after the KYN request's own scan has finished. So the names are compared with the latest finished scan at the call, and `checkedAgainst.scannedAt` says which.
+  - **The purpose text is held sealed** ([ADR 0014](/reference/decisions/0014-protected-data-is-ciphertext-under-an-app-held-key)) until the screen answers, at most 24 hours, because the call goes through the outbox ([ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)). The matched phrase is kept sealed for 30 days. This is new personal data and needs Arjun's yes. It is an open question in kyn.md.
+
+Why: Paul's counterpoint (Dec 9) applies most to a re-screen a sponsor has to remember to trigger, and least to a check every sponsor gets without asking. Adverse media costs little more inside a scan that already runs, and putting it there removes a switch and an endpoint.
