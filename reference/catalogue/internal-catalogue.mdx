@@ -1009,6 +1009,23 @@ Answer:
     status: "not_applicable"
     reason: "no_irs_record"
   }
+  activity?: {
+    status: "running"
+  } | {
+    status: "done"
+    lastKnownAt: string (date) | null
+    signals: {
+      source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+      kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+      date: string (date)
+      url: string | null
+    }[]
+    checked: {
+      source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+      outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+      checkedAt: string (date-time) | null
+    }[]
+  }
   requestedAt?: string (date-time)
 }
 ```
@@ -2922,14 +2939,45 @@ Params:
       registration: {
         kind: "registered"
         registeredAt: string (date-time)
+        lastChangedAt?: string (date-time)
       } | {
         kind: "unregistered"
       } | {
         kind: "unknown"
       }
+      siteDates?: {
+        sitemap: {
+          outcome: "found" | "nothing" | "blocked"
+          url?: string
+          date?: string
+          checkedAt: string (date-time)
+        }
+        feed: {
+          outcome: "found" | "nothing" | "blocked"
+          url?: string
+          date?: string
+          checkedAt: string (date-time)
+        }
+      }
     }
     phoneIndexes: (string | null)[]
     mode?: "fake" | "sandbox" | "live"
+    activity?: {
+      certificates?: {
+        outcome: "found" | "nothing" | "blocked"
+        checkedAt: string (date-time)
+        issuedAt?: string (date-time)
+        url?: string
+      }
+      archive?: {
+        outcome: "found" | "nothing" | "blocked"
+        checkedAt: string (date-time)
+        capturedAt?: string (date-time)
+        captureUrl?: string
+        changedAt?: string (date-time)
+        changeUrl?: string
+      }
+    }
   }
 }
 ```
@@ -4911,6 +4959,23 @@ Answer:
       status: "not_applicable"
       reason: "no_irs_record"
     }
+    activity?: {
+      status: "running"
+    } | {
+      status: "done"
+      lastKnownAt: string (date) | null
+      signals: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+        date: string (date)
+        url: string | null
+      }[]
+      checked: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+        checkedAt: string (date-time) | null
+      }[]
+    }
     requestedAt?: string (date-time)
   }
   screening: {
@@ -5993,6 +6058,23 @@ Answer:
       status: "not_applicable"
       reason: "no_irs_record"
     }
+    activity?: {
+      status: "running"
+    } | {
+      status: "done"
+      lastKnownAt: string (date) | null
+      signals: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+        date: string (date)
+        url: string | null
+      }[]
+      checked: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+        checkedAt: string (date-time) | null
+      }[]
+    }
     requestedAt?: string (date-time)
   }
   screening: {
@@ -6303,6 +6385,23 @@ Answer:
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
+    }
+    activity?: {
+      status: "running"
+    } | {
+      status: "done"
+      lastKnownAt: string (date) | null
+      signals: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+        date: string (date)
+        url: string | null
+      }[]
+      checked: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+        checkedAt: string (date-time) | null
+      }[]
     }
     requestedAt?: string (date-time)
   }
@@ -8375,6 +8474,23 @@ Answer:
       status: "not_applicable"
       reason: "no_irs_record"
     }
+    activity?: {
+      status: "running"
+    } | {
+      status: "done"
+      lastKnownAt: string (date) | null
+      signals: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+        date: string (date)
+        url: string | null
+      }[]
+      checked: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+        checkedAt: string (date-time) | null
+      }[]
+    }
     requestedAt?: string (date-time)
   }
   screening: {
@@ -8681,6 +8797,23 @@ Answer:
       } | {
         status: "not_applicable"
         reason: "no_irs_record"
+      }
+      activity?: {
+        status: "running"
+      } | {
+        status: "done"
+        lastKnownAt: string (date) | null
+        signals: {
+          source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+          kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+          date: string (date)
+          url: string | null
+        }[]
+        checked: {
+          source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+          outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+          checkedAt: string (date-time) | null
+        }[]
       }
       requestedAt?: string (date-time)
     }
@@ -9278,6 +9411,23 @@ Answer:
   } | {
     status: "not_applicable"
     reason: "no_irs_record"
+  }
+  activity?: {
+    status: "running"
+  } | {
+    status: "done"
+    lastKnownAt: string (date) | null
+    signals: {
+      source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+      kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+      date: string (date)
+      url: string | null
+    }[]
+    checked: {
+      source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+      outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+      checkedAt: string (date-time) | null
+    }[]
   }
   requestedAt?: string (date-time)
 }
