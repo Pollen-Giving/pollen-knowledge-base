@@ -37,6 +37,21 @@ The nonprofit is screened when a sponsor looks it up, before any invitation goes
 
 Any possible match goes to an operator before anything moves on, and a match on the person acting holds that claim. A later clean search or the passing of time never lifts a hold or a confirmed prohibition. Only an operator's finding, backed by evidence from the list, can confirm a prohibited match or clear a false positive, and a confirmed match stops the flow. A provider's score alone never does. A clearance attests that the operator reviewed every returned candidate. The sponsor sees a standard message about the outcome. An incomplete search stays pending and is retried. Only a complete search of both lists with no candidates counts as clear. The nonprofit's standing comes from **organization records**: dated facts from the IRS files, state registries and sanctions lists, planned to be refreshed nightly. Before every release, the release gate requires sanctions and standing to be freshly checked. A nonprofit whose tax-exempt status is revoked is stopped by the gate after the next refresh.
 
+### Re-screens and extra checks
+
+A sponsor can ask for a **re-screen** of its KYN request, for example before a grant: a fresh sanctions screening of the nonprofit, and of the person acting for it once a claim has a verified identity. It is part of the one standard, free, and a screening under 24 hours old is reused. A sponsor gets at most 200 a day (a default). A possible match is new evidence, so the rules decide again: even a Verified claim goes to Review while an operator works the candidate, and a confirmed prohibited match goes to Blocked. A re-screen that fails every attempt changes nothing and reads `unavailable`. Operators hear of it through the exhausted-effect alert, and the sponsor can ask again. Each request shows `screening: { status, screenedAt }`, drawn from its own sponsor's re-screens only, so no sponsor can tell that another one looked.
+
+Pollen staff can also turn on **extra checks** for one sponsor: impermissible benefit and adverse media. They are reported beside the lane, in `extraChecks` on the KYN request, and never change it. The lane stays one standard.
+
+- **Impermissible benefit.** The sponsor sends the names of up to 20 donors or advisors. Pollen compares them in memory with the people on the nonprofit's latest return and answers in the same call. The names are never stored and never sent to a provider. A return with no people reads `unavailable`, never `clear`. The sponsor decides what a match means.
+- **Adverse media.** Pollen searches the open web for news about the organization, never a person. An operator reads every hit, and a sponsor sees only the ones the operator marks relevant, with a category.
+
+The impermissible-benefit and adverse-media endpoints, the re-screen endpoint and the `extraChecks` field are specified in [ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen); the build is in progress. The SPLC hate-group list is not offered until counsel decides.
+
+<Info>
+  Not written down yet: whether extra checks are priced (Paul's question). The pilot has no price. ADR 0041 calls several of its settings defaults open to overrule in review.
+</Info>
+
 <Info>
   Not written down yet: how fresh a sanctions or standing check must be at release. The release gate's interface will set it. The OpenSanctions screening is a trial: it stays out of production until Pollen approves its calibration and the operator process for reviewing matches.
 </Info>

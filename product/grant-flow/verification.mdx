@@ -124,7 +124,7 @@ A decision is the rules' answer on a claim at one moment: its lane, route and re
 
 Operators work claims in Review, but they add evidence, never lanes: a finding at a step, or their check of the evidence. Then the rules decide again. See [Review](/product/trust-and-safety/review).
 
-Verification is meant to stay current: new facts, such as a sanctions listing or an IRS revocation, would re-sort the claim ([ADR 0022](/reference/decisions/0022-verification-stays-current-new-facts-re-sort-a-claim)). That monitoring waits until after the MVP. Until then a Verified claim is re-sorted only by a new rules version.
+Verification is meant to stay current: new facts, such as a sanctions listing or an IRS revocation, would re-sort the claim ([ADR 0022](/reference/decisions/0022-verification-stays-current-new-facts-re-sort-a-claim)). Monitoring Pollen starts on its own waits until after the MVP. The exception is a re-screen a sponsor asks for ([ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)): a possible match re-sorts even a Verified claim to Review. Otherwise a Verified claim is re-sorted only by a new rules version.
 
 ## What the nonprofit sees
 
