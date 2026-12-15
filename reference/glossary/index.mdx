@@ -59,7 +59,7 @@ A person's request to act for a nonprofit in Pollen and to receive its grants in
 _Avoid_: Application, enrollment, signup
 
 **Evidence**:
-A fact recorded on a claim and never edited: a person check, a bank ownership match, a match with a prior payment, a redeemed mailed code, a redeemed phone code, an IRS letter, a domain record, a recent-change signal, a monitoring result, or an operator's finding. The rules read only evidence. A person check's evidence is its outcome and the vendor's reference, never the ID images. An operator corrects their own finding with an amendment that names it: the earlier finding is kept and stops counting, and the amendment is still the same operator's. An operator's final check records the claim it was made on (claimant, verified identity, EIN, exact account, screenings, and the IRS records, filing and domain it rests on, with the address and mailed code on the mail route, or the phone code and its number on the phone route) and every piece of evidence they ticked; it counts only while those are still the claim's.
+A fact recorded on a claim and never edited: a person check, a bank ownership match, a match with a prior payment, a redeemed mailed code, a redeemed phone code, an IRS letter, a domain record, a recent-change signal, a website scan's corroboration or flag, a monitoring result, or an operator's finding. The rules read only evidence. A person check's evidence is its outcome and the vendor's reference, never the ID images. An operator corrects their own finding with an amendment that names it: the earlier finding is kept and stops counting, and the amendment is still the same operator's. An operator's final check records the claim it was made on (claimant, verified identity, EIN, exact account, screenings, and the IRS records, filing and domain it rests on, with the address and mailed code on the mail route, or the phone code and its number on the phone route) and every piece of evidence they ticked; it counts only while those are still the claim's.
 _Avoid_: Proof, check result
 
 **Mailed code**:
@@ -91,12 +91,32 @@ The lookup a sponsor's next look at a nonprofit gets instead of a new one: its l
 _Avoid_: Latest lookup, cached lookup
 
 **Invitation**:
-A sponsor's request that a nonprofit claim itself in Pollen, started by looking the nonprofit up. The sponsor chooses one contact and sends either one email to one address or one letter to one postal destination. Officers' emails wait for a source (POL-100). An invitation is never evidence, and its letter is not a mailed code.
+A sponsor's request that a nonprofit claim itself in Pollen, started by looking the nonprofit up. The sponsor chooses one contact and sends either one email to one address or one letter to one postal destination. Officers' emails wait for a source (POL-100); a sponsor can pick a found contact, or opt in to inviting the top one ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)). An invitation is never evidence, and its letter is not a mailed code.
 _Avoid_: Invite, outreach, member invitation (for this meaning)
 
 **KYN request**:
 A sponsor's request, through the public API, that a nonprofit be verified: one record per request, with the sponsor's own metadata. It sends an invitation only when the nonprofit has none and no claim; otherwise it follows the invitation a sponsor already sent and the one claim, so several sponsors' requests for one nonprofit share one invitation and one verification. It reads the nonprofit's eligibility from the sponsor's latest lookup. Never evidence, and never an invitation itself ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)).
 _Avoid_: Verification request, KYC request, application
+
+**Website scan**:
+Pollen reading one nonprofit's website, and the main social profiles that site links to, and comparing what it finds with the latest return ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)). It starts only at the domain on the latest return. It can corroborate a fact Pollen already holds, such as the address being still current, or raise a flag that holds a claim in Review; it never adds a new fact as evidence, passes a check by itself or blocks a claim. Each fact keeps its page, fetch time and exact quote.
+_Avoid_: Scrape, crawl, web check
+
+**Scan band**:
+The one word that sums up a website scan: Corroborated, Partial, Conflicting or Unreadable, never a number ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)). The rules read a scan's facts, never its band.
+_Avoid_: Score, confidence score, grade
+
+**Lapsed-domain flag**:
+A website scan's finding that the domain on the latest return may no longer be the nonprofit's: the site is parked, for sale or about another organization, or the domain is unregistered or was registered after the return was filed. The domain check then takes its mismatch path ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)).
+_Avoid_: Bad domain, expired website
+
+**Found contact**:
+An email, postal address or phone number a website scan found, ranked how-to-give page, contact page, other pages, then the latest return. A sponsor can pick one for an invitation, or opt in to inviting the top one. A found contact is never evidence, and a phone number found only on the website is never called ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)).
+_Avoid_: Scraped contact, lead
+
+**Fuzzy scan**:
+A sponsor's search for a nonprofit by what it knows (name, domain, address, EIN if known): it answers with IRS candidates, each Exact, Strong, Possible or None, and scans the domain sent. It never feeds a claim; the sponsor can start a KYN request from a candidate ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)).
+_Avoid_: Search, lookup (a lookup is by EIN)
 
 **Section review**:
 A sponsor's own record that someone on its team has looked at one section of a nonprofit's KYN report: who and when, shared with the team and never with another sponsor. When what the section shows changes, as on a new lookup or as the claim moves on, the section reads as changed until someone reviews it again. It never touches the lane or Verified, and is not the Review lane (POL-315).
