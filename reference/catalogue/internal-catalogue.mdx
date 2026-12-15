@@ -839,33 +839,39 @@ Answer:
 
 ```
 {
-  id: string (uuid) | null
+  id?: string (uuid)
   status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
-  notRunReason: "scan_off" | "test_mode" | "not_started" | null
-  nonprofit: {
+  notRunReason?: "scan_off" | "test_mode" | "not_started"
+  next?: {
+    action: "choose_candidate" | "refine_search" | "wait" | "none"
+    sentence: string
+    retryAfter?: integer
+    waitingFor?: ("website_read" | "news_search")[]
+  }
+  nonprofit?: {
     ein: string
     name: string
-  } | null
-  candidates: {
+  }
+  candidates?: {
     match: "exact" | "strong" | "possible" | "none"
     ein?: string
     name?: string
     matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
     conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
   }[]
-  domain: {
+  domain?: {
     name: string | null
     source: "return"
     status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
     redirectsTo: string | null
-  } | null
-  officers: {
+  }
+  officers?: {
     name: string
     title: string | null
     url: string
     matchesReturn: boolean
-  }[] | null
-  contacts: {
+  }[]
+  contacts?: {
     emails: {
       value: string
       url: string
@@ -887,8 +893,8 @@ Answer:
       result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
       warning: "off_domain" | null
     }[]
-  } | null
-  adverseMedia: {
+  }
+  adverseMedia?: {
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
     searchedAt: string (date-time) | null
     searches: integer | null
@@ -903,18 +909,25 @@ Answer:
       url: string
     }[] | null
   }
-  band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-  activeAsOf: string (date) | null
-  facts: {
+  pages?: {
+    url: string
+    page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+    fetchedAt: string (date-time) | null
+    result: "read" | "couldnt_read"
+    redirectsTo: string | null
+  }[]
+  band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+  activeAsOf?: string (date) | null
+  facts?: {
     kind: "mission" | "social_profile" | "dated_post"
     value: string | null
     postedOn: string (date) | null
     url: string
     page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
     fetchedAt: string (date-time) | null
-  }[] | null
-  requestedAt: string (date-time) | null
-  finishedAt: string (date-time) | null
+  }[]
+  requestedAt?: string (date-time)
+  finishedAt?: string (date-time) | null
 }
 ```
 
@@ -4564,33 +4577,39 @@ Answer:
     sentAt: string (date-time) | null
   } | null
   scan: {
-    id: string (uuid) | null
+    id?: string (uuid)
     status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
-    notRunReason: "scan_off" | "test_mode" | "not_started" | null
-    nonprofit: {
+    notRunReason?: "scan_off" | "test_mode" | "not_started"
+    next?: {
+      action: "choose_candidate" | "refine_search" | "wait" | "none"
+      sentence: string
+      retryAfter?: integer
+      waitingFor?: ("website_read" | "news_search")[]
+    }
+    nonprofit?: {
       ein: string
       name: string
-    } | null
-    candidates: {
+    }
+    candidates?: {
       match: "exact" | "strong" | "possible" | "none"
       ein?: string
       name?: string
       matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
       conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
     }[]
-    domain: {
+    domain?: {
       name: string | null
       source: "return"
       status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
       redirectsTo: string | null
-    } | null
-    officers: {
+    }
+    officers?: {
       name: string
       title: string | null
       url: string
       matchesReturn: boolean
-    }[] | null
-    contacts: {
+    }[]
+    contacts?: {
       emails: {
         value: string
         url: string
@@ -4612,8 +4631,8 @@ Answer:
         result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
         warning: "off_domain" | null
       }[]
-    } | null
-    adverseMedia: {
+    }
+    adverseMedia?: {
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
       searchedAt: string (date-time) | null
       searches: integer | null
@@ -4628,18 +4647,25 @@ Answer:
         url: string
       }[] | null
     }
-    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    activeAsOf: string (date) | null
-    facts: {
+    pages?: {
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+      fetchedAt: string (date-time) | null
+      result: "read" | "couldnt_read"
+      redirectsTo: string | null
+    }[]
+    band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    activeAsOf?: string (date) | null
+    facts?: {
       kind: "mission" | "social_profile" | "dated_post"
       value: string | null
       postedOn: string (date) | null
       url: string
       page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
       fetchedAt: string (date-time) | null
-    }[] | null
-    requestedAt: string (date-time) | null
-    finishedAt: string (date-time) | null
+    }[]
+    requestedAt?: string (date-time)
+    finishedAt?: string (date-time) | null
   }
   screening: {
     status: "running" | "done" | "unavailable"
@@ -5553,33 +5579,39 @@ Answer:
     sentAt: string (date-time) | null
   } | null
   scan: {
-    id: string (uuid) | null
+    id?: string (uuid)
     status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
-    notRunReason: "scan_off" | "test_mode" | "not_started" | null
-    nonprofit: {
+    notRunReason?: "scan_off" | "test_mode" | "not_started"
+    next?: {
+      action: "choose_candidate" | "refine_search" | "wait" | "none"
+      sentence: string
+      retryAfter?: integer
+      waitingFor?: ("website_read" | "news_search")[]
+    }
+    nonprofit?: {
       ein: string
       name: string
-    } | null
-    candidates: {
+    }
+    candidates?: {
       match: "exact" | "strong" | "possible" | "none"
       ein?: string
       name?: string
       matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
       conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
     }[]
-    domain: {
+    domain?: {
       name: string | null
       source: "return"
       status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
       redirectsTo: string | null
-    } | null
-    officers: {
+    }
+    officers?: {
       name: string
       title: string | null
       url: string
       matchesReturn: boolean
-    }[] | null
-    contacts: {
+    }[]
+    contacts?: {
       emails: {
         value: string
         url: string
@@ -5601,8 +5633,8 @@ Answer:
         result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
         warning: "off_domain" | null
       }[]
-    } | null
-    adverseMedia: {
+    }
+    adverseMedia?: {
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
       searchedAt: string (date-time) | null
       searches: integer | null
@@ -5617,18 +5649,25 @@ Answer:
         url: string
       }[] | null
     }
-    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    activeAsOf: string (date) | null
-    facts: {
+    pages?: {
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+      fetchedAt: string (date-time) | null
+      result: "read" | "couldnt_read"
+      redirectsTo: string | null
+    }[]
+    band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    activeAsOf?: string (date) | null
+    facts?: {
       kind: "mission" | "social_profile" | "dated_post"
       value: string | null
       postedOn: string (date) | null
       url: string
       page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
       fetchedAt: string (date-time) | null
-    }[] | null
-    requestedAt: string (date-time) | null
-    finishedAt: string (date-time) | null
+    }[]
+    requestedAt?: string (date-time)
+    finishedAt?: string (date-time) | null
   }
   screening: {
     status: "running" | "done" | "unavailable"
@@ -5767,33 +5806,39 @@ Answer:
     sentAt: string (date-time) | null
   } | null
   scan: {
-    id: string (uuid) | null
+    id?: string (uuid)
     status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
-    notRunReason: "scan_off" | "test_mode" | "not_started" | null
-    nonprofit: {
+    notRunReason?: "scan_off" | "test_mode" | "not_started"
+    next?: {
+      action: "choose_candidate" | "refine_search" | "wait" | "none"
+      sentence: string
+      retryAfter?: integer
+      waitingFor?: ("website_read" | "news_search")[]
+    }
+    nonprofit?: {
       ein: string
       name: string
-    } | null
-    candidates: {
+    }
+    candidates?: {
       match: "exact" | "strong" | "possible" | "none"
       ein?: string
       name?: string
       matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
       conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
     }[]
-    domain: {
+    domain?: {
       name: string | null
       source: "return"
       status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
       redirectsTo: string | null
-    } | null
-    officers: {
+    }
+    officers?: {
       name: string
       title: string | null
       url: string
       matchesReturn: boolean
-    }[] | null
-    contacts: {
+    }[]
+    contacts?: {
       emails: {
         value: string
         url: string
@@ -5815,8 +5860,8 @@ Answer:
         result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
         warning: "off_domain" | null
       }[]
-    } | null
-    adverseMedia: {
+    }
+    adverseMedia?: {
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
       searchedAt: string (date-time) | null
       searches: integer | null
@@ -5831,18 +5876,25 @@ Answer:
         url: string
       }[] | null
     }
-    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    activeAsOf: string (date) | null
-    facts: {
+    pages?: {
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+      fetchedAt: string (date-time) | null
+      result: "read" | "couldnt_read"
+      redirectsTo: string | null
+    }[]
+    band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    activeAsOf?: string (date) | null
+    facts?: {
       kind: "mission" | "social_profile" | "dated_post"
       value: string | null
       postedOn: string (date) | null
       url: string
       page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
       fetchedAt: string (date-time) | null
-    }[] | null
-    requestedAt: string (date-time) | null
-    finishedAt: string (date-time) | null
+    }[]
+    requestedAt?: string (date-time)
+    finishedAt?: string (date-time) | null
   }
   screening: {
     status: "running" | "done" | "unavailable"
@@ -7708,33 +7760,39 @@ Answer:
     sentAt: string (date-time) | null
   } | null
   scan: {
-    id: string (uuid) | null
+    id?: string (uuid)
     status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
-    notRunReason: "scan_off" | "test_mode" | "not_started" | null
-    nonprofit: {
+    notRunReason?: "scan_off" | "test_mode" | "not_started"
+    next?: {
+      action: "choose_candidate" | "refine_search" | "wait" | "none"
+      sentence: string
+      retryAfter?: integer
+      waitingFor?: ("website_read" | "news_search")[]
+    }
+    nonprofit?: {
       ein: string
       name: string
-    } | null
-    candidates: {
+    }
+    candidates?: {
       match: "exact" | "strong" | "possible" | "none"
       ein?: string
       name?: string
       matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
       conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
     }[]
-    domain: {
+    domain?: {
       name: string | null
       source: "return"
       status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
       redirectsTo: string | null
-    } | null
-    officers: {
+    }
+    officers?: {
       name: string
       title: string | null
       url: string
       matchesReturn: boolean
-    }[] | null
-    contacts: {
+    }[]
+    contacts?: {
       emails: {
         value: string
         url: string
@@ -7756,8 +7814,8 @@ Answer:
         result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
         warning: "off_domain" | null
       }[]
-    } | null
-    adverseMedia: {
+    }
+    adverseMedia?: {
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
       searchedAt: string (date-time) | null
       searches: integer | null
@@ -7772,18 +7830,25 @@ Answer:
         url: string
       }[] | null
     }
-    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    activeAsOf: string (date) | null
-    facts: {
+    pages?: {
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+      fetchedAt: string (date-time) | null
+      result: "read" | "couldnt_read"
+      redirectsTo: string | null
+    }[]
+    band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    activeAsOf?: string (date) | null
+    facts?: {
       kind: "mission" | "social_profile" | "dated_post"
       value: string | null
       postedOn: string (date) | null
       url: string
       page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
       fetchedAt: string (date-time) | null
-    }[] | null
-    requestedAt: string (date-time) | null
-    finishedAt: string (date-time) | null
+    }[]
+    requestedAt?: string (date-time)
+    finishedAt?: string (date-time) | null
   }
   screening: {
     status: "running" | "done" | "unavailable"
@@ -7918,33 +7983,39 @@ Answer:
       sentAt: string (date-time) | null
     } | null
     scan: {
-      id: string (uuid) | null
+      id?: string (uuid)
       status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
-      notRunReason: "scan_off" | "test_mode" | "not_started" | null
-      nonprofit: {
+      notRunReason?: "scan_off" | "test_mode" | "not_started"
+      next?: {
+        action: "choose_candidate" | "refine_search" | "wait" | "none"
+        sentence: string
+        retryAfter?: integer
+        waitingFor?: ("website_read" | "news_search")[]
+      }
+      nonprofit?: {
         ein: string
         name: string
-      } | null
-      candidates: {
+      }
+      candidates?: {
         match: "exact" | "strong" | "possible" | "none"
         ein?: string
         name?: string
         matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
         conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
       }[]
-      domain: {
+      domain?: {
         name: string | null
         source: "return"
         status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
         redirectsTo: string | null
-      } | null
-      officers: {
+      }
+      officers?: {
         name: string
         title: string | null
         url: string
         matchesReturn: boolean
-      }[] | null
-      contacts: {
+      }[]
+      contacts?: {
         emails: {
           value: string
           url: string
@@ -7966,8 +8037,8 @@ Answer:
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
         }[]
-      } | null
-      adverseMedia: {
+      }
+      adverseMedia?: {
         status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
         searchedAt: string (date-time) | null
         searches: integer | null
@@ -7982,18 +8053,25 @@ Answer:
           url: string
         }[] | null
       }
-      band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-      activeAsOf: string (date) | null
-      facts: {
+      pages?: {
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+        fetchedAt: string (date-time) | null
+        result: "read" | "couldnt_read"
+        redirectsTo: string | null
+      }[]
+      band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      activeAsOf?: string (date) | null
+      facts?: {
         kind: "mission" | "social_profile" | "dated_post"
         value: string | null
         postedOn: string (date) | null
         url: string
         page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
         fetchedAt: string (date-time) | null
-      }[] | null
-      requestedAt: string (date-time) | null
-      finishedAt: string (date-time) | null
+      }[]
+      requestedAt?: string (date-time)
+      finishedAt?: string (date-time) | null
     }
     screening: {
       status: "running" | "done" | "unavailable"
@@ -8403,7 +8481,7 @@ Refuses: `no_such_scan`, and the engine's own refusals.
 
 ### fuzzyScan
 
-One of your scans: by the id `POST /v1/scans` gave, or the id a KYN request's `scan` carries. While `running`, its lists are null; once `done`, it shows the domain on the nonprofit's latest tax return and its status, the officers, contacts and other facts the site gives, the band, the active-as-of date, and the news search. `needs_choice` and `no_match` list the candidates and read no site. A scan record of yours from `POST /v1/scans` reads only with a key of the mode that made it. The KYN scan underneath is the nonprofit's, shown to you whichever of your keys asks, as your KYN requests show it. Your own scan record is deleted after 30 days.
+One of your scans: by the id `POST /v1/scans` gave, or the id a KYN request's `scan` carries. Only once `done` does it carry the result: it shows the domain on the nonprofit's latest tax return and its status, the officers, contacts and other facts the site gives, the band, the active-as-of date, and the news search. Until then, `next` says what to do: `needs_choice` and `no_match` list the candidates, read no site, and say how to go on; `running` says what is still running and when to read again. A scan record of yours from `POST /v1/scans` reads only with a key of the mode that made it. The KYN scan underneath is the nonprofit's, shown to you whichever of your keys asks, as your KYN requests show it. Your own scan record is deleted after 30 days.
 
 Params:
 
@@ -8417,33 +8495,39 @@ Answer:
 
 ```
 {
-  id: string (uuid) | null
+  id?: string (uuid)
   status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
-  notRunReason: "scan_off" | "test_mode" | "not_started" | null
-  nonprofit: {
+  notRunReason?: "scan_off" | "test_mode" | "not_started"
+  next?: {
+    action: "choose_candidate" | "refine_search" | "wait" | "none"
+    sentence: string
+    retryAfter?: integer
+    waitingFor?: ("website_read" | "news_search")[]
+  }
+  nonprofit?: {
     ein: string
     name: string
-  } | null
-  candidates: {
+  }
+  candidates?: {
     match: "exact" | "strong" | "possible" | "none"
     ein?: string
     name?: string
     matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
     conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
   }[]
-  domain: {
+  domain?: {
     name: string | null
     source: "return"
     status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
     redirectsTo: string | null
-  } | null
-  officers: {
+  }
+  officers?: {
     name: string
     title: string | null
     url: string
     matchesReturn: boolean
-  }[] | null
-  contacts: {
+  }[]
+  contacts?: {
     emails: {
       value: string
       url: string
@@ -8465,8 +8549,8 @@ Answer:
       result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
       warning: "off_domain" | null
     }[]
-  } | null
-  adverseMedia: {
+  }
+  adverseMedia?: {
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
     searchedAt: string (date-time) | null
     searches: integer | null
@@ -8481,18 +8565,25 @@ Answer:
       url: string
     }[] | null
   }
-  band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-  activeAsOf: string (date) | null
-  facts: {
+  pages?: {
+    url: string
+    page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+    fetchedAt: string (date-time) | null
+    result: "read" | "couldnt_read"
+    redirectsTo: string | null
+  }[]
+  band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+  activeAsOf?: string (date) | null
+  facts?: {
     kind: "mission" | "social_profile" | "dated_post"
     value: string | null
     postedOn: string (date) | null
     url: string
     page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
     fetchedAt: string (date-time) | null
-  }[] | null
-  requestedAt: string (date-time) | null
-  finishedAt: string (date-time) | null
+  }[]
+  requestedAt?: string (date-time)
+  finishedAt?: string (date-time) | null
 }
 ```
 
