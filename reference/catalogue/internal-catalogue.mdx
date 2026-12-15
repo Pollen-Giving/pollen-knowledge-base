@@ -31,6 +31,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`addSponsor`](#addsponsor) | operator | no | no | no | internal |
 | [`setSponsorRail`](#setsponsorrail) | operator | operator | yes | yes | internal |
 | [`setSponsorApiAccess`](#setsponsorapiaccess) | operator | no | yes | yes | internal |
+| [`setSponsorFuzzyScans`](#setsponsorfuzzyscans) | operator | no | yes | yes | internal |
+| [`createFuzzyScan`](#createfuzzyscan) | sponsor admin, grants | no | no | no | `POST /v1/scans` (`createScan`) |
 | [`sendTestEmail`](#sendtestemail) | operator | no | no | no | internal |
 | [`recordTestEmailAnswer`](#recordtestemailanswer) | provider | no | no | no | internal |
 | [`recordTestEmailDelivery`](#recordtestemaildelivery) | provider | no | no | no | internal |
@@ -98,7 +100,9 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`startQueuedWebsiteScan`](#startqueuedwebsitescan) | provider | no | no | no | internal |
 | [`recordSiteReading`](#recordsitereading) | provider | no | no | no | internal |
 | [`retrySiteReading`](#retrysitereading) | job | no | no | no | internal |
+| [`judgeNeverRead`](#judgeneverread) | job | no | no | no | internal |
 | [`reviewScanFlag`](#reviewscanflag) | operator | no | yes | yes | internal |
+| [`eraseScanReviewNote`](#erasescanreviewnote) | operator | no | yes | yes | internal |
 | [`recordIrsRelease`](#recordirsrelease) | job | no | no | no | internal |
 | [`loadOrganizationRecords`](#loadorganizationrecords) | job | no | no | no | internal |
 | [`finishIrsRelease`](#finishirsrelease) | job | no | no | no | internal |
@@ -232,6 +236,7 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`sponsorWebhookDeliveries`](#sponsorwebhookdeliveries) | no | internal |
 | [`sanctionsScreening`](#sanctionsscreening) | no | internal |
 | [`websiteScan`](#websitescan) | no | internal |
+| [`fuzzyScan`](#fuzzyscan) | no | `GET /v1/scans/{id}` (`getScan`) |
 | [`claimsToReview`](#claimstoreview) | no | internal |
 | [`claimantName`](#claimantname) | yes | internal |
 | [`claimHistory`](#claimhistory) | no | internal |
@@ -726,6 +731,84 @@ Answer:
 ```
 
 Refuses: `api_access_unchanged`, `no_such_sponsor`, and the engine's own refusals.
+
+### setSponsorFuzzyScans
+
+An operator turns a sponsor's fuzzy scans on or off (F-A64). Off, its `POST /v1/scans` is refused with 403; its scans already made stay readable until they are deleted.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+  enabled: boolean
+}
+```
+
+Answer:
+
+```
+{
+  sponsorId: string (uuid)
+  fuzzyScans: boolean
+}
+```
+
+Refuses: `fuzzy_scans_unchanged`, `no_such_sponsor`, and the engine's own refusals.
+
+### createFuzzyScan
+
+A fuzzy scan: send what you know of a nonprofit, such as only its name or its website, and Pollen lists the organizations on the IRS files it may be, best first. Each candidate is Exact (the EIN you sent, or a domain on that organization's latest return and no other's), Strong (every word of the name, and the street address or the city and state; or a domain several organizations' returns list), Possible (the name only) or, when nothing matches, a single None with no EIN. Each lists the facts you sent that matched or conflicted. With a domain, Pollen reads the site afresh and compares it with the best candidate's latest return; `state` is `reading` until it has, then `scan.completed` fires and `GET /v1/scans/{id}` shows the result. Without one, `state` is `not_run`. A fuzzy scan never verifies anything: to verify a candidate, make a KYN request with `fromScan`. Off until Pollen turns it on for you; at most 200 a day, test keys included, then 429 until midnight UTC. It is deleted after 30 days.
+
+Params:
+
+```
+{
+  name?: string
+  domain?: string
+  address?: string
+  city?: string
+  state?: string
+  ein?: string
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  state: "reading" | "finished" | "not_run"
+  domain?: string
+  band?: "corroborated" | "partial" | "conflicting" | "unreadable"
+  activeAsOf?: string
+  requestedAt: string
+  finishedAt?: string
+  results?: {
+    address: "matches" | "conflicts" | "not_found" | "couldnt_read"
+    phone: "matches" | "conflicts" | "not_found" | "couldnt_read"
+  }
+  candidates: {
+    match: "exact" | "strong" | "possible" | "none"
+    ein?: string
+    name?: string
+    matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
+    conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
+  }[]
+  facts: {
+    kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
+    result?: "matches" | "conflicts" | "not_found" | "couldnt_read"
+    url: string
+    page?: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+    fetchedAt?: string
+    value?: string
+    title?: string
+    postedOn?: string
+  }[]
+}
+```
+
+Refuses: `daily_scan_limit`, `fuzzy_scans_off`, and the engine's own refusals.
 
 ### sendTestEmail
 
@@ -2624,9 +2707,32 @@ Answer:
 
 Refuses: `no_such_scan`, `scan_not_due`, and the engine's own refusals.
 
+### judgeNeverRead
+
+Judges a scan Unreadable, never_read, once its read can no longer arrive: dead-lettered or settled with no reading and no try due, or still pending after 24 hours (F-A50). Its requests stop reading running, and a found contact waiting on it goes by letter (F-A83).
+
+Params:
+
+```
+{
+  scanId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  scanId: string (uuid)
+}
+```
+
+Refuses: `no_such_scan`, `scan_not_due`, and the engine's own refusals.
+
 ### reviewScanFlag
 
-An operator records their finding on a flag the website scan raised on a claim: confirm the latest return's fact, correct it with their own independent finding (a corrected address is their corroborated current address), or record that it can't be verified, which keeps the claim in Review. A confirmation counts for 12 months on later claims.
+An operator records their finding on a flag the website scan raised on a claim: confirm the latest return's fact, correct it with their own independent finding and its sources (a corrected address also gives their corroborated current address; a dormant site takes no correction), or record that it can't be verified, which keeps the claim in Review. A confirmation counts for 12 months on later claims; a correction counts on this claim only.
 
 Params:
 
@@ -2635,6 +2741,8 @@ Params:
   claimId: string (uuid)
   flag: "address" | "phone" | "domain" | "dormant"
   finding: "confirmed" | "corrected" | "cant_verify"
+  note?: string
+  sources?: string[]
   address?: {
     line1: string
     line2?: string
@@ -2654,7 +2762,30 @@ Answer:
 }
 ```
 
-Refuses: `address_only_when_correcting_the_address`, `claim_not_open`, `no_such_claim`, `no_such_scan_flag`, and the engine's own refusals.
+Refuses: `address_only_when_correcting_the_address`, `claim_not_open`, `correction_needs_a_note_and_sources`, `dormant_takes_no_correction`, `no_such_claim`, `no_such_scan_flag`, `note_only_when_correcting`, and the engine's own refusals.
+
+### eraseScanReviewNote
+
+An operator erases what was written with a correction of a website scan's flag: the note and its sources, found by the scan review they explain. They give one of a few fixed reasons. It may be done at any time, whatever the claim's state, because personal data mustn't wait to be erased. The correction stands: the scan review's finding is evidence and is never edited, and the erasure keeps who, when and why.
+
+Params:
+
+```
+{
+  evidenceId: string (uuid)
+  because: "names_a_person" | "asked_to_erase" | "written_in_error"
+}
+```
+
+Answer:
+
+```
+{
+  noteId: string (uuid)
+}
+```
+
+Refuses: `already_erased`, `no_such_note`, and the engine's own refusals.
 
 ### recordIrsRelease
 
@@ -4901,7 +5032,11 @@ Params:
 
 ```
 {
-  ein: string
+  ein?: string
+  fromScan?: {
+    scanId: string (uuid)
+    candidate: integer
+  }
   letter?: {
     address?: {
       line1: string
@@ -5034,7 +5169,7 @@ Answer:
 }
 ```
 
-Refuses: `found_contact_needs_scan`, `no_address`, `no_invitation_method`, `no_such_ein`, and the engine's own refusals.
+Refuses: `found_contact_needs_scan`, `invalid_params`, `no_address`, `no_invitation_method`, `no_irs_match`, `no_such_ein`, `no_such_scan`, and the engine's own refusals.
 
 ### remindKynRequest
 
@@ -5444,6 +5579,7 @@ Answer:
 ```
 {
   nonprofit: {
+    id: string (uuid)
     name: string
     ein: string
   }
@@ -5572,7 +5708,7 @@ Refuses: `no_such_request`, and the engine's own refusals.
 
 ### sponsor
 
-One sponsor: its name, its rail, whether Pollen has turned on its API access and since when, when it was added, and the name of the operator who added it.
+One sponsor: its name, its rail, whether Pollen has turned on its API access and since when, whether it has turned on its fuzzy scans and since when, when it was added, and the name of the operator who added it.
 
 Params:
 
@@ -5591,6 +5727,8 @@ Answer:
   rail: "pull" | "push"
   apiAccess: boolean
   apiAccessSince: string (date-time) | null
+  fuzzyScans: boolean
+  fuzzyScansSince: string (date-time) | null
   addedAt: string (date-time)
   addedBy: string | null
 }
@@ -7533,6 +7671,55 @@ Answer:
     title?: string
     postedOn?: string
     quote?: string
+  }[]
+}
+```
+
+Refuses: `no_such_scan`, and the engine's own refusals.
+
+### fuzzyScan
+
+One of your fuzzy scans: the candidates from the IRS files, best first, each with the facts you sent that matched or conflicted, and, once the site is read (`state` is `finished`), its band, results and each fact found with its result and source page. `not_run` when you sent no domain. A test key reads only test scans, a live key only live ones. Deleted after 30 days.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  state: "reading" | "finished" | "not_run"
+  domain?: string
+  band?: "corroborated" | "partial" | "conflicting" | "unreadable"
+  activeAsOf?: string
+  requestedAt: string
+  finishedAt?: string
+  results?: {
+    address: "matches" | "conflicts" | "not_found" | "couldnt_read"
+    phone: "matches" | "conflicts" | "not_found" | "couldnt_read"
+  }
+  candidates: {
+    match: "exact" | "strong" | "possible" | "none"
+    ein?: string
+    name?: string
+    matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
+    conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
+  }[]
+  facts: {
+    kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
+    result?: "matches" | "conflicts" | "not_found" | "couldnt_read"
+    url: string
+    page?: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+    fetchedAt?: string
+    value?: string
+    title?: string
+    postedOn?: string
   }[]
 }
 ```
