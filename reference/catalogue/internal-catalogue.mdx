@@ -6476,7 +6476,7 @@ Refuses: `no_such_request`, and the engine's own refusals.
 
 ### sponsor
 
-One sponsor: its name, its rail, whether Pollen has turned on its API access and since when, whether it has turned on its fuzzy scans and since when, which extra checks it has turned on and since when, when it was added, and the name of the operator who added it.
+One sponsor: its name, its rail, whether Pollen has turned on its API access and since when, whether it has turned on its fuzzy scans and since when, which extra checks it has turned on, since when and by which operator, when it was added, and the name of the operator who added it.
 
 Params:
 
@@ -6500,6 +6500,7 @@ Answer:
   extraChecks: {
     kind: "impermissible_benefit" | "adverse_media"
     since: string (date-time)
+    enabledBy: string | null
   }[]
   addedAt: string (date-time)
   addedBy: string | null
