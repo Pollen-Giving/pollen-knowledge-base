@@ -235,6 +235,7 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`lookupBatch`](#lookupbatch) | no | internal |
 | [`lookupBatchOfFile`](#lookupbatchoffile) | no | internal |
 | [`findNonprofits`](#findnonprofits) | no | internal |
+| [`searchNonprofits`](#searchnonprofits) | no | `GET /v1/nonprofits` (`searchNonprofits`) |
 | [`kynRequest`](#kynrequest) | no | `GET /v1/kyn-requests/{id}` (`getKynRequest`) |
 | [`kynRequests`](#kynrequests) | no | `GET /v1/kyn-requests` (`listKynRequests`) |
 | [`kynHistory`](#kynhistory) | no | internal |
@@ -818,20 +819,15 @@ Refuses: `extra_check_already_off`, `no_such_sponsor`, and the engine's own refu
 
 ### createFuzzyScan
 
-Starts a nonprofit's full scan: Pollen reads the website on its latest tax return and searches the news for it, as a KYN request's scan does, and reuses a scan from the last 30 days. Send its EIN; or its name, with what else you know, and Pollen lists the organizations on the IRS files it may be, best first: Exact (the EIN you sent, or a domain on that organization's latest return and no other's), Strong (every word of the name, and the street address or the city and state; or a domain several organizations' returns list), Possible (the name only) or, when nothing matches, a single None with no EIN. A name with exactly one Exact or Strong candidate starts that nonprofit's scan; any other answers `needs_choice` (choose with `{ scanId, candidate }`, which continues the same scan and isn't counted again) or `no_match`, and reads no site. A started scan answers `running`; `scan.completed` fires once its site is judged, and `GET /v1/scans/{id}` reads the result. A scan never verifies anything: to verify a nonprofit, make a KYN request. Off until Pollen turns it on for you; at most 200 a day, test keys included, then 429 until midnight UTC. Your scan record is deleted after 30 days.
+Starts a nonprofit's full scan. Send its EIN, as `GET /v1/nonprofits?q=` finds it: Pollen reads the website on its latest tax return and searches the news for it, as a KYN request's scan does, and reuses a scan from the last 30 days. For a nonprofit with no IRS record, such as a church, a new organization or a fiscally sponsored project, send `{ domain, name }` instead: Pollen reads that site, and the scan reads `trust: "low"` with `domain.source: "sponsor"`. Such a scan never corroborates anything and is never used for a KYN request, and its news search isn't built yet. A domain on exactly one organization's latest return is refused `on_irs_files`, naming its EIN: scan that instead. The answer is `running`; `scan.completed` fires once the site is judged, and `GET /v1/scans/{id}` reads the result. A scan never verifies anything: to verify a nonprofit, make a KYN request. Off until Pollen turns it on for you; at most 200 a day, test keys included, then 429 until midnight UTC. Your scan record is deleted after 30 days.
 
 Params:
 
 ```
 {
   ein?: string
-  name?: string
-  address?: string
-  city?: string
-  state?: string
   domain?: string
-  scanId?: string (uuid)
-  candidate?: integer
+  name?: string
 }
 ```
 
@@ -840,10 +836,10 @@ Answer:
 ```
 {
   id?: string (uuid)
-  status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
+  status: "not_run" | "running" | "done"
   notRunReason?: "scan_off" | "test_mode" | "not_started"
   next?: {
-    action: "choose_candidate" | "refine_search" | "wait" | "none"
+    action: "wait" | "none"
     sentence: string
     retryAfter?: integer
     waitingFor?: ("website_read" | "news_search")[]
@@ -852,16 +848,10 @@ Answer:
     ein: string
     name: string
   }
-  candidates?: {
-    match: "exact" | "strong" | "possible" | "none"
-    ein?: string
-    name?: string
-    matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-    conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-  }[]
+  trust?: "standard" | "low"
   domain?: {
     name: string | null
-    source: "return"
+    source: "return" | "sponsor"
     status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
     redirectsTo: string | null
   }
@@ -908,6 +898,9 @@ Answer:
       publishedOn: string (date) | null
       url: string
     }[] | null
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
   }
   pages?: {
     url: string
@@ -931,7 +924,7 @@ Answer:
 }
 ```
 
-Refuses: `daily_scan_limit`, `fuzzy_scans_off`, `no_candidate`, `no_irs_match`, `no_such_scan`, `scan_already_chosen`, and the engine's own refusals.
+Refuses: `daily_scan_limit`, `fuzzy_scans_off`, `no_match`, `on_irs_files`, and the engine's own refusals.
 
 ### sendTestEmail
 
@@ -4578,10 +4571,10 @@ Answer:
   } | null
   scan: {
     id?: string (uuid)
-    status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
+    status: "not_run" | "running" | "done"
     notRunReason?: "scan_off" | "test_mode" | "not_started"
     next?: {
-      action: "choose_candidate" | "refine_search" | "wait" | "none"
+      action: "wait" | "none"
       sentence: string
       retryAfter?: integer
       waitingFor?: ("website_read" | "news_search")[]
@@ -4590,16 +4583,10 @@ Answer:
       ein: string
       name: string
     }
-    candidates?: {
-      match: "exact" | "strong" | "possible" | "none"
-      ein?: string
-      name?: string
-      matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-      conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-    }[]
+    trust?: "standard" | "low"
     domain?: {
       name: string | null
-      source: "return"
+      source: "return" | "sponsor"
       status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
       redirectsTo: string | null
     }
@@ -4646,6 +4633,9 @@ Answer:
         publishedOn: string (date) | null
         url: string
       }[] | null
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
     }
     pages?: {
       url: string
@@ -5474,11 +5464,7 @@ Params:
 
 ```
 {
-  ein?: string
-  fromScan?: {
-    scanId: string (uuid)
-    candidate: integer
-  }
+  ein: string
   letter?: {
     address?: {
       line1: string
@@ -5580,10 +5566,10 @@ Answer:
   } | null
   scan: {
     id?: string (uuid)
-    status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
+    status: "not_run" | "running" | "done"
     notRunReason?: "scan_off" | "test_mode" | "not_started"
     next?: {
-      action: "choose_candidate" | "refine_search" | "wait" | "none"
+      action: "wait" | "none"
       sentence: string
       retryAfter?: integer
       waitingFor?: ("website_read" | "news_search")[]
@@ -5592,16 +5578,10 @@ Answer:
       ein: string
       name: string
     }
-    candidates?: {
-      match: "exact" | "strong" | "possible" | "none"
-      ein?: string
-      name?: string
-      matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-      conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-    }[]
+    trust?: "standard" | "low"
     domain?: {
       name: string | null
-      source: "return"
+      source: "return" | "sponsor"
       status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
       redirectsTo: string | null
     }
@@ -5648,6 +5628,9 @@ Answer:
         publishedOn: string (date) | null
         url: string
       }[] | null
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
     }
     pages?: {
       url: string
@@ -5698,7 +5681,7 @@ Answer:
 }
 ```
 
-Refuses: `found_contact_needs_scan`, `invalid_params`, `no_address`, `no_invitation_method`, `no_irs_match`, `no_such_ein`, `no_such_scan`, and the engine's own refusals.
+Refuses: `found_contact_needs_scan`, `invalid_params`, `no_address`, `no_invitation_method`, `no_such_ein`, and the engine's own refusals.
 
 ### remindKynRequest
 
@@ -5807,10 +5790,10 @@ Answer:
   } | null
   scan: {
     id?: string (uuid)
-    status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
+    status: "not_run" | "running" | "done"
     notRunReason?: "scan_off" | "test_mode" | "not_started"
     next?: {
-      action: "choose_candidate" | "refine_search" | "wait" | "none"
+      action: "wait" | "none"
       sentence: string
       retryAfter?: integer
       waitingFor?: ("website_read" | "news_search")[]
@@ -5819,16 +5802,10 @@ Answer:
       ein: string
       name: string
     }
-    candidates?: {
-      match: "exact" | "strong" | "possible" | "none"
-      ein?: string
-      name?: string
-      matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-      conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-    }[]
+    trust?: "standard" | "low"
     domain?: {
       name: string | null
-      source: "return"
+      source: "return" | "sponsor"
       status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
       redirectsTo: string | null
     }
@@ -5875,6 +5852,9 @@ Answer:
         publishedOn: string (date) | null
         url: string
       }[] | null
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
     }
     pages?: {
       url: string
@@ -7663,6 +7643,39 @@ Answer:
 
 Refuses: `no_such_sponsor`, and the engine's own refusals.
 
+### searchNonprofits
+
+Finds nonprofits on the IRS files at once, by EIN or by name, best first: up to 8, each with its EIN, name, city and state, how strongly it matches (`exact`, `strong` or `possible`) and what its IRS records alone say of its eligibility. Pass the EIN you pick to `POST /v1/scans` or `POST /v1/kyn-requests`. A `city` or `state` narrows a name, and answers faster. It records nothing (no lookup, no screening) and costs nothing beyond your reads budget. At most 120 a minute and 1,500 an hour per key, then 429 with `Retry-After`. A test key searches the same IRS files.
+
+Params:
+
+```
+{
+  q: string
+  city?: string
+  state?: string
+}
+```
+
+Answer:
+
+```
+{
+  data: {
+    ein: string
+    name: string
+    city: string | null
+    state: string | null
+    match: "exact" | "strong" | "possible"
+    matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
+    eligibility: "eligible" | "not_eligible" | "unclear"
+  }[]
+  more: boolean
+}
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
 ### kynRequest
 
 A KYN request: the nonprofit's eligibility (from public records, as your latest lookup of it says) and its verification (whether it can be paid: pay only when `verification.status` is `verified`), with whose move it is, each check since when, the invitation this request sent, and your metadata. Reading it never records anything or starts a screening.
@@ -7761,10 +7774,10 @@ Answer:
   } | null
   scan: {
     id?: string (uuid)
-    status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
+    status: "not_run" | "running" | "done"
     notRunReason?: "scan_off" | "test_mode" | "not_started"
     next?: {
-      action: "choose_candidate" | "refine_search" | "wait" | "none"
+      action: "wait" | "none"
       sentence: string
       retryAfter?: integer
       waitingFor?: ("website_read" | "news_search")[]
@@ -7773,16 +7786,10 @@ Answer:
       ein: string
       name: string
     }
-    candidates?: {
-      match: "exact" | "strong" | "possible" | "none"
-      ein?: string
-      name?: string
-      matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-      conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-    }[]
+    trust?: "standard" | "low"
     domain?: {
       name: string | null
-      source: "return"
+      source: "return" | "sponsor"
       status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
       redirectsTo: string | null
     }
@@ -7829,6 +7836,9 @@ Answer:
         publishedOn: string (date) | null
         url: string
       }[] | null
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
     }
     pages?: {
       url: string
@@ -7984,10 +7994,10 @@ Answer:
     } | null
     scan: {
       id?: string (uuid)
-      status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
+      status: "not_run" | "running" | "done"
       notRunReason?: "scan_off" | "test_mode" | "not_started"
       next?: {
-        action: "choose_candidate" | "refine_search" | "wait" | "none"
+        action: "wait" | "none"
         sentence: string
         retryAfter?: integer
         waitingFor?: ("website_read" | "news_search")[]
@@ -7996,16 +8006,10 @@ Answer:
         ein: string
         name: string
       }
-      candidates?: {
-        match: "exact" | "strong" | "possible" | "none"
-        ein?: string
-        name?: string
-        matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-        conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-      }[]
+      trust?: "standard" | "low"
       domain?: {
         name: string | null
-        source: "return"
+        source: "return" | "sponsor"
         status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
         redirectsTo: string | null
       }
@@ -8052,6 +8056,9 @@ Answer:
           publishedOn: string (date) | null
           url: string
         }[] | null
+      } | {
+        status: "not_applicable"
+        reason: "no_irs_record"
       }
       pages?: {
         url: string
@@ -8463,6 +8470,7 @@ Answer:
     ein: string
     name: string
   }
+  kind?: "kyn" | "fuzzy"
   facts: {
     kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post" | "site_status"
     result?: "matches" | "conflicts" | "not_found" | "couldnt_read"
@@ -8481,7 +8489,7 @@ Refuses: `no_such_scan`, and the engine's own refusals.
 
 ### fuzzyScan
 
-One of your scans: by the id `POST /v1/scans` gave, or the id a KYN request's `scan` carries. Only once `done` does it carry the result: it shows the domain on the nonprofit's latest tax return and its status, the officers, contacts and other facts the site gives, the band, the active-as-of date, and the news search. Until then, `next` says what to do: `needs_choice` and `no_match` list the candidates, read no site, and say how to go on; `running` says what is still running and when to read again. A scan record of yours from `POST /v1/scans` reads only with a key of the mode that made it. The KYN scan underneath is the nonprofit's, shown to you whichever of your keys asks, as your KYN requests show it. Your own scan record is deleted after 30 days.
+One of your scans: by the id `POST /v1/scans` gave, or the id a KYN request's `scan` carries. Only once `done` does it carry the result: it shows the domain on the nonprofit's latest tax return and its status, the officers, contacts and other facts the site gives, the band, the active-as-of date, and the news search. Until then, `next` says what is still running and when to read again. A scan from `{ domain, name }` shows the site you sent, at `trust: "low"`. A scan record of yours from `POST /v1/scans` reads only with a key of the mode that made it. The KYN scan underneath is the nonprofit's, shown to you whichever of your keys asks, as your KYN requests show it. Your own scan record is deleted after 30 days.
 
 Params:
 
@@ -8496,10 +8504,10 @@ Answer:
 ```
 {
   id?: string (uuid)
-  status: "not_run" | "needs_choice" | "no_match" | "running" | "done"
+  status: "not_run" | "running" | "done"
   notRunReason?: "scan_off" | "test_mode" | "not_started"
   next?: {
-    action: "choose_candidate" | "refine_search" | "wait" | "none"
+    action: "wait" | "none"
     sentence: string
     retryAfter?: integer
     waitingFor?: ("website_read" | "news_search")[]
@@ -8508,16 +8516,10 @@ Answer:
     ein: string
     name: string
   }
-  candidates?: {
-    match: "exact" | "strong" | "possible" | "none"
-    ein?: string
-    name?: string
-    matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-    conflicting: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
-  }[]
+  trust?: "standard" | "low"
   domain?: {
     name: string | null
-    source: "return"
+    source: "return" | "sponsor"
     status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
     redirectsTo: string | null
   }
@@ -8564,6 +8566,9 @@ Answer:
       publishedOn: string (date) | null
       url: string
     }[] | null
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
   }
   pages?: {
     url: string

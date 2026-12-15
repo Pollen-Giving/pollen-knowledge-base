@@ -117,6 +117,29 @@ Arjun, about 14:05 CT: the scan should be everything Pollen can learn about a no
   - **The KYN request's `scan`** is the same object. Its `eligibility` repeats the request's own (default).
 - **Held: screening the officers' names against sanctions lists.** It isn't part of the scan. A name alone gives false positives, it is personal data, and [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery) screens a person only once their identity is verified. It is recorded as a possible later opt-in that a sponsor would turn on, and it needs its own decision.
 
+### Search is apart from the scan (Arjun, 2026-12-15)
+
+Arjun confirmed this at about 14:30 CT. Finding a nonprofit and scanning it are two jobs. A sponsor searches instantly, picks the EIN, then scans or makes a KYN request with it. This replaces the name form, `needs_choice`, the candidate choice and `fromScan` decided earlier today in "`POST /v1/scans` is the full scan". Nothing outside Pollen depends on them, so they go with no deprecation ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue)). Decisions marked "default" were taken on the recommendation and are open to overrule.
+
+- **`GET /v1/nonprofits?q=…&city=…&state=…` is an instant, synchronous fuzzy search.**
+  - **The answer:** up to 8 candidates, best first. Each gives its EIN, name, city and state, how strongly it matches (`exact`, `strong` or `possible`), and its eligibility where the IRS records alone already say it.
+  - **Cost:** it records nothing (no lookup, no screening) and costs the sponsor nothing beyond the reads budget.
+  - **The engine:** one shared function, `searchNonprofits()` (src/search/nonprofits.ts), grading as the scan's candidates did. The sponsor app's one-field typeahead (#356, #366) adopts it: #356 swaps its engine (name keys, which an index can serve under row-level security) in behind the same function and answer, so the API and the app rank alike. Until then a name with no place reads every nonprofit's name, about 0.3 s over 1.9 million rows, so `city` and `state` narrow it and answer faster. An EIN typed into `q` finds that nonprofit.
+  - **Limits:** it is rate-limited like the typeahead, per key: 120 a minute and 1,500 an hour (default), then `429` with `Retry-After`.
+  - **Mode:** a test key searches the same IRS files. Only `GET /v1/nonprofits/{ein}` and what follows it are limited to test EINs on prod (POL-435), since a search reads no nonprofit's data beyond its public record.
+  - **Path:** it sits beside `GET /v1/nonprofits/{ein}`, as a list beside a resource ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue)).
+- **`POST /v1/scans` takes `{ ein }` for any nonprofit on the IRS files.** It works as before: the KYN scan of that nonprofit, reused for 30 days, starting at its latest return's domain. An EIN not on the IRS files is refused `no_match`.
+- **`POST /v1/scans` also takes `{ domain, name }` for a nonprofit with no IRS record,** such as a church, a new organization or a fiscally sponsored project.
+  - **What it does:** it reads the site the sponsor gives and searches the news on the name.
+  - **How it is marked:** `domain.source: "sponsor"`, and the scan reads `trust: "low"`.
+  - **What it never does:** corroborate anything, count for a claim, feed `found_contact` or a claim's domain check, or get reused by a KYN scan. A site a sponsor was sent may be a look-alike, which is [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)'s reason for never reading a sponsor's domain into a claim.
+  - **Its sections:** it has no `eligibility`, `sanctions`, `officers` or `contactability`. Each reads `{ status: "not_applicable", reason: "no_irs_record" }` and nothing else, because each needs an EIN.
+  - **Its news search isn't built yet.** The news search keys on a nonprofit's legal name, city and state from the IRS files, and the operator's review on the nonprofit. Until it searches on a name alone, `adverseMedia` reads `{ status: "not_applicable", reason: "no_irs_record" }` too (composable-kyn-api, 2026-12-15; follow-up: POL-448). The no-empty-evidence rule for `running` and `unavailable` covers `not_applicable` too (public-api-review).
+- **`next.action`** is `wait` or `none`. With the choice gone, `choose_candidate` and `refine_search` go too.
+  - **A domain on the IRS files:** if the domain is on exactly one organization's latest return, the call is refused `on_irs_files` with that EIN, so the sponsor scans the right record instead (default). If several returns list it, the scan runs, marked as above.
+- **A name alone is refused** `invalid_params`, with a sentence pointing to the search.
+- **Removed:** `needs_choice`, `no_match` as a status, `{ scanId, candidate }` and `candidates` on a scan, `fromScan` on `createKynRequest`, and the `website_scan_candidates` table. A sponsor passes the EIN from the search. The daily limit (200 scans) and the staff switch stay on `POST /v1/scans`.
+
 ## Considered options
 
 - **Every check as a separate product, each bought on an EIN, with none touching the claim.** It is simpler to sell. Rejected (Q1): it makes a second verdict-like answer per nonprofit, and it makes a phone call that proves nothing.
