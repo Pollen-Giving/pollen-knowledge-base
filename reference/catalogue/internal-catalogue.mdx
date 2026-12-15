@@ -146,6 +146,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`recordPhoneCodeIssued`](#recordphonecodeissued) | provider | no | no | no | internal |
 | [`placePhoneCall`](#placephonecall) | job | no | no | no | internal |
 | [`recordNumberType`](#recordnumbertype) | provider | no | no | no | internal |
+| [`recordScanPhones`](#recordscanphones) | provider | no | no | no | internal |
+| [`recordScanNumberType`](#recordscannumbertype) | provider | no | no | no | internal |
 | [`recordPhoneCallPlaced`](#recordphonecallplaced) | provider | no | no | no | internal |
 | [`recordPhoneCallOutcome`](#recordphonecalloutcome) | provider | no | no | no | internal |
 | [`recordPhoneCallRecord`](#recordphonecallrecord) | provider | no | no | no | internal |
@@ -842,47 +844,152 @@ Answer:
     action: "wait" | "none"
     sentence: string
     retryAfter?: integer
-    waitingFor?: ("website_read" | "news_search")[]
+    waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
   }
   nonprofit?: {
     ein: string
     name: string
   }
   trust?: "standard" | "low"
-  domain?: {
-    name: string | null
-    source: "return" | "sponsor"
-    status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
-    redirectsTo: string | null
+  eligibility?: {
+    status: "running"
+  } | {
+    status: "done"
+    result: "eligible" | "not_eligible" | "unclear"
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+    checks: {
+      check: "irs_exemption" | "classification" | "revocation" | "publication_78" | "state_standing"
+      outcome: "passed" | "failed" | "unclear" | "noted" | "not_checked"
+      source: string | null
+      releasedAt: string | null
+    }[]
+    lookup: {
+      id: string (uuid)
+      lookedUpAt: string (date-time)
+    }
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
+  sanctions?: {
+    status: "running"
+  } | {
+    status: "done"
+    result: "clear" | "under_review"
+    screenedAt: string (date-time)
+    source: "opensanctions"
+    lists: "default"
+  } | {
+    status: "unavailable"
+    reason: "screening_unavailable" | "before_sections"
+    sentence: string
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
+  website?: {
+    status: "running"
+  } | {
+    status: "done"
+    domain: {
+      name: string | null
+      source: "return" | "sponsor"
+      status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+      redirectsTo: string | null
+    }
+    pages: {
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+      fetchedAt: string (date-time) | null
+      result: "read" | "couldnt_read"
+      redirectsTo: string | null
+    }[]
+    contacts: {
+      emails: {
+        value: string
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        warning: "off_domain" | null
+      }[]
+      phones: {
+        value: string
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        warning: "off_domain" | null
+      }[]
+      addresses: {
+        value: string
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        warning: "off_domain" | null
+      }[]
+    }
+    facts: {
+      kind: "mission" | "social_profile" | "dated_post"
+      value: string | null
+      postedOn: string (date) | null
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+      fetchedAt: string (date-time) | null
+    }[]
+    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    activeAsOf: string (date) | null
+    readAt: string (date-time) | null
   }
   officers?: {
-    name: string
-    title: string | null
-    url: string
-    matchesReturn: boolean
-  }[]
-  contacts?: {
-    emails: {
-      value: string
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      warning: "off_domain" | null
+    status: "running"
+  } | {
+    status: "done"
+    taxPeriodEnd: string | null
+    readAt: string (date-time)
+    people: {
+      name: string
+      result: "matches_return" | "on_site_only" | "on_return_only"
+      returnTitle: string | null
+      siteTitle: string | null
+      url: string | null
     }[]
-    phones: {
-      value: string
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      warning: "off_domain" | null
-    }[]
-    addresses: {
-      value: string
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      warning: "off_domain" | null
-    }[]
+  } | {
+    status: "unavailable"
+    reason: "no_site"
+    sentence: string
+  }
+  contactability?: {
+    status: "running"
+  } | {
+    status: "done"
+    phone: string | null
+    lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+    callable: "yes" | "after_vouching" | "no"
+    notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+    qualified: "yes" | "latest_only" | "no"
+    claimantLineExcluded: false
+    taxPeriodEnd: string
+    lookedUpAt: string (date-time) | null
+  } | {
+    status: "unavailable"
+    reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
+    sentence: string
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
   }
   adverseMedia?: {
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -902,25 +1009,7 @@ Answer:
     status: "not_applicable"
     reason: "no_irs_record"
   }
-  pages?: {
-    url: string
-    page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
-    fetchedAt: string (date-time) | null
-    result: "read" | "couldnt_read"
-    redirectsTo: string | null
-  }[]
-  band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-  activeAsOf?: string (date) | null
-  facts?: {
-    kind: "mission" | "social_profile" | "dated_post"
-    value: string | null
-    postedOn: string (date) | null
-    url: string
-    page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-    fetchedAt: string (date-time) | null
-  }[]
   requestedAt?: string (date-time)
-  finishedAt?: string (date-time) | null
 }
 ```
 
@@ -4205,6 +4294,86 @@ Answer:
 
 Refuses: `no_such_phone_call`, `phone_only`, and the engine's own refusals.
 
+### recordScanPhones
+
+Records the nonprofit's own number the worker read off its latest e-filed return for a KYN scan, sealed: never the signing officer's ([ADR 0042](/reference/decisions/0042-each-piece-of-a-kyn-request-has-its-own-endpoint)). Says whether it matches a preparer's number, and which older returns carry it, then asks the phone provider what kind of line it is unless it is the preparer's. With the latest return not loaded, or not read, records none. An answer repeated changes nothing.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    taxPeriodEnd: string | null
+    number?: {
+      sealed: string (base64)
+      index: string
+      lastFour: string
+      keyVersion: integer
+    }
+    preparer: boolean
+    otherFilings: (string | null)[]
+  }
+}
+```
+
+Answer:
+
+```
+{
+  scanId: string (uuid)
+  number: boolean
+}
+```
+
+Refuses: `no_such_scan`, and the engine's own refusals.
+
+### recordScanNumberType
+
+Records what kind of line a KYN scan's number is, as the phone provider said ([ADR 0042](/reference/decisions/0042-each-piece-of-a-kyn-request-has-its-own-endpoint)): or that it couldn't say, or didn't answer. Rings no one, and decides nothing.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile"
+  }
+}
+```
+
+Answer:
+
+```
+{
+  scanId: string (uuid)
+  lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+}
+```
+
+Refuses: `no_such_scan`, `phone_only`, and the engine's own refusals.
+
 ### recordPhoneCallPlaced
 
 Records that the phone provider took a call, keeping its reference. A number the provider can't dial makes the call uncallable, and when none of the claim's numbers can be called, the letter posts.
@@ -4577,47 +4746,152 @@ Answer:
       action: "wait" | "none"
       sentence: string
       retryAfter?: integer
-      waitingFor?: ("website_read" | "news_search")[]
+      waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
     }
     nonprofit?: {
       ein: string
       name: string
     }
     trust?: "standard" | "low"
-    domain?: {
-      name: string | null
-      source: "return" | "sponsor"
-      status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
-      redirectsTo: string | null
+    eligibility?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "eligible" | "not_eligible" | "unclear"
+      reasons: {
+        check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+        result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+        sentence: string
+        source?: string
+        releasedAt?: string
+      }[]
+      finding: {
+        outcome: "eligible" | "not_eligible"
+        sentence: string
+        at: string
+      } | null
+      checks: {
+        check: "irs_exemption" | "classification" | "revocation" | "publication_78" | "state_standing"
+        outcome: "passed" | "failed" | "unclear" | "noted" | "not_checked"
+        source: string | null
+        releasedAt: string | null
+      }[]
+      lookup: {
+        id: string (uuid)
+        lookedUpAt: string (date-time)
+      }
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    sanctions?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "clear" | "under_review"
+      screenedAt: string (date-time)
+      source: "opensanctions"
+      lists: "default"
+    } | {
+      status: "unavailable"
+      reason: "screening_unavailable" | "before_sections"
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    website?: {
+      status: "running"
+    } | {
+      status: "done"
+      domain: {
+        name: string | null
+        source: "return" | "sponsor"
+        status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+        redirectsTo: string | null
+      }
+      pages: {
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+        fetchedAt: string (date-time) | null
+        result: "read" | "couldnt_read"
+        redirectsTo: string | null
+      }[]
+      contacts: {
+        emails: {
+          value: string
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        phones: {
+          value: string
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        addresses: {
+          value: string
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+      }
+      facts: {
+        kind: "mission" | "social_profile" | "dated_post"
+        value: string | null
+        postedOn: string (date) | null
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        fetchedAt: string (date-time) | null
+      }[]
+      band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      activeAsOf: string (date) | null
+      readAt: string (date-time) | null
     }
     officers?: {
-      name: string
-      title: string | null
-      url: string
-      matchesReturn: boolean
-    }[]
-    contacts?: {
-      emails: {
-        value: string
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        warning: "off_domain" | null
+      status: "running"
+    } | {
+      status: "done"
+      taxPeriodEnd: string | null
+      readAt: string (date-time)
+      people: {
+        name: string
+        result: "matches_return" | "on_site_only" | "on_return_only"
+        returnTitle: string | null
+        siteTitle: string | null
+        url: string | null
       }[]
-      phones: {
-        value: string
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        warning: "off_domain" | null
-      }[]
-      addresses: {
-        value: string
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        warning: "off_domain" | null
-      }[]
+    } | {
+      status: "unavailable"
+      reason: "no_site"
+      sentence: string
+    }
+    contactability?: {
+      status: "running"
+    } | {
+      status: "done"
+      phone: string | null
+      lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+      callable: "yes" | "after_vouching" | "no"
+      notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+      qualified: "yes" | "latest_only" | "no"
+      claimantLineExcluded: false
+      taxPeriodEnd: string
+      lookedUpAt: string (date-time) | null
+    } | {
+      status: "unavailable"
+      reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
     }
     adverseMedia?: {
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -4637,25 +4911,7 @@ Answer:
       status: "not_applicable"
       reason: "no_irs_record"
     }
-    pages?: {
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
-      fetchedAt: string (date-time) | null
-      result: "read" | "couldnt_read"
-      redirectsTo: string | null
-    }[]
-    band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    activeAsOf?: string (date) | null
-    facts?: {
-      kind: "mission" | "social_profile" | "dated_post"
-      value: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
     requestedAt?: string (date-time)
-    finishedAt?: string (date-time) | null
   }
   screening: {
     status: "running" | "done" | "unavailable"
@@ -5572,47 +5828,152 @@ Answer:
       action: "wait" | "none"
       sentence: string
       retryAfter?: integer
-      waitingFor?: ("website_read" | "news_search")[]
+      waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
     }
     nonprofit?: {
       ein: string
       name: string
     }
     trust?: "standard" | "low"
-    domain?: {
-      name: string | null
-      source: "return" | "sponsor"
-      status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
-      redirectsTo: string | null
+    eligibility?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "eligible" | "not_eligible" | "unclear"
+      reasons: {
+        check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+        result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+        sentence: string
+        source?: string
+        releasedAt?: string
+      }[]
+      finding: {
+        outcome: "eligible" | "not_eligible"
+        sentence: string
+        at: string
+      } | null
+      checks: {
+        check: "irs_exemption" | "classification" | "revocation" | "publication_78" | "state_standing"
+        outcome: "passed" | "failed" | "unclear" | "noted" | "not_checked"
+        source: string | null
+        releasedAt: string | null
+      }[]
+      lookup: {
+        id: string (uuid)
+        lookedUpAt: string (date-time)
+      }
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    sanctions?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "clear" | "under_review"
+      screenedAt: string (date-time)
+      source: "opensanctions"
+      lists: "default"
+    } | {
+      status: "unavailable"
+      reason: "screening_unavailable" | "before_sections"
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    website?: {
+      status: "running"
+    } | {
+      status: "done"
+      domain: {
+        name: string | null
+        source: "return" | "sponsor"
+        status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+        redirectsTo: string | null
+      }
+      pages: {
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+        fetchedAt: string (date-time) | null
+        result: "read" | "couldnt_read"
+        redirectsTo: string | null
+      }[]
+      contacts: {
+        emails: {
+          value: string
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        phones: {
+          value: string
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        addresses: {
+          value: string
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+      }
+      facts: {
+        kind: "mission" | "social_profile" | "dated_post"
+        value: string | null
+        postedOn: string (date) | null
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        fetchedAt: string (date-time) | null
+      }[]
+      band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      activeAsOf: string (date) | null
+      readAt: string (date-time) | null
     }
     officers?: {
-      name: string
-      title: string | null
-      url: string
-      matchesReturn: boolean
-    }[]
-    contacts?: {
-      emails: {
-        value: string
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        warning: "off_domain" | null
+      status: "running"
+    } | {
+      status: "done"
+      taxPeriodEnd: string | null
+      readAt: string (date-time)
+      people: {
+        name: string
+        result: "matches_return" | "on_site_only" | "on_return_only"
+        returnTitle: string | null
+        siteTitle: string | null
+        url: string | null
       }[]
-      phones: {
-        value: string
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        warning: "off_domain" | null
-      }[]
-      addresses: {
-        value: string
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        warning: "off_domain" | null
-      }[]
+    } | {
+      status: "unavailable"
+      reason: "no_site"
+      sentence: string
+    }
+    contactability?: {
+      status: "running"
+    } | {
+      status: "done"
+      phone: string | null
+      lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+      callable: "yes" | "after_vouching" | "no"
+      notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+      qualified: "yes" | "latest_only" | "no"
+      claimantLineExcluded: false
+      taxPeriodEnd: string
+      lookedUpAt: string (date-time) | null
+    } | {
+      status: "unavailable"
+      reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
     }
     adverseMedia?: {
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -5632,25 +5993,7 @@ Answer:
       status: "not_applicable"
       reason: "no_irs_record"
     }
-    pages?: {
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
-      fetchedAt: string (date-time) | null
-      result: "read" | "couldnt_read"
-      redirectsTo: string | null
-    }[]
-    band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    activeAsOf?: string (date) | null
-    facts?: {
-      kind: "mission" | "social_profile" | "dated_post"
-      value: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
     requestedAt?: string (date-time)
-    finishedAt?: string (date-time) | null
   }
   screening: {
     status: "running" | "done" | "unavailable"
@@ -5796,47 +6139,152 @@ Answer:
       action: "wait" | "none"
       sentence: string
       retryAfter?: integer
-      waitingFor?: ("website_read" | "news_search")[]
+      waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
     }
     nonprofit?: {
       ein: string
       name: string
     }
     trust?: "standard" | "low"
-    domain?: {
-      name: string | null
-      source: "return" | "sponsor"
-      status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
-      redirectsTo: string | null
+    eligibility?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "eligible" | "not_eligible" | "unclear"
+      reasons: {
+        check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+        result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+        sentence: string
+        source?: string
+        releasedAt?: string
+      }[]
+      finding: {
+        outcome: "eligible" | "not_eligible"
+        sentence: string
+        at: string
+      } | null
+      checks: {
+        check: "irs_exemption" | "classification" | "revocation" | "publication_78" | "state_standing"
+        outcome: "passed" | "failed" | "unclear" | "noted" | "not_checked"
+        source: string | null
+        releasedAt: string | null
+      }[]
+      lookup: {
+        id: string (uuid)
+        lookedUpAt: string (date-time)
+      }
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    sanctions?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "clear" | "under_review"
+      screenedAt: string (date-time)
+      source: "opensanctions"
+      lists: "default"
+    } | {
+      status: "unavailable"
+      reason: "screening_unavailable" | "before_sections"
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    website?: {
+      status: "running"
+    } | {
+      status: "done"
+      domain: {
+        name: string | null
+        source: "return" | "sponsor"
+        status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+        redirectsTo: string | null
+      }
+      pages: {
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+        fetchedAt: string (date-time) | null
+        result: "read" | "couldnt_read"
+        redirectsTo: string | null
+      }[]
+      contacts: {
+        emails: {
+          value: string
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        phones: {
+          value: string
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        addresses: {
+          value: string
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+      }
+      facts: {
+        kind: "mission" | "social_profile" | "dated_post"
+        value: string | null
+        postedOn: string (date) | null
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        fetchedAt: string (date-time) | null
+      }[]
+      band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      activeAsOf: string (date) | null
+      readAt: string (date-time) | null
     }
     officers?: {
-      name: string
-      title: string | null
-      url: string
-      matchesReturn: boolean
-    }[]
-    contacts?: {
-      emails: {
-        value: string
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        warning: "off_domain" | null
+      status: "running"
+    } | {
+      status: "done"
+      taxPeriodEnd: string | null
+      readAt: string (date-time)
+      people: {
+        name: string
+        result: "matches_return" | "on_site_only" | "on_return_only"
+        returnTitle: string | null
+        siteTitle: string | null
+        url: string | null
       }[]
-      phones: {
-        value: string
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        warning: "off_domain" | null
-      }[]
-      addresses: {
-        value: string
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        warning: "off_domain" | null
-      }[]
+    } | {
+      status: "unavailable"
+      reason: "no_site"
+      sentence: string
+    }
+    contactability?: {
+      status: "running"
+    } | {
+      status: "done"
+      phone: string | null
+      lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+      callable: "yes" | "after_vouching" | "no"
+      notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+      qualified: "yes" | "latest_only" | "no"
+      claimantLineExcluded: false
+      taxPeriodEnd: string
+      lookedUpAt: string (date-time) | null
+    } | {
+      status: "unavailable"
+      reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
     }
     adverseMedia?: {
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -5856,25 +6304,7 @@ Answer:
       status: "not_applicable"
       reason: "no_irs_record"
     }
-    pages?: {
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
-      fetchedAt: string (date-time) | null
-      result: "read" | "couldnt_read"
-      redirectsTo: string | null
-    }[]
-    band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    activeAsOf?: string (date) | null
-    facts?: {
-      kind: "mission" | "social_profile" | "dated_post"
-      value: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
     requestedAt?: string (date-time)
-    finishedAt?: string (date-time) | null
   }
   screening: {
     status: "running" | "done" | "unavailable"
@@ -7780,47 +8210,152 @@ Answer:
       action: "wait" | "none"
       sentence: string
       retryAfter?: integer
-      waitingFor?: ("website_read" | "news_search")[]
+      waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
     }
     nonprofit?: {
       ein: string
       name: string
     }
     trust?: "standard" | "low"
-    domain?: {
-      name: string | null
-      source: "return" | "sponsor"
-      status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
-      redirectsTo: string | null
+    eligibility?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "eligible" | "not_eligible" | "unclear"
+      reasons: {
+        check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+        result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+        sentence: string
+        source?: string
+        releasedAt?: string
+      }[]
+      finding: {
+        outcome: "eligible" | "not_eligible"
+        sentence: string
+        at: string
+      } | null
+      checks: {
+        check: "irs_exemption" | "classification" | "revocation" | "publication_78" | "state_standing"
+        outcome: "passed" | "failed" | "unclear" | "noted" | "not_checked"
+        source: string | null
+        releasedAt: string | null
+      }[]
+      lookup: {
+        id: string (uuid)
+        lookedUpAt: string (date-time)
+      }
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    sanctions?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "clear" | "under_review"
+      screenedAt: string (date-time)
+      source: "opensanctions"
+      lists: "default"
+    } | {
+      status: "unavailable"
+      reason: "screening_unavailable" | "before_sections"
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    website?: {
+      status: "running"
+    } | {
+      status: "done"
+      domain: {
+        name: string | null
+        source: "return" | "sponsor"
+        status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+        redirectsTo: string | null
+      }
+      pages: {
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+        fetchedAt: string (date-time) | null
+        result: "read" | "couldnt_read"
+        redirectsTo: string | null
+      }[]
+      contacts: {
+        emails: {
+          value: string
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        phones: {
+          value: string
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        addresses: {
+          value: string
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+      }
+      facts: {
+        kind: "mission" | "social_profile" | "dated_post"
+        value: string | null
+        postedOn: string (date) | null
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        fetchedAt: string (date-time) | null
+      }[]
+      band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      activeAsOf: string (date) | null
+      readAt: string (date-time) | null
     }
     officers?: {
-      name: string
-      title: string | null
-      url: string
-      matchesReturn: boolean
-    }[]
-    contacts?: {
-      emails: {
-        value: string
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        warning: "off_domain" | null
+      status: "running"
+    } | {
+      status: "done"
+      taxPeriodEnd: string | null
+      readAt: string (date-time)
+      people: {
+        name: string
+        result: "matches_return" | "on_site_only" | "on_return_only"
+        returnTitle: string | null
+        siteTitle: string | null
+        url: string | null
       }[]
-      phones: {
-        value: string
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        warning: "off_domain" | null
-      }[]
-      addresses: {
-        value: string
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        warning: "off_domain" | null
-      }[]
+    } | {
+      status: "unavailable"
+      reason: "no_site"
+      sentence: string
+    }
+    contactability?: {
+      status: "running"
+    } | {
+      status: "done"
+      phone: string | null
+      lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+      callable: "yes" | "after_vouching" | "no"
+      notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+      qualified: "yes" | "latest_only" | "no"
+      claimantLineExcluded: false
+      taxPeriodEnd: string
+      lookedUpAt: string (date-time) | null
+    } | {
+      status: "unavailable"
+      reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
     }
     adverseMedia?: {
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -7840,25 +8375,7 @@ Answer:
       status: "not_applicable"
       reason: "no_irs_record"
     }
-    pages?: {
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
-      fetchedAt: string (date-time) | null
-      result: "read" | "couldnt_read"
-      redirectsTo: string | null
-    }[]
-    band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    activeAsOf?: string (date) | null
-    facts?: {
-      kind: "mission" | "social_profile" | "dated_post"
-      value: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
     requestedAt?: string (date-time)
-    finishedAt?: string (date-time) | null
   }
   screening: {
     status: "running" | "done" | "unavailable"
@@ -8000,47 +8517,152 @@ Answer:
         action: "wait" | "none"
         sentence: string
         retryAfter?: integer
-        waitingFor?: ("website_read" | "news_search")[]
+        waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
       }
       nonprofit?: {
         ein: string
         name: string
       }
       trust?: "standard" | "low"
-      domain?: {
-        name: string | null
-        source: "return" | "sponsor"
-        status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
-        redirectsTo: string | null
+      eligibility?: {
+        status: "running"
+      } | {
+        status: "done"
+        result: "eligible" | "not_eligible" | "unclear"
+        reasons: {
+          check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+          result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+          sentence: string
+          source?: string
+          releasedAt?: string
+        }[]
+        finding: {
+          outcome: "eligible" | "not_eligible"
+          sentence: string
+          at: string
+        } | null
+        checks: {
+          check: "irs_exemption" | "classification" | "revocation" | "publication_78" | "state_standing"
+          outcome: "passed" | "failed" | "unclear" | "noted" | "not_checked"
+          source: string | null
+          releasedAt: string | null
+        }[]
+        lookup: {
+          id: string (uuid)
+          lookedUpAt: string (date-time)
+        }
+      } | {
+        status: "not_applicable"
+        reason: "no_irs_record"
+        sentence: string
+      }
+      sanctions?: {
+        status: "running"
+      } | {
+        status: "done"
+        result: "clear" | "under_review"
+        screenedAt: string (date-time)
+        source: "opensanctions"
+        lists: "default"
+      } | {
+        status: "unavailable"
+        reason: "screening_unavailable" | "before_sections"
+        sentence: string
+      } | {
+        status: "not_applicable"
+        reason: "no_irs_record"
+        sentence: string
+      }
+      website?: {
+        status: "running"
+      } | {
+        status: "done"
+        domain: {
+          name: string | null
+          source: "return" | "sponsor"
+          status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+          redirectsTo: string | null
+        }
+        pages: {
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+          fetchedAt: string (date-time) | null
+          result: "read" | "couldnt_read"
+          redirectsTo: string | null
+        }[]
+        contacts: {
+          emails: {
+            value: string
+            url: string
+            page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+            result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+            warning: "off_domain" | null
+          }[]
+          phones: {
+            value: string
+            url: string
+            page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+            result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+            warning: "off_domain" | null
+          }[]
+          addresses: {
+            value: string
+            url: string
+            page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+            result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+            warning: "off_domain" | null
+          }[]
+        }
+        facts: {
+          kind: "mission" | "social_profile" | "dated_post"
+          value: string | null
+          postedOn: string (date) | null
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          fetchedAt: string (date-time) | null
+        }[]
+        band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+        activeAsOf: string (date) | null
+        readAt: string (date-time) | null
       }
       officers?: {
-        name: string
-        title: string | null
-        url: string
-        matchesReturn: boolean
-      }[]
-      contacts?: {
-        emails: {
-          value: string
-          url: string
-          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-          warning: "off_domain" | null
+        status: "running"
+      } | {
+        status: "done"
+        taxPeriodEnd: string | null
+        readAt: string (date-time)
+        people: {
+          name: string
+          result: "matches_return" | "on_site_only" | "on_return_only"
+          returnTitle: string | null
+          siteTitle: string | null
+          url: string | null
         }[]
-        phones: {
-          value: string
-          url: string
-          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-          warning: "off_domain" | null
-        }[]
-        addresses: {
-          value: string
-          url: string
-          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-          warning: "off_domain" | null
-        }[]
+      } | {
+        status: "unavailable"
+        reason: "no_site"
+        sentence: string
+      }
+      contactability?: {
+        status: "running"
+      } | {
+        status: "done"
+        phone: string | null
+        lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+        callable: "yes" | "after_vouching" | "no"
+        notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+        qualified: "yes" | "latest_only" | "no"
+        claimantLineExcluded: false
+        taxPeriodEnd: string
+        lookedUpAt: string (date-time) | null
+      } | {
+        status: "unavailable"
+        reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
+        sentence: string
+      } | {
+        status: "not_applicable"
+        reason: "no_irs_record"
+        sentence: string
       }
       adverseMedia?: {
         status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -8060,25 +8682,7 @@ Answer:
         status: "not_applicable"
         reason: "no_irs_record"
       }
-      pages?: {
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
-        fetchedAt: string (date-time) | null
-        result: "read" | "couldnt_read"
-        redirectsTo: string | null
-      }[]
-      band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-      activeAsOf?: string (date) | null
-      facts?: {
-        kind: "mission" | "social_profile" | "dated_post"
-        value: string | null
-        postedOn: string (date) | null
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        fetchedAt: string (date-time) | null
-      }[]
       requestedAt?: string (date-time)
-      finishedAt?: string (date-time) | null
     }
     screening: {
       status: "running" | "done" | "unavailable"
@@ -8510,47 +9114,152 @@ Answer:
     action: "wait" | "none"
     sentence: string
     retryAfter?: integer
-    waitingFor?: ("website_read" | "news_search")[]
+    waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
   }
   nonprofit?: {
     ein: string
     name: string
   }
   trust?: "standard" | "low"
-  domain?: {
-    name: string | null
-    source: "return" | "sponsor"
-    status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
-    redirectsTo: string | null
+  eligibility?: {
+    status: "running"
+  } | {
+    status: "done"
+    result: "eligible" | "not_eligible" | "unclear"
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+    checks: {
+      check: "irs_exemption" | "classification" | "revocation" | "publication_78" | "state_standing"
+      outcome: "passed" | "failed" | "unclear" | "noted" | "not_checked"
+      source: string | null
+      releasedAt: string | null
+    }[]
+    lookup: {
+      id: string (uuid)
+      lookedUpAt: string (date-time)
+    }
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
+  sanctions?: {
+    status: "running"
+  } | {
+    status: "done"
+    result: "clear" | "under_review"
+    screenedAt: string (date-time)
+    source: "opensanctions"
+    lists: "default"
+  } | {
+    status: "unavailable"
+    reason: "screening_unavailable" | "before_sections"
+    sentence: string
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
+  website?: {
+    status: "running"
+  } | {
+    status: "done"
+    domain: {
+      name: string | null
+      source: "return" | "sponsor"
+      status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+      redirectsTo: string | null
+    }
+    pages: {
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+      fetchedAt: string (date-time) | null
+      result: "read" | "couldnt_read"
+      redirectsTo: string | null
+    }[]
+    contacts: {
+      emails: {
+        value: string
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        warning: "off_domain" | null
+      }[]
+      phones: {
+        value: string
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        warning: "off_domain" | null
+      }[]
+      addresses: {
+        value: string
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        warning: "off_domain" | null
+      }[]
+    }
+    facts: {
+      kind: "mission" | "social_profile" | "dated_post"
+      value: string | null
+      postedOn: string (date) | null
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+      fetchedAt: string (date-time) | null
+    }[]
+    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    activeAsOf: string (date) | null
+    readAt: string (date-time) | null
   }
   officers?: {
-    name: string
-    title: string | null
-    url: string
-    matchesReturn: boolean
-  }[]
-  contacts?: {
-    emails: {
-      value: string
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      warning: "off_domain" | null
+    status: "running"
+  } | {
+    status: "done"
+    taxPeriodEnd: string | null
+    readAt: string (date-time)
+    people: {
+      name: string
+      result: "matches_return" | "on_site_only" | "on_return_only"
+      returnTitle: string | null
+      siteTitle: string | null
+      url: string | null
     }[]
-    phones: {
-      value: string
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      warning: "off_domain" | null
-    }[]
-    addresses: {
-      value: string
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      warning: "off_domain" | null
-    }[]
+  } | {
+    status: "unavailable"
+    reason: "no_site"
+    sentence: string
+  }
+  contactability?: {
+    status: "running"
+  } | {
+    status: "done"
+    phone: string | null
+    lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+    callable: "yes" | "after_vouching" | "no"
+    notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+    qualified: "yes" | "latest_only" | "no"
+    claimantLineExcluded: false
+    taxPeriodEnd: string
+    lookedUpAt: string (date-time) | null
+  } | {
+    status: "unavailable"
+    reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
+    sentence: string
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
   }
   adverseMedia?: {
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
@@ -8570,25 +9279,7 @@ Answer:
     status: "not_applicable"
     reason: "no_irs_record"
   }
-  pages?: {
-    url: string
-    page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
-    fetchedAt: string (date-time) | null
-    result: "read" | "couldnt_read"
-    redirectsTo: string | null
-  }[]
-  band?: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-  activeAsOf?: string (date) | null
-  facts?: {
-    kind: "mission" | "social_profile" | "dated_post"
-    value: string | null
-    postedOn: string (date) | null
-    url: string
-    page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-    fetchedAt: string (date-time) | null
-  }[]
   requestedAt?: string (date-time)
-  finishedAt?: string (date-time) | null
 }
 ```
 
