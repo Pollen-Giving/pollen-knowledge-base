@@ -137,7 +137,7 @@ flowchart TD
   K11pa -- "not corroborated" --> K11
   K11p -- "no" --> K11
   K12p -- "redeemed" --> K13
-  K12p -- "can't be called, or the sponsor sends the letter" --> K11
+  K12p -- "can't be called, or the sponsor or an operator sends the letter" --> K11
   K10 -- "yes" --> K11p
   K10 -- "no" --> K13
   K11 -- "yes" --> K12
@@ -470,7 +470,7 @@ _Source: Decision tree step 12_
 
 **Who:** Claimant
 
-The claimant picks a qualified number, shown masked with its source, and Pollen calls it as the [phone-code flow](phone-code.md) sets out: in the nonprofit's business hours, after a line-type lookup, and a mobile only when the claimant vouches that its user agreed to the call. Nothing is sent by text. On a yes, the agent reads a 6-digit code twice, and whoever answered passes it to the claimant. A no is an objection. Only the claimant can redeem the code, in their session, for that EIN and account, within 24 hours. If none of its numbers can be called the letter posts (step 35); if calls go unanswered for 3 working days, the sponsor can send it, and an operator can post it for a nonprofit that can't take voice calls. The first code redeemed counts and voids the other.
+The claimant picks a qualified number, shown masked with its source, and Pollen calls it as the [phone-code flow](phone-code.md) sets out: on working days, 9am–5pm in the nonprofit's time zone, at most 3 calls a day, after a line-type lookup, and a mobile only when the claimant vouches that its user agreed to the call. Nothing is sent by text. On a yes, the agent reads a 6-digit code twice, and whoever answered passes it to the claimant. A no is an objection. Only the claimant can redeem the code, in their session, for that EIN and account, within 24 hours. If none of its numbers can be called the letter posts (step 35); if no code is redeemed 3 working days after the first call, the sponsor can send it, on the KYN request or through the API, and an operator can post it for a nonprofit that can't take voice calls. The first code redeemed counts and voids the other. A decision that rests on a phone code records the phone route, and the sponsor sees `byPhone`.
 
 _Source: [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence); F-A26–F-A31_
 

@@ -8,7 +8,7 @@ title: "The phone code"
 
 One claim's path from the claimant choosing a qualified number to a redeemed or expired phone code. It is step 37a of [KYN from a sponsor's lookup](kyn-from-sponsor-lookup.md), opened out. The requirements are F-A22 to F-A33 in [docs/product/kyn.md](../product/kyn.md); the decision is [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence). Terms are as in [GLOSSARY.md](/reference/glossary/index).
 
-Colours mark who acts: **Pollen**, **sponsor**, **provider** (the voice agent on Pollen's Twilio account), **claimant**, **the person who answers** at the nonprofit, **operator**.
+Colours mark who acts: **Pollen**, **sponsor**, **provider** (the voice agent on Pollen's Twilio account), **claimant**, **the person who answers** at the nonprofit, **operator**. A box with a dashed red border is in the spec but built only in part: [where the code and the spec differ](#where-the-code-and-the-spec-differ) says what's missing.
 
 ```mermaid
 flowchart TD
@@ -21,11 +21,13 @@ flowchart TD
   classDef okResult fill:#15803d,stroke:#15803d,color:#ffffff
   classDef stopResult fill:#b91c1c,stroke:#b91c1c,color:#ffffff
   classDef infoResult fill:#ffffff,stroke:#64748b,color:#0f172a,stroke-dasharray:4 3
+  classDef partBuilt stroke:#b91c1c,stroke-width:2px,stroke-dasharray:6 4
   P1["1 · Chooses a number"]:::claimant
-  P2{"2 · Line type?"}:::pollen
-  P3{"3 · Mobile: claimant vouches?"}:::claimant
   P4{"4 · Within working hours and the day's cap?"}:::pollen
   P5["5 · Queued"]:::infoResult
+  P2{"2 · Line type?"}:::pollen
+  P3{"3 · Mobile: claimant vouched?"}:::claimant
+  P20["20 · Can't be called"]:::pollen
   P6["6 · Called"]:::provider
   P7{"7 · How did the call end?"}:::answerer
   P8["8 · Missed: one retry"]:::pollen
@@ -40,35 +42,44 @@ flowchart TD
   P17{"17 · Letter offered to the sponsor"}:::sponsor
   P18["18 · Stalled"]:::infoResult
   P19["19 · Can't take voice calls"]:::operator
-  P1 --> P2
+  class P10,P18,P19 partBuilt
+  P1 --> P4
   P1 -- "the nonprofit can't take voice calls" --> P19
-  P2 -- "landline, fixed VoIP or toll-free" --> P4
+  P4 -- "yes" --> P2
+  P4 -- "outside hours, or 3 calls today" --> P5
+  P5 -- "the next opening" --> P4
+  P4 -- "someone asked not to be called again" --> P20
+  P2 -- "landline, fixed VoIP or toll-free" --> P6
   P2 -- "mobile" --> P3
-  P2 -- "non-fixed VoIP" --> P15
-  P3 -- "yes" --> P4
-  P3 -- "no" --> P15
-  P4 -- "yes" --> P6
-  P4 -- "no" --> P5
-  P5 -- "hours open" --> P6
+  P2 -- "non-fixed VoIP, or the lookup fails" --> P20
+  P3 -- "yes" --> P6
+  P3 -- "no" --> P20
+  P20 -- "another number can be tried" --> P1
+  P20 -- "none of its numbers can be called" --> P15
   P6 --> P7
   P7 -- "no answer, voicemail, or dropped before the code was read twice" --> P8
   P7 -- "delivered: code read twice (or dropped after it)" --> P9
   P7 -- "unclear or off-script" --> P10
   P7 -- "no" --> P11
-  P8 -- "retry, or the claimant asks again" --> P4
+  P7 -- "don't call again" --> P20
+  P8 -- "one retry, 2+ hours later" --> P4
+  P8 -- "the claimant asks again" --> P1
   P9 --> P12
   P12 -- "yes" --> P13
   P12 -- "no" --> P14
-  P14 -- "claimant asks again, within the cap" --> P4
-  P10 -- "clear yes: call again now, outside the cap" --> P4
+  P14 -- "the claimant asks again" --> P1
+  P10 -- "clear yes: call again, outside the cap" --> P4
   P10 -- "clear no" --> P11
   P16 -- "from a pending claim's chosen number" --> P4
-  P8 -- "3 working days since the first call, nothing redeemed" --> P17
-  P14 -- "3 working days since the first call, nothing redeemed" --> P17
+  P8 -- "3 working days after the first call, nothing redeemed" --> P17
+  P14 -- "3 working days after the first call, nothing redeemed" --> P17
   P17 -- "sponsor sends it" --> P15
   P17 -- "not sent in 14 days" --> P18
-  P19 -- "operator records why" --> P15
+  P18 -- "sponsor sends it later" --> P15
+  P19 -- "an operator posts it" --> P15
 ```
+
+**On staging only:** `POLLEN_PHONE_ANY_HOUR` (#300) lets the team test at any time: step 4 skips the working hours, and a retry goes 2 hours after the missed call. The day's cap still applies, step 17 still counts working days, and the claimant's screen still shows the next 9am opening. It can't be turned on in prod, and it isn't a product rule.
 
 ## Step by step
 
@@ -76,23 +87,23 @@ flowchart TD
 
 **Who:** Claimant
 
-The claimant sees the claim's qualified numbers, masked to the last four digits, each with its source (form and tax year), and picks the nonprofit's line or the signing officer's. A number found only on the latest return is offered once an operator corroborates it (main flow 36a). A number matching any phone on the claimant's Pollen account is never offered. The numbers are read from the archived e-filed returns when the claim opens, for this nonprofit alone (POL-400); until they are read, or if they can't be, the claim takes the letter. The claimant can't pick the letter.
+Once the claimant's identity has passed and the account is connected, they see the claim's qualified numbers, masked to the last four digits, each with its source (whose line, form and tax year), and pick one. A mobile is called only if they also tick the vouching sentence (step 3); the box shows for every number, because the line type isn't known until the call. A number found only on the latest return is offered once an operator corroborates it (main flow 36a). A preparer's number, the claimant's own officer line and a number matching any phone on the claimant's Pollen account are never offered. The numbers are read from the archived e-filed returns when the claim opens, for this nonprofit alone; until they are read, or if they can't be, the claim takes the letter. The claimant can't pick the letter. If a code from an earlier call is live, the claimant is warned that a new call cancels it.
 
-_Source: F-A22–F-A25_
+_Source: F-A22–F-A26, F-A31_
 
 ### 2 · Line type?
 
 **Who:** Pollen
 
-A line-type lookup runs before every call, not once per number. A landline, fixed VoIP or toll-free number can be called. A non-fixed VoIP number can't, because anyone can get one in minutes.
+A line-type lookup runs before every call, not once per number. A landline, fixed VoIP or toll-free number can be called. A non-fixed VoIP number can't, because anyone can get one in minutes, and neither can a number the lookup can't classify (step 20).
 
 _Source: F-A26_
 
-### 3 · Mobile: claimant vouches?
+### 3 · Mobile: claimant vouched?
 
 **Who:** Claimant
 
-The claimant's own phone is never called, so a mobile is called only after the claimant ticks: "The person who uses this phone has agreed to a call from Pollen's automated assistant." Until counsel decides whether consent passed on this way holds up (POL-402), prod calls a mobile only at a pilot nonprofit with written consent. Nothing is ever texted.
+The claimant's own phone is never called, so a mobile is called only if the claimant ticked: "The person who uses this phone has agreed to a call from Pollen's automated assistant." Until counsel decides whether consent passed on this way holds up (POL-402), prod calls a mobile only at a pilot nonprofit with written consent. Nothing is ever texted.
 
 _Source: F-A26; POL-402_
 
@@ -100,15 +111,15 @@ _Source: F-A26; POL-402_
 
 **Who:** Pollen
 
-Calls go out on working days (weekdays other than the 11 US federal holidays), 9am–5pm in the nonprofit's time zone, taken from its address on the return. A claim gets at most 3 calls a calendar day there; a call an operator orders after an unclear one (step 10) doesn't count. A number someone asked not to be called again is never called, on any claim, unless an operator lifts it on a written request from the nonprofit. Before counsel signs off, prod calls only pilot nonprofits with written consent.
+A call is placed when it falls due, on a working day (a weekday other than the 11 US federal holidays), 9am–5pm in the nonprofit's time zone, taken from its address on the latest return or else its IRS exemption record. With no time zone it can't be called (step 20). A claim gets at most 3 calls a calendar day there, retries included; a call an operator orders after an unclear one (step 10), and one that couldn't be placed, don't count. A number someone asked not to be called again is never called, on any claim (step 20). In prod, before counsel signs off, Pollen calls only pilot nonprofits that gave written consent.
 
-_Source: F-A29; POL-402_
+_Source: F-A29; [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence); POL-402_
 
 ### 5 · Queued
 
 **Who:** Shown to claimant
 
-Outside working hours the call waits for the next opening, and the claimant sees when it will come. Over the cap, the claimant sees when they can ask again. Nothing posts while a call is queued.
+Outside working hours the call waits for the next opening, and the claimant sees when it will come. With the day's 3 calls used, the claimant can't ask for another and sees when they can ask again. Nothing posts while a call is queued.
 
 _Source: F-A29, F-A30_
 
@@ -116,23 +127,23 @@ _Source: F-A29, F-A30_
 
 **Who:** Provider
 
-The agent follows the fixed script: it says it is an AI and the call is recorded, names the nonprofit and the claimant's role (never their name), asks the person's name and whether they confirm the claimant's authority, then reads the code twice and asks them to pass it to the claimant within 24 hours. Branded caller ID shows Pollen.
+Pollen sends the voice agent only the nonprofit's name, the claimant's role and the code. The agent follows the fixed script: it says it is an AI and the call is recorded, names the nonprofit and the claimant's role (never their name), asks the person's name and whether they confirm the claimant's authority, then reads the code twice and asks them to pass it to the claimant within 24 hours. The claimant's screen says Pollen is calling.
 
-_Source: F-A27_
+_Source: F-A27, F-A33_
 
 ### 7 · How did the call end?
 
 **Who:** The person who answers
 
-The model only sorts the answer: delivered (confirmed, and the code read twice), denied, no answer (voicemail included), or unclear. A line that drops before the code has been read twice counts as no answer; after it, as delivered; after a "no", as denied. "Don't call again" ends the call and stops every later call to that number. The recording and transcript are sealed as protected data.
+The model only sorts the answer: delivered (confirmed, and the code read twice), denied, no answer (voicemail included), unclear, or "don't call again". A line that drops before the code has been read twice counts as no answer; after it, as delivered; after a "no", as denied. "Don't call again" stops every later call to that number (step 20). Delivery issues the code, valid for 24 hours, and cancels the claim's other queued calls. The recording and transcript are sealed as protected data, and the provider's copy is deleted.
 
-_Source: F-A28, F-A33_
+_Source: F-A28, F-A29, F-A33_
 
 ### 8 · Missed: one retry
 
 **Who:** Pollen
 
-Nothing is left on voicemail. Pollen retries once, at least 2 hours later, and the claimant can ask for another call within the cap, even after the letter has posted. A missed call counts toward the cap.
+Nothing is left on voicemail. Pollen retries once, 2 hours later or at the next opening after that, and the claimant can ask for another call within the cap. The retry counts toward the cap.
 
 _Source: F-A29_
 
@@ -148,7 +159,7 @@ _Source: F-A27, F-A31_
 
 **Who:** Operator
 
-An unclear or off-script call puts the claim in Review. An operator listens to the recording and reads the transcript through the logged function. On a clear yes they record the finding and Pollen calls again at once, within working hours but outside the day's cap: only a redeemed code is evidence. A clear no is an objection. Otherwise the claim stays in Review.
+An unclear or off-script call waits for an operator, who listens to the recording and reads the transcript through the logged function. On a clear yes, Pollen calls again at the next opening, outside the day's cap: only a redeemed code is evidence. A clear no is an objection. Meanwhile the claimant's screen says Pollen is checking the call.
 
 _Source: F-A28, F-A33_
 
@@ -156,7 +167,7 @@ _Source: F-A28, F-A33_
 
 **Who:** End state
 
-A "no" is an objection, as the letter's objection code is. It stops the claim until an operator finds it unfounded (main flow 43 if confirmed).
+A "no" is an objection, as the letter's objection code is. It voids both codes, cancels queued calls and stops the claim until an operator finds it unfounded (main flow 43 if confirmed).
 
 _Source: F-A28_
 
@@ -164,7 +175,7 @@ _Source: F-A28_
 
 **Who:** Claimant
 
-Only the claimant can redeem the code, in their session, for that EIN and exact account. One field takes either a phone code or a mailed code. A claim gets 5 wrong tries in all, across its live codes. A claim has one live phone code: a new call replaces it, and the claimant is warned before asking. Changing the account voids the code.
+Only the claimant can redeem the code, in their session, for that EIN and exact account. One field takes either a phone code or a mailed code. A claim gets 5 wrong tries in all across its live codes, and a new call doesn't reset them. A claim has one live phone code: a new call replaces it. Changing the account voids the code.
 
 _Source: F-A31_
 
@@ -172,7 +183,7 @@ _Source: F-A31_
 
 **Who:** End state
 
-The redeemed phone code is evidence. It voids the mailed code and any queued call, and the claim goes on to its review (main flow 38): one operator ticks the evidence, and their final check binds to the code and its number.
+The redeemed phone code is evidence. It voids the mailed code, any queued call is cancelled, and the claim goes on to its review (main flow 38): one operator ticks the evidence, and their final check binds to the code and its number.
 
 _Source: F-A31; ADR 0039_
 
@@ -180,7 +191,7 @@ _Source: F-A31; ADR 0039_
 
 **Who:** End state
 
-An unused code expires after 24 hours, and the claimant gets one reminder email. They can ask for a new call within the cap, and a new code replaces the old one. An expired code counts as no code redeemed for the sponsor's letter (step 17). The letter, if posted, still counts.
+An unused code expires after 24 hours, and the claimant gets one reminder email, without the code. They can ask for a new call within the cap. An expired code counts as no code redeemed for the sponsor's letter (step 17). The letter, if posted, still counts.
 
 _Source: F-A29–F-A31_
 
@@ -188,7 +199,7 @@ _Source: F-A29–F-A31_
 
 **Who:** End state
 
-The claim takes the mailed code (main flow 35) when none of its numbers can be called or corroborated, when the sponsor sends it, or when an operator posts it (step 19). It posts once per claim, and after it either code can be redeemed.
+The claim takes the mailed code (main flow 35) when its numbers can't be read or none qualifies, when none of them can be called (step 20), when the sponsor sends it (step 17), or when an operator posts it (step 19). It posts once per claim, once the address qualifies and the account is connected, and after it either code can be redeemed.
 
 _Source: F-A26, F-A30_
 
@@ -196,7 +207,7 @@ _Source: F-A26, F-A30_
 
 **Who:** Pollen
 
-An incoming call never counts as evidence. It hears a recorded message that Pollen will call the number on record back, and its caller-ID result is stored. From a pending claim's chosen number, Pollen places that claim's call, within working hours and the cap; one whose caller ID failed validation raises a fraud flag for an operator.
+An incoming call never counts as evidence. It hears a recorded message that Pollen will call back on the number on record, and its caller-ID result is stored. From the number chosen for a pending claim with no live code, Pollen places that claim's call, within working hours and the cap. One whose caller ID failed validation raises a fraud flag for an operator. The claimant isn't told.
 
 _Source: F-A32_
 
@@ -204,7 +215,7 @@ _Source: F-A32_
 
 **Who:** Sponsor
 
-Once 3 working days have passed since the first call with no code redeemed and no objection, the KYN request says the calls have gone unanswered and the sponsor can send the letter. Pollen goes on calling within the rules. The sponsor never sees the number.
+Once 3 working days have passed since the first call was placed, with no code redeemed, no objection and no letter posted, the KYN request says the calls have gone unanswered and the sponsor can send the letter, on its page or through the public API. The claimant sees that the sponsor has been asked and can still ask for calls. The sponsor never sees the number.
 
 _Source: F-A30_
 
@@ -212,7 +223,7 @@ _Source: F-A30_
 
 **Who:** End state
 
-If the sponsor hasn't sent the letter 14 days after it was offered, the claim is marked stalled, as an unclaimed invitation is (main flow 15). The sponsor sees it on the KYN request, operators see it in their queue and follow up, and the claimant sees it's waiting on the sponsor. Nothing is sent automatically.
+If the sponsor hasn't sent the letter 14 days after it was offered, the claim is marked stalled, as an unclaimed invitation is (main flow 15). The sponsor sees the letter waiting on the KYN request and can still send it; operators are to see it in their queue and follow up, and the claimant is to see it's waiting on the sponsor. Nothing is sent automatically.
 
 _Source: F-A30, F-A17_
 
@@ -220,10 +231,35 @@ _Source: F-A30, F-A17_
 
 **Who:** Operator
 
-A claimant whose nonprofit can't take voice calls (deaf staff, a voicemail-only line, staff who don't speak English) asks an operator. The operator records the reason as a finding and posts the letter, usually the same day. Repeated use by one claimant raises a flag.
+A claimant whose nonprofit can't take voice calls (deaf staff, a voicemail-only line, staff who don't speak English) writes to Pollen's support from the phone-code screen. An operator posts the letter, usually the same day, and is to record the reason as a finding; repeated use by one claimant is to raise a flag.
 
 _Source: F-A30; POL-402_
 
+### 20 · Can't be called
+
+**Who:** Pollen
+
+A number can't be called when it is non-fixed VoIP, a mobile the claimant didn't vouch for, a line the lookup can't classify, a number someone asked not to be called again, or the nonprofit has no time zone; in prod, also any number at a non-pilot nonprofit. The claimant is told and can choose another number. Once every qualified number has been found uncallable, the letter posts (step 15).
+
+_Source: F-A26, F-A29, F-A30_
+
 ## What the sponsor sees
 
-Only that the calls have gone unanswered, once 3 working days have passed, with the letter offered (step 17), and that the claim is stalled if they don't send it (step 18). Once the claim is decided, `byPhone` on the KYN request says whether the decision rested on a redeemed phone code. The sponsor never sees the number, the recording or the transcript ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests), 0039). The letter being offered and the claim stalling move the webhook feed; a queued or denied call sends no webhook of its own, and a denial shows as Review through the objection.
+Only that the calls have gone unanswered, once 3 working days have passed, with the letter offered (step 17), and that the letter is still waiting if they don't send it (step 18). They can send it on the KYN request's page or with `POST /v1/kyn-requests/{id}/letters`; it's sent once per claim. Once the claim is decided, `byPhone` on the KYN request says whether the decision rested on a redeemed phone code, and the page shows a "Phone code" line. The sponsor never sees the number, the recording or the transcript ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests), 0039). The letter being offered and the claim stalling move the webhook feed; a queued or denied call sends no webhook of its own, and a denial shows as Review through the objection.
+
+## Where the code and the spec differ
+
+As merged on 2026-12-13 (#283 to #300). The chart above draws the spec and marks the boxes the code builds only in part; neither side is taken here.
+
+- **Step 10 (F-A28, F-A33).** An unclear call is marked as waiting for an operator, but the claim doesn't move to Review, and no read or screen lets an operator hear the recording. `settleUnclearCall` takes yes or no only and records no finding.
+- **Step 19 (F-A30).** The claimant's only way in is an email to support. The operator posts the letter with `issueMailedCode`, which takes no reason, so no finding is recorded and repeated use raises no flag.
+- **Step 18 (F-A30).** The sponsor sees the stalled letter. The claimant's screen doesn't (its `stalled` is a placeholder), and operators have no queue for it.
+- **Step 4 (F-A29).** Nothing lifts a "don't call again": no operator action exists.
+- **Step 16 (F-A32).** The fraud flag is recorded, but no operator read or action shows or clears it.
+- **Step 1 and main flow 36a (F-A24).** A claim whose only number awaits an operator's corroboration takes the letter route at once; the code doesn't wait for the operator.
+- **Step 20 (F-A30).** If every number is found uncallable before the address qualifies or the account is connected, the letter never posts later, and the sponsor is never offered it, because no call was placed.
+- **Step 8 (F-A29).** Once a letter has posted, the claimant's screen no longer offers another call, though the action would allow one.
+- **Step 4 (F-A26 and [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)).** F-A26 limits only mobiles to pilot nonprofits in prod; [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence) and the code limit every call to them.
+- **Step 12 (F-A31).** Wrong tries carry over only from a live code. After a code expires or is voided, five wrong tries included, a new call starts again at none.
+- **Step 14 (F-A31).** If the claimant's attempt to enter a code is what finds it expired, no reminder email is sent.
+- **Step 6 (F-A27).** The script lives in the voice agent's settings, not in the repo, so it can't be checked against the spec here.
