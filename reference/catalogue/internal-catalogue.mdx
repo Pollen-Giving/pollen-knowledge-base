@@ -160,7 +160,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`sendKynLetter`](#sendkynletter) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/letters` (`createKynRequestLetter`) |
 | [`recordLetterSent`](#recordlettersent) | provider | no | no | no | internal |
 | [`markLetterStalled`](#markletterstalled) | job | no | no | no | internal |
-| [`checkImpermissibleBenefit`](#checkimpermissiblebenefit) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/benefit-checks` (`createKynRequestBenefitCheck`) |
+| [`createGrantCheck`](#creategrantcheck) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/grant-checks` (`createKynRequestGrantCheck`) |
+| [`settleGrantCheck`](#settlegrantcheck) | job | no | no | no | internal |
 | [`recordIncomingCall`](#recordincomingcall) | provider | no | no | no | internal |
 | [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
 | [`recordMailedCodeDelivery`](#recordmailedcodedelivery) | provider | no | no | no | internal |
@@ -239,6 +240,7 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`findNonprofits`](#findnonprofits) | no | internal |
 | [`searchNonprofits`](#searchnonprofits) | no | `GET /v1/nonprofits` (`searchNonprofits`) |
 | [`kynRequest`](#kynrequest) | no | `GET /v1/kyn-requests/{id}` (`getKynRequest`) |
+| [`grantCheck`](#grantcheck) | no | `GET /v1/kyn-requests/{id}/grant-checks/{checkId}` (`getKynRequestGrantCheck`) |
 | [`kynRequests`](#kynrequests) | no | `GET /v1/kyn-requests` (`listKynRequests`) |
 | [`kynHistory`](#kynhistory) | no | internal |
 | [`webhookEndpoint`](#webhookendpoint) | no | `GET /v1/webhook-endpoints/{id}` (`getWebhookEndpoint`) |
@@ -778,7 +780,7 @@ Params:
 ```
 {
   sponsorId: string (uuid)
-  kind: "impermissible_benefit"
+  kind: "grant_check"
 }
 ```
 
@@ -787,7 +789,7 @@ Answer:
 ```
 {
   sponsorId: string (uuid)
-  kind: "impermissible_benefit"
+  kind: "grant_check"
   enabled: boolean
 }
 ```
@@ -803,7 +805,7 @@ Params:
 ```
 {
   sponsorId: string (uuid)
-  kind: "impermissible_benefit"
+  kind: "grant_check"
 }
 ```
 
@@ -812,7 +814,7 @@ Answer:
 ```
 {
   sponsorId: string (uuid)
-  kind: "impermissible_benefit"
+  kind: "grant_check"
   enabled: boolean
 }
 ```
@@ -4985,22 +4987,40 @@ Answer:
     screenedAt: string (date-time) | null
   }
   extraChecks: {
-    kind: "impermissible_benefit"
+    kind: "grant_check"
     enabled: boolean
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
     ranAt: string (date-time) | null
     detail: ({
-      reason: "no_people_on_return" | null
+      id: string (uuid)
+      status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+      amount: integer
+      metadata: { [key: string]: string }
       checkedAgainst: {
-        form: string
-        taxPeriodEnd: string
-      } | null
-      matches: {
+        form: string | null
+        taxPeriodEnd: string | null
+        scannedAt: string (date-time) | null
+      }
+      findings: ({
+        type: "name"
         strength: "match" | "possible_match"
         title: string | null
-        form: string
-        taxPeriodEnd: string
-      }[]
+        source: "return" | "website"
+        form?: string
+        taxPeriodEnd?: string
+        url?: string
+      } | {
+        type: "purpose"
+        category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+        phrase: string | null
+      } | {
+        type: "news"
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publishedOn: string (date) | null
+        url: string
+      })[]
+      createdAt: string (date-time)
+      finishedAt: string (date-time) | null
     } | null) | null
   }[]
   metadata: { [key: string]: string }
@@ -5068,9 +5088,61 @@ Answer:
 
 Refuses: `job_only`, `no_such_claim`, and the engine's own refusals.
 
-### checkImpermissibleBenefit
+### createGrantCheck
 
-Checks whether any of a fund's donors or advisors is a person on the nonprofit's latest return: its officers, directors, trustees and key employees (990 Part VII Section A, 990-EZ Part IV, 990-PF Part VIII), or a 990-N's principal officer. Send 1 to 20 names. Pollen compares them at once and answers; it never stores a name, only the result. Any match makes it `flagged`, and the grant is your decision. Off until Pollen turns it on for you.
+Checks one grant before you make it ([ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)): whether anyone who recommended it is a person at the nonprofit, on its latest tax return (officers, directors, trustees and key employees; a 990-N's principal officer) or on its own website as Pollen's latest finished scan read it; whether its purpose reads as a benefit to the donor or as politics; and whether the news about the organization has anything an operator found relevant. Send 1 to 20 people. The names are compared at once and never stored. It answers with the check, `running` until the news search and the purpose screen have answered; finishing fires `kyn_request.updated`. Any finding makes it `flagged`, and the grant is your decision. Off until Pollen turns it on for you.
+
+Params:
+
+```
+{
+  id: string (uuid)
+  amount: integer
+  metadata?: { [key: string]: string }
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+  amount: integer
+  metadata: { [key: string]: string }
+  checkedAgainst: {
+    form: string | null
+    taxPeriodEnd: string | null
+    scannedAt: string (date-time) | null
+  }
+  findings: ({
+    type: "name"
+    strength: "match" | "possible_match"
+    title: string | null
+    source: "return" | "website"
+    form?: string
+    taxPeriodEnd?: string
+    url?: string
+  } | {
+    type: "purpose"
+    category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+    phrase: string | null
+  } | {
+    type: "news"
+    category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+    publishedOn: string (date) | null
+    url: string
+  })[]
+  createdAt: string (date-time)
+  finishedAt: string (date-time) | null
+}
+```
+
+Refuses: `extra_check_not_enabled`, `name_not_comparable`, `no_people_sent`, `no_such_kyn_request`, `too_many_people`, and the engine's own refusals.
+
+### settleGrantCheck
+
+As Pollen, by the grant checks job: reads where a grant check's news search and purpose screen stand, and gives the check its status: running until both have answered, then flagged, in_review, unavailable or clear ([ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)). Changes nothing when its status and findings are the same.
 
 Params:
 
@@ -5084,24 +5156,12 @@ Answer:
 
 ```
 {
-  status: "flagged" | "clear" | "unavailable"
-  reason?: "no_people_on_return"
-  matches: {
-    index: integer
-    strength: "match" | "possible_match"
-    title: string | null
-    form: string
-    taxPeriodEnd: string
-  }[]
-  checkedAgainst?: {
-    form: string
-    taxPeriodEnd: string
-  }
-  checkedAt: string
+  status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+  changed: boolean
 }
 ```
 
-Refuses: `extra_check_not_enabled`, `name_not_comparable`, `no_people_sent`, `no_such_kyn_request`, `too_many_people`, and the engine's own refusals.
+Refuses: `no_such_grant_check`, and the engine's own refusals.
 
 ### recordIncomingCall
 
@@ -6085,22 +6145,40 @@ Answer:
     screenedAt: string (date-time) | null
   }
   extraChecks: {
-    kind: "impermissible_benefit"
+    kind: "grant_check"
     enabled: boolean
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
     ranAt: string (date-time) | null
     detail: ({
-      reason: "no_people_on_return" | null
+      id: string (uuid)
+      status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+      amount: integer
+      metadata: { [key: string]: string }
       checkedAgainst: {
-        form: string
-        taxPeriodEnd: string
-      } | null
-      matches: {
+        form: string | null
+        taxPeriodEnd: string | null
+        scannedAt: string (date-time) | null
+      }
+      findings: ({
+        type: "name"
         strength: "match" | "possible_match"
         title: string | null
-        form: string
-        taxPeriodEnd: string
-      }[]
+        source: "return" | "website"
+        form?: string
+        taxPeriodEnd?: string
+        url?: string
+      } | {
+        type: "purpose"
+        category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+        phrase: string | null
+      } | {
+        type: "news"
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publishedOn: string (date) | null
+        url: string
+      })[]
+      createdAt: string (date-time)
+      finishedAt: string (date-time) | null
     } | null) | null
   }[]
   metadata: { [key: string]: string }
@@ -6414,22 +6492,40 @@ Answer:
     screenedAt: string (date-time) | null
   }
   extraChecks: {
-    kind: "impermissible_benefit"
+    kind: "grant_check"
     enabled: boolean
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
     ranAt: string (date-time) | null
     detail: ({
-      reason: "no_people_on_return" | null
+      id: string (uuid)
+      status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+      amount: integer
+      metadata: { [key: string]: string }
       checkedAgainst: {
-        form: string
-        taxPeriodEnd: string
-      } | null
-      matches: {
+        form: string | null
+        taxPeriodEnd: string | null
+        scannedAt: string (date-time) | null
+      }
+      findings: ({
+        type: "name"
         strength: "match" | "possible_match"
         title: string | null
-        form: string
-        taxPeriodEnd: string
-      }[]
+        source: "return" | "website"
+        form?: string
+        taxPeriodEnd?: string
+        url?: string
+      } | {
+        type: "purpose"
+        category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+        phrase: string | null
+      } | {
+        type: "news"
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publishedOn: string (date) | null
+        url: string
+      })[]
+      createdAt: string (date-time)
+      finishedAt: string (date-time) | null
     } | null) | null
   }[]
   metadata: { [key: string]: string }
@@ -6859,7 +6955,7 @@ Answer:
   fuzzyScans: boolean
   fuzzyScansSince: string (date-time) | null
   extraChecks: {
-    kind: "impermissible_benefit"
+    kind: "grant_check"
     since: string (date-time)
     enabledBy: string | null
   }[]
@@ -8503,22 +8599,40 @@ Answer:
     screenedAt: string (date-time) | null
   }
   extraChecks: {
-    kind: "impermissible_benefit"
+    kind: "grant_check"
     enabled: boolean
     status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
     ranAt: string (date-time) | null
     detail: ({
-      reason: "no_people_on_return" | null
+      id: string (uuid)
+      status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+      amount: integer
+      metadata: { [key: string]: string }
       checkedAgainst: {
-        form: string
-        taxPeriodEnd: string
-      } | null
-      matches: {
+        form: string | null
+        taxPeriodEnd: string | null
+        scannedAt: string (date-time) | null
+      }
+      findings: ({
+        type: "name"
         strength: "match" | "possible_match"
         title: string | null
-        form: string
-        taxPeriodEnd: string
-      }[]
+        source: "return" | "website"
+        form?: string
+        taxPeriodEnd?: string
+        url?: string
+      } | {
+        type: "purpose"
+        category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+        phrase: string | null
+      } | {
+        type: "news"
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publishedOn: string (date) | null
+        url: string
+      })[]
+      createdAt: string (date-time)
+      finishedAt: string (date-time) | null
     } | null) | null
   }[]
   metadata: { [key: string]: string }
@@ -8528,6 +8642,57 @@ Answer:
 ```
 
 Refuses: `no_such_kyn_request`, and the engine's own refusals.
+
+### grantCheck
+
+One grant check on a KYN request, as creating it answered and as it stands now: its status, what the names were compared with, and its findings. The request's `extraChecks` shows only the latest; this reads any of them.
+
+Params:
+
+```
+{
+  id: string (uuid)
+  checkId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+  amount: integer
+  metadata: { [key: string]: string }
+  checkedAgainst: {
+    form: string | null
+    taxPeriodEnd: string | null
+    scannedAt: string (date-time) | null
+  }
+  findings: ({
+    type: "name"
+    strength: "match" | "possible_match"
+    title: string | null
+    source: "return" | "website"
+    form?: string
+    taxPeriodEnd?: string
+    url?: string
+  } | {
+    type: "purpose"
+    category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+    phrase: string | null
+  } | {
+    type: "news"
+    category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+    publishedOn: string (date) | null
+    url: string
+  })[]
+  createdAt: string (date-time)
+  finishedAt: string (date-time) | null
+}
+```
+
+Refuses: `no_such_grant_check`, and the engine's own refusals.
 
 ### kynRequests
 
@@ -8828,22 +8993,40 @@ Answer:
       screenedAt: string (date-time) | null
     }
     extraChecks: {
-      kind: "impermissible_benefit"
+      kind: "grant_check"
       enabled: boolean
       status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
       ranAt: string (date-time) | null
       detail: ({
-        reason: "no_people_on_return" | null
+        id: string (uuid)
+        status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+        amount: integer
+        metadata: { [key: string]: string }
         checkedAgainst: {
-          form: string
-          taxPeriodEnd: string
-        } | null
-        matches: {
+          form: string | null
+          taxPeriodEnd: string | null
+          scannedAt: string (date-time) | null
+        }
+        findings: ({
+          type: "name"
           strength: "match" | "possible_match"
           title: string | null
-          form: string
-          taxPeriodEnd: string
-        }[]
+          source: "return" | "website"
+          form?: string
+          taxPeriodEnd?: string
+          url?: string
+        } | {
+          type: "purpose"
+          category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+          phrase: string | null
+        } | {
+          type: "news"
+          category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+          publishedOn: string (date) | null
+          url: string
+        })[]
+        createdAt: string (date-time)
+        finishedAt: string (date-time) | null
       } | null) | null
     }[]
     metadata: { [key: string]: string }
