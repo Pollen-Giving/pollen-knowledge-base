@@ -336,11 +336,11 @@ Pollen's signed note to a webhook endpoint that one KYN request changed, carryin
 _Avoid_: Notification, callback, push
 
 **Developer site**:
-Where developers read how to call Pollen's public API: Pollen's docs on Fern, public, with no sign-in ([ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key)). `docs.pollengiving.com` documents production; `docs-staging.pollengiving.com`, the team's, documents staging. It holds only what is public. Every link in Pollen to the API's docs goes to its environment's site. The site Pollen served itself ([ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify)) is retired: its host only redirects to the same page on Fern.
+Where developers read how to call Pollen's public API: Pollen's docs on Fern, public, with no sign-in ([ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key)). `docs.pollengiving.com` documents production; `docs-staging.pollengiving.com`, the team's, documents staging. It holds only what is public. Every link in Pollen to the API's docs goes to its environment's site. The site Pollen served itself ([ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify)) is gone: its host is removed, not redirected ([ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key), amended 2026-12-15).
 _Avoid_: API docs (as a defined term), docs site, portal
 
 **Reader session**:
-Retired with the developer site Pollen served itself ([ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key), amended 2026-12-14); its code and tables go in POL-304. It was the third kind of session, beside customer and staff sessions: it let a person read that site and do nothing else, handed over by `sponsor.` or `admin.` with a single-use code. Fern's site is public, so nothing replaces it.
+Gone with the developer site Pollen served itself ([ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key), amended 2026-12-15), its code and tables removed. It was the third kind of session, beside customer and staff sessions: it let a person read that site and do nothing else, handed over by `sponsor.` or `admin.` with a single-use code. Fern's site is public, so nothing replaces it.
 _Avoid_: Docs login, developer account
 
 **Internal catalogue**:
