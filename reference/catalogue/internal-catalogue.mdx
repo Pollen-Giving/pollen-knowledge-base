@@ -2556,6 +2556,10 @@ Params:
         fetchedAt: string (date-time)
         kind: "read"
         text: string
+        times?: {
+          text: string
+          date: string
+        }[]
       } | {
         url: string
         role: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
