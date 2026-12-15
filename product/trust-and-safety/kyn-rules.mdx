@@ -42,7 +42,7 @@ There are no tiers: every Verified claim meets one standard ([ADR 0006](/referen
 - **Phone:** a redeemed phone code and one operator, from `kyn-2026.12.2` ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)). The rules read it wherever they read a mailed code, and it needs no qualified mailing address beside it. A claim that relies on an exception keeps the exception route, whichever code it redeemed. Someone denying the claim on the call is an objection, as with a mailed code.
 - **Exception:** any exception step, such as an IRS letter, no domain or a domain mismatch, and two operators.
 
-How many operators a route needs is a check inside the rules version, not a rule in an action. An operator's check is evidence the rules read, not an approval. Only Pollen sees a route; a sponsor sees only Verified.
+How many operators a route needs is a check inside the rules version, not a rule in an action. An operator's check is evidence the rules read, not an approval. Only Pollen sees a route by name; a sponsor sees only Verified, and which possession code a claim is using (the phone code or the letter) and its state ([ADR 0042](/reference/decisions/0042-each-piece-of-a-kyn-request-has-its-own-endpoint)).
 
 <Info>
   Not written down yet: the thresholds inside each check. Each rules version holds them as fixed values.
