@@ -18,6 +18,7 @@ The worker (`src/worker/main.ts`) runs two loops side by side: the outbox and in
 | `invitations` | daily | Marks an invitation stalled 14 days after its latest send, through `markInvitationStalled`. Nothing is resent. |
 | `dead letters` | every 15 minutes | Counts outbox effects and inbox events dead-lettered since the check before, plus help-request emails to support that were declined or bounced, and alerts if there are any. |
 | `phone calls` | every minute | Places the phone calls that are due, within calling hours, expires unused phone codes, and offers the sponsor's letter three working days after a claim's first call. See the [Phone calls runbook](/reference/runbooks/phone-calls) for the hours and the prod pilot gate (ADR 0039). |
+| `website scans` | on a schedule (see the runbook) | Watches the reads behind a KYN scan: retries a website found unreachable, and alerts when a read is stuck, idle, timing out or can never arrive. Its alerts page a person on Slack. |
 | `irs` | daily | Downloads, archives and loads the IRS files. See [The IRS job](/engineering/jobs/irs). |
 
 The `irs` job is only added where the worker has the archive settings. Without them it logs `jobs.irs_unconfigured` and its heartbeat goes unpinged, so Better Stack alerts.
@@ -68,6 +69,10 @@ Each job has a row in the `jobs` table saying when it next runs (`next_run_at`),
 ## Heartbeats
 
 On staging and prod each job pings its own Better Stack heartbeat, from a `POLLEN_HEARTBEAT_<JOB>` secret on the worker. Better Stack alerts in two cases: a ping to `/fail`, or no ping within the job's period and grace, which means the worker is down, stuck, or never started the job. A ping that fails only logs `jobs.heartbeat_failed`; it never changes the job. Demo's worker has no heartbeats.
+
+## Slack pages
+
+A job's alerts can also page a person. Where the worker has the optional secret `POLLEN_ALERT_SLACK_WEBHOOK_URL` (set on staging's and prod's workers in Render), each alert posts one line to a Slack channel: the environment, the job, the alert's code, and the ids and minutes involved. It never carries a nonprofit's name, a URL or anyone's details. Each alert posts at most once an hour per worker process. A failed post only logs `jobs.page_failed`; the heartbeat's `/fail` still goes.
 
 Because jobs run one at a time, a long IRS load holds up the others, and their heartbeats can go late with it.
 
