@@ -24,8 +24,8 @@ No CAA record is set, so any certificate authority may issue certificates for th
 | `pollengiving.com` (`@`) | A | `216.150.1.1` | **Proxied** since 2026-12-02: a Cloudflare redirect rule answers 308 to the same path on `www`, so the target (Vercel's old address) is never reached (ADR 0027). |
 | `www` | CNAME | `pollen-api-prod.onrender.com` | **Proxied** since 2026-12-02: the landing page, from the prod service (ADR 0027). Before, `73c6936003b284d2.vercel-dns-016.com` (Vercel), DNS only: that is the rollback. |
 | `demo` | CNAME | `8df2cb23c78ac7f1.vercel-dns-016.com` | Vercel, on a different target from `www` |
-| `nonprofit` | CNAME | `73c6936003b284d2.vercel-dns-016.com` | Vercel, the same target as `www` |
-| `sponsor` | CNAME | `73c6936003b284d2.vercel-dns-016.com` | Vercel, the same target as `www` |
+| `nonprofit` | CNAME | `pollen-api-prod.onrender.com` | **Proxied** since 2026-12-15 (POL-148): the nonprofit host, from the prod service. Before, `73c6936003b284d2.vercel-dns-016.com` (Vercel), DNS only: that is the rollback. |
+| `sponsor` | CNAME | `pollen-api-prod.onrender.com` | **Proxied** since 2026-12-15 (POL-148): the sponsor host, from the prod service. Before, `73c6936003b284d2.vercel-dns-016.com` (Vercel), DNS only: that is the rollback. |
 | `handbook` | CNAME | `cname.mintlify.builders` | This handbook, served by Mintlify behind its Private sign-in, with a certificate from Let's Encrypt |
 | `_acme-challenge.handbook` | TXT | Mintlify's value | Proves the handbook's certificate request. Keep it. |
 | `_cf-custom-hostname.handbook` | TXT | Mintlify's value | Proves the handbook's custom hostname to Mintlify. Keep it. |
@@ -44,7 +44,7 @@ The MX, SPF, DKIM and site verification records for Google are the ones in the E
 </Info>
 
 <Info>
-  Not written down yet: what `nonprofit.` and `sponsor.` serve. Each points to Vercel, and that is all the sources say. Prod's two stay on Vercel, as DNS-only records, until POL-148 moves them to Render behind Cloudflare. `demo.` is now the demo API's host in `render.yaml`, but the `demo` row above still shows Vercel, and nothing here confirms its record was changed. Also not written down: what `rsend.verify` and `send.verify` do. They point to the same mail service as Resend's records, so they likely belong to Resend's setup for `verify.pollengiving.com`, but nobody has confirmed it.
+  Not written down yet: what `demo.` serves today. `demo.` is now the demo API's host in `render.yaml`, but the `demo` row above still shows Vercel, and nothing here confirms its record was changed. Also not written down: what `rsend.verify` and `send.verify` do. They point to the same mail service as Resend's records, so they likely belong to Resend's setup for `verify.pollengiving.com`, but nobody has confirmed it.
 </Info>
 
 ## Hosts that don't exist yet

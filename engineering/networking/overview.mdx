@@ -11,7 +11,7 @@ flowchart TB
   People["People and API clients"]
   Prov["Providers"]
   CF["Cloudflare shield (ADR 0020)"]
-  RD["Render custom domains: staging., sponsor-staging., nonprofit-staging., demo., sponsor-demo., nonprofit-demo., www., developers-staging.; staff admin host, api. and prod developers. planned"]
+  RD["Render custom domains: staging., sponsor-staging., nonprofit-staging., demo., sponsor-demo., nonprofit-demo., www., prod sponsor., nonprofit., developers-staging.; staff admin host, api. and prod developers. planned"]
   ORD["onrender.com address (on until monitors move; /health only)"]
   API["API service"]
   W["Worker"]
@@ -19,7 +19,7 @@ flowchart TB
   DB[("PlanetScale Postgres, us-east-1")]
   Mint["Mintlify: handbook."]
   Fern["Fern: docs-staging. (developers. at the cutover)"]
-  Vercel["Vercel: prod sponsor., nonprofit."]
+  Vercel["Vercel: demo. (per the runbook)"]
 
   DNS --> CF
   DNS --> Mint
@@ -39,7 +39,7 @@ flowchart TB
 Solid lines are declared in the repo. Dashed lines are decided, partly built, or refused.
 
 <Note>
-  **What the repo says today vs decided** (checked 2026-12-02). In the repo: the API and the worker for staging, demo and prod, each reaching its database only through its own Private Link; each API's custom domains (staging: `staging.`, `sponsor-staging.` and `nonprofit-staging.`; demo: `demo.`, `sponsor-demo.` and `nonprofit-demo.`; prod: `www.` only, all under `pollengiving.com`), its `onrender.com` address turned off (`renderSubdomainPolicy: disabled`), and the origin-secret check that refuses any request not passed on by Cloudflare. Dashboard settings the repo can't show: Squarespace DNS, the Cloudflare zone and its rules, prod's `sponsor.` and `nonprofit.` on Vercel (planned to move to Render behind Cloudflare, POL-148), and, until the DNS move is made, the apex and `www.`, and the handbook on Mintlify. The outbox and inbox are built, but only the fake Email provider is wired up, and it runs inside the worker, so no provider call leaves Render yet. Decided but not built: `api.` and the staff admin host (ADRs 0019 and 0020), and the developer site on prod, `developers.` (ADR 0032; only `developers-staging.` is in `render.yaml`). Whether the Squarespace DNS has been moved to Cloudflare, and which hosts are proxied, is not confirmed by the sources.
+  **What the repo says today vs decided** (checked 2026-12-02). In the repo: the API and the worker for staging, demo and prod, each reaching its database only through its own Private Link; each API's custom domains (staging: `staging.`, `sponsor-staging.` and `nonprofit-staging.`; demo: `demo.`, `sponsor-demo.` and `nonprofit-demo.`; prod: `www.`, `sponsor.` and `nonprofit.`, all under `pollengiving.com`), its `onrender.com` address turned off (`renderSubdomainPolicy: disabled`), and the origin-secret check that refuses any request not passed on by Cloudflare. Dashboard settings the repo can't show: Squarespace DNS, the Cloudflare zone and its rules, and, until the DNS move is made, the apex and `www.`, and the handbook on Mintlify. The outbox and inbox are built, but only the fake Email provider is wired up, and it runs inside the worker, so no provider call leaves Render yet. Decided but not built: `api.` and the staff admin host (ADRs 0019 and 0020), and the developer site on prod, `developers.` (ADR 0032; only `developers-staging.` is in `render.yaml`). Whether the Squarespace DNS has been moved to Cloudflare, and which hosts are proxied, is not confirmed by the sources.
 </Note>
 
 ## DNS: Squarespace
@@ -106,14 +106,14 @@ The landing page is part of the Dashboard: it is what a signed-out visitor sees 
 
 The runbook's "Moving `www` and the apex" has the DNS steps and the rollback: put the two Vercel records back, DNS only. The move was made on 2026-12-02.
 
-Prod's `sponsor.` and `nonprofit.` stay on Vercel, as DNS-only records, until POL-148 moves them, so no prod host acts for a party yet. On staging and demo the party hosts answer, but signing in there still gets a 401, because their fake WorkOS issues no sign-in codes. What the Vercel hosts serve isn't written down. `demo.` used to be on Vercel too: since 2026-12-04 it is the demo API's host, which replaces the old Vercel demo (ADR 0020).
+Prod's `sponsor.` and `nonprofit.` moved off Vercel on 2026-12-15 (POL-148): they are proxied CNAMEs to `pollen-api-prod.onrender.com`, added to prod's origin-secret rule and per-IP rate limit, and `render.yaml` lists them as prod's custom domains and as its `POLLEN_SPONSOR_HOST` and `POLLEN_NONPROFIT_HOST`. Rolling one back means putting its Vercel CNAME back, DNS only. On staging and demo the party hosts answer, but signing in there still gets a 401, because their fake WorkOS issues no sign-in codes. What the Vercel hosts serve isn't written down. `demo.` used to be on Vercel too: since 2026-12-04 it is the demo API's host, which replaces the old Vercel demo (ADR 0020).
 
 Each customer host acts for one party (ADR 0030, POL-212). The API's `POLLEN_SPONSOR_HOST` and `POLLEN_NONPROFIT_HOST` name its sponsor and nonprofit hosts, such as `sponsor-staging.pollengiving.com` and `nonprofit-staging.pollengiving.com`. They are plain values in `render.yaml`, not secrets, and a deployed API won't start without them. Every other host the API answers on (`www.`, `staging.`, `demo.`) acts for no party: it serves the landing page and neither reads nor starts a session. Session cookies are host-only: never give one a `Domain`.
 
-Pollen plans to move off Vercel entirely: the hosts still there move to Render behind Cloudflare, so the whole public surface runs on one host and one shield. When a host moves, its DNS record changes from a Vercel target to the Render service behind Cloudflare, following the safe order on [Domains and DNS](/engineering/networking/domains-and-dns).
+Pollen plans to move off Vercel entirely: the host still there (per the runbook, only `demo.`) moves to Render behind Cloudflare, so the whole public surface runs on one host and one shield. When a host moves, its DNS record changes from a Vercel target to the Render service behind Cloudflare, following the safe order on [Domains and DNS](/engineering/networking/domains-and-dns).
 
 <Info>
-  Not written down yet: the order and timing of moving prod's `sponsor.` and `nonprofit.` off Vercel, and what each becomes on Render. ADR 0027 covers only the landing page.
+  Not written down yet: what the remaining Vercel host serves, and the order and timing of moving it. The runbook says `demo.` is the one still on Vercel, but this page says it became the demo API's host on 2026-12-04, and `render.yaml` says there is no demo environment (ADR 0033). The sources disagree and none settles it.
 </Info>
 
 ## What this means for your work
