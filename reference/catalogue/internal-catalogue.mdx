@@ -832,6 +832,7 @@ Params:
   ein?: string
   domain?: string
   name?: string
+  fresh?: true
 }
 ```
 
@@ -903,7 +904,7 @@ Answer:
     domain: {
       name: string | null
       source: "return" | "sponsor"
-      status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+      status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
       redirectsTo: string | null
     }
     pages: {
@@ -962,8 +963,12 @@ Answer:
       url: string | null
     }[]
   } | {
-    status: "unavailable"
+    status: "not_applicable"
     reason: "no_site"
+    sentence: string
+  } | {
+    status: "unavailable"
+    reason: "site_unreadable"
     sentence: string
   }
   contactability?: {
@@ -1028,7 +1033,7 @@ Answer:
 }
 ```
 
-Refuses: `daily_scan_limit`, `fuzzy_scans_off`, `no_match`, `on_irs_files`, and the engine's own refusals.
+Refuses: `daily_scan_limit`, `fresh_needs_test_key`, `fuzzy_scans_off`, `no_match`, `on_irs_files`, and the engine's own refusals.
 
 ### sendTestEmail
 
@@ -4849,7 +4854,7 @@ Answer:
       domain: {
         name: string | null
         source: "return" | "sponsor"
-        status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+        status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
         redirectsTo: string | null
       }
       pages: {
@@ -4908,8 +4913,12 @@ Answer:
         url: string | null
       }[]
     } | {
-      status: "unavailable"
+      status: "not_applicable"
       reason: "no_site"
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: "site_unreadable"
       sentence: string
     }
     contactability?: {
@@ -6002,7 +6011,7 @@ Answer:
       domain: {
         name: string | null
         source: "return" | "sponsor"
-        status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+        status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
         redirectsTo: string | null
       }
       pages: {
@@ -6061,8 +6070,12 @@ Answer:
         url: string | null
       }[]
     } | {
-      status: "unavailable"
+      status: "not_applicable"
       reason: "no_site"
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: "site_unreadable"
       sentence: string
     }
     contactability?: {
@@ -6344,7 +6357,7 @@ Answer:
       domain: {
         name: string | null
         source: "return" | "sponsor"
-        status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+        status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
         redirectsTo: string | null
       }
       pages: {
@@ -6403,8 +6416,12 @@ Answer:
         url: string | null
       }[]
     } | {
-      status: "unavailable"
+      status: "not_applicable"
       reason: "no_site"
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: "site_unreadable"
       sentence: string
     }
     contactability?: {
@@ -8446,7 +8463,7 @@ Answer:
       domain: {
         name: string | null
         source: "return" | "sponsor"
-        status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+        status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
         redirectsTo: string | null
       }
       pages: {
@@ -8505,8 +8522,12 @@ Answer:
         url: string | null
       }[]
     } | {
-      status: "unavailable"
+      status: "not_applicable"
       reason: "no_site"
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: "site_unreadable"
       sentence: string
     }
     contactability?: {
@@ -8835,7 +8856,7 @@ Answer:
         domain: {
           name: string | null
           source: "return" | "sponsor"
-          status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+          status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
           redirectsTo: string | null
         }
         pages: {
@@ -8894,8 +8915,12 @@ Answer:
           url: string | null
         }[]
       } | {
-        status: "unavailable"
+        status: "not_applicable"
         reason: "no_site"
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: "site_unreadable"
         sentence: string
       }
       contactability?: {
@@ -9360,7 +9385,7 @@ Answer:
   }
   rdap?: unknown
   returnDomain?: string
-  domainStatus?: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+  domainStatus?: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
   redirectsTo?: string
   nonprofit?: {
     ein: string
@@ -9463,7 +9488,7 @@ Answer:
     domain: {
       name: string | null
       source: "return" | "sponsor"
-      status: "live" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+      status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
       redirectsTo: string | null
     }
     pages: {
@@ -9522,8 +9547,12 @@ Answer:
       url: string | null
     }[]
   } | {
-    status: "unavailable"
+    status: "not_applicable"
     reason: "no_site"
+    sentence: string
+  } | {
+    status: "unavailable"
+    reason: "site_unreadable"
     sentence: string
   }
   contactability?: {
