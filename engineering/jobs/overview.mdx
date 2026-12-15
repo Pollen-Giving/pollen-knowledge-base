@@ -18,6 +18,7 @@ The worker (`src/worker/main.ts`) runs two loops side by side: the outbox and in
 | `invitations` | daily | Marks an invitation stalled 14 days after its latest send, through `markInvitationStalled`. Nothing is resent. |
 | `dead letters` | every 15 minutes | Counts outbox effects and inbox events dead-lettered since the check before, plus help-request emails to support that were declined or bounced, and alerts if there are any. |
 | `phone calls` | every minute | Places the phone calls that are due, within calling hours, expires unused phone codes, and offers the sponsor's letter three working days after a claim's first call. See the [Phone calls runbook](/reference/runbooks/phone-calls) for the hours and the prod pilot gate (ADR 0039). |
+| `grant checks` | every minute | Settles each grant check still waiting on its scan's news search or its purpose screen, and moves the sponsor's change feed when one changes. A check that throws is counted and alerted on (`grant_checks_failed`) without blocking the others. |
 | `irs` | daily | Downloads, archives and loads the IRS files. See [The IRS job](/engineering/jobs/irs). |
 
 The `irs` job is only added where the worker has the archive settings. Without them it logs `jobs.irs_unconfigured` and its heartbeat goes unpinged, so Better Stack alerts.
