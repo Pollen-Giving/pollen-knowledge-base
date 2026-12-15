@@ -154,6 +154,22 @@ _Avoid_: Policy, ruleset (as a separate term), config
 Pollen's watch for new facts about a Verified nonprofit and its claimant, such as a revocation, a sanctions listing or a return that no longer lists the claimant. A new fact reruns the checks it affects, and the claim can move to Review or Blocked. Not in the MVP.
 _Avoid_: Re-verification, ongoing KYN
 
+**Re-screen**:
+A fresh sanctions screening of a nonprofit, and of its claimant once verified, that a sponsor asks for on a KYN request, for example before a grant. A screening under 24 hours old is reused. It is part of the one standard: a possible match puts the claim in Review, even a Verified one ([ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)). It is not monitoring, which Pollen starts on its own.
+_Avoid_: Re-verification, refresh (for this meaning)
+
+**Extra check**:
+A check Pollen staff turn on for one sponsor, such as impermissible benefit or adverse media, whose result is reported beside the lane on that sponsor's KYN requests. It never changes the lane, and no rules version reads it ([ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)).
+_Avoid_: Add-on tier, enhanced verification, check (alone, which is a part of the standard)
+
+**Impermissible benefit**:
+An extra check: whether a donor or advisor the sponsor names is a person on the nonprofit's latest return. A grant from a donor-advised fund may not give a donor or advisor more than an incidental benefit. Pollen never stores the names it is sent.
+_Avoid_: Conflict of interest (which is broader), COI
+
+**Adverse media**:
+An extra check: news about the nonprofit organization, such as fraud, sanctions or violence, found by searching the open web. An operator confirms every hit before a sponsor sees it.
+_Avoid_: Negative news, reputation check
+
 **Evidence snapshot**:
 The record, frozen when a sponsor releases a grant, of the lane, route, rules version, evidence and release-gate result behind it. It belongs to that sponsor and never names another sponsor's evidence. Not in the MVP.
 _Avoid_: Audit packet, proof, record (for this meaning)

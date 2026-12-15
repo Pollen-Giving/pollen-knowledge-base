@@ -1,0 +1,253 @@
+---
+title: "The re-screen and extra checks"
+---
+
+<Note>
+  Synced from [`docs/flows/extra-checks.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/flows/extra-checks.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+What happens after a sponsor asks for a re-screen on a KYN request, or for an extra check with a lifecycle. The re-screen is part of the one standard and can move the lane. An extra check is reported beside the lane and never moves it. The requirements are F-A90 to F-A119 in [docs/product/kyn.md](../product/kyn.md), and the decision is [ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen). Step numbers such as "main flow 21a" point to [KYN from a sponsor's lookup](kyn-from-sponsor-lookup.md). Terms are as in [GLOSSARY.md](/reference/glossary/index).
+
+The impermissible-benefit check has no lifecycle. It is answered in the same call that sends the names (F-A103 to F-A108), so it has no steps here.
+
+Colours mark who acts: **Pollen**, **sponsor**, **provider** (OpenSanctions for screening; Anthropic with web search for adverse media), **operator**.
+
+```mermaid
+flowchart TD
+  classDef pollen fill:#ede9fe,stroke:#6d28d9,color:#1e1037
+  classDef sponsor fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef provider fill:#f1f5f9,stroke:#475569,color:#0f172a
+  classDef operator fill:#fef3c7,stroke:#b45309,color:#3a2203
+  classDef okResult fill:#15803d,stroke:#15803d,color:#ffffff
+  classDef stopResult fill:#b91c1c,stroke:#b91c1c,color:#ffffff
+  classDef infoResult fill:#ffffff,stroke:#64748b,color:#0f172a,stroke-dasharray:4 3
+  R1["1 · Asks for a re-screen"]:::sponsor
+  R2{"2 · Within the day's limit?"}:::pollen
+  R3{"3 · Screened under 24 hours ago?"}:::pollen
+  R4["4 · Screened"]:::provider
+  R5{"5 · What came back?"}:::pollen
+  R6["6 · Clear: screenedAt moves"]:::okResult
+  R7{"7 · Claim, or lookup only?"}:::pollen
+  R8["8 · Claim to Review: operator disposes"]:::operator
+  R9["9 · Lookup reconciliation"]:::operator
+  R10["10 · Blocked"]:::stopResult
+  R11["11 · Lane unchanged"]:::infoResult
+  R12["12 · Refused: 429"]:::infoResult
+  R1 --> R2
+  R2 -- "no" --> R12
+  R2 -- "yes" --> R3
+  R3 -- "yes: reused" --> R6
+  R3 -- "no" --> R4
+  R4 --> R5
+  R5 -- "no candidates, complete search" --> R6
+  R5 -- "a possible match" --> R7
+  R5 -- "8 failed attempts: unavailable" --> R11
+  R7 -- "a claim" --> R8
+  R7 -- "no claim yet" --> R9
+  R8 -- "two operators confirm a prohibited match" --> R10
+  R8 -- "cleared" --> R11
+
+  A1["13 · KYN request made, or Search news again"]:::sponsor
+  A2{"14 · Adverse media on for the sponsor?"}:::pollen
+  A3{"15 · A run under 30 days old?"}:::pollen
+  A4["16 · Searched: organization name, city, state"]:::provider
+  A5{"17 · Any hit whose URL the search returned?"}:::pollen
+  A6["18 · Clear"]:::okResult
+  A7["19 · In review: operator works each hit"]:::operator
+  A8["20 · Flagged: confirmed hits shown"]:::infoResult
+  A9["21 · Unavailable"]:::infoResult
+  A10["22 · Refused: extra_check_not_enabled"]:::infoResult
+  A1 --> A2
+  A2 -- "no" --> A10
+  A2 -- "yes" --> A3
+  A3 -- "yes: reused" --> A5
+  A3 -- "no" --> A4
+  A4 -- "answered" --> A5
+  A4 -- "no answer after 3 tries in an hour" --> A9
+  A5 -- "none" --> A6
+  A5 -- "one or more" --> A7
+  A7 -- "every hit not relevant" --> A6
+  A7 -- "any hit relevant" --> A8
+```
+
+## Step by step
+
+### 1 · Asks for a re-screen
+
+**Who:** Sponsor
+
+`POST /v1/kyn-requests/{id}/screenings`, or "Screen again" on the KYN request page. Any sponsor, any time after the lookup. It answers 202 with the request, whose `screening.status` reads `running` until step 5 ends it: `done` at step 6, 8 or 9, or `unavailable` when the screening failed every attempt.
+
+_Source: F-A95, F-A98, F-A118_
+
+### 2 · Within the day's limit?
+
+**Who:** Pollen
+
+At most 200 re-screens a sponsor a day, reused ones included.
+
+_Source: F-A97_
+
+### 3 · Screened under 24 hours ago?
+
+**Who:** Pollen
+
+Each subject, the nonprofit and (once a claim has a verified identity) the claimant, is checked on its own. A screening under 24 hours old is reused, whichever sponsor's action started it; an older one is screened again. The sponsor's own re-screen row names the screenings used.
+
+_Source: F-A96_
+
+### 4 · Screened
+
+**Who:** Provider
+
+The same screening as at lookup and claim: OFAC SDN and Consolidated lists, name and schema only, threshold 0.7. A provider error is retried, and the lane doesn't move meanwhile.
+
+_Source: [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery); F-A101_
+
+### 5 · What came back?
+
+**Who:** Pollen
+
+An empty page from a complete search is clear. Any candidate is a possible match. A screening that fails all 8 attempts re-decides nothing: the lane stays, `screening` reads `unavailable`, operators get the exhausted-effect alert, and the sponsor can ask again.
+
+_Source: ADR 0029_
+
+### 6 · Clear: screenedAt moves
+
+**Who:** End state
+
+`screening` reads `done` with the new `screenedAt`. The lane doesn't change, and `kyn_request.updated` fires for the asking sponsor's own requests only.
+
+_Source: F-A94, F-A98_
+
+### 7 · Claim, or lookup only?
+
+**Who:** Pollen
+
+With a claim, the possible match is evidence on it. With no claim yet, only the nonprofit was screened.
+
+_Source: F-A99, F-A100_
+
+### 8 · Claim to Review: operator disposes
+
+**Who:** Operator
+
+The claim goes to Review, even a Verified one, and the sponsor sees `in_review` and `under_review`, never which list. The operator works it as main flow 21a. The nonprofit sees what Review shows today.
+
+_Source: F-A99, F-A117_
+
+### 9 · Lookup reconciliation
+
+**Who:** Operator
+
+The nonprofit's eligibility reads Unclear and goes to lookup reconciliation (main flow 9).
+
+_Source: F-A100_
+
+### 10 · Blocked
+
+**Who:** End state
+
+Two operators confirm a prohibited match, and the claim is Blocked.
+
+_Source: F-A10, F-A99_
+
+### 11 · Lane unchanged
+
+**Who:** End state
+
+The operator clears the candidate, and the rules decide again: a claim that was Verified is Verified again. A screening that failed every attempt also ends here, with nothing re-decided and `screening` reading `unavailable`.
+
+_Source: ADR 0006_
+
+### 12 · Refused: 429
+
+**Who:** End state
+
+`screening_limit_reached`, with the reset time.
+
+_Source: F-A97_
+
+### 13 · KYN request made, or Search news again
+
+**Who:** Sponsor
+
+A KYN request made by a sponsor with adverse media on starts a run. `POST /v1/kyn-requests/{id}/adverse-media`, or "Search news again", starts another.
+
+_Source: F-A109_
+
+### 14 · Adverse media on for the sponsor?
+
+**Who:** Pollen
+
+Staff turn it on per sponsor. If it's off, the call is refused.
+
+_Source: F-A91, F-A93_
+
+### 15 · A run under 30 days old?
+
+**Who:** Pollen
+
+A run on the nonprofit under 30 days old is reused, whichever sponsor started it. It reaches only the requests of sponsors whose own request or call reused it, and which sponsor started it never shows.
+
+_Source: F-A114_
+
+### 16 · Searched: organization name, city, state
+
+**Who:** Provider
+
+The model searches the open web, at most 5 searches. It is sent the organization's legal name and the city and state on its latest return, and nothing else. The entry reads `running`, and `kyn_request.updated` fires.
+
+_Source: F-A110, F-A94_
+
+### 17 · Any hit whose URL the search returned?
+
+**Who:** Pollen
+
+Code keeps a hit only if its URL is among the search tool's own results. Each keeps its URL, publisher, date and category.
+
+_Source: F-A111_
+
+### 18 · Clear
+
+**Who:** End state
+
+No hits, or none an operator found relevant. The entry reads `clear`.
+
+_Source: F-A112, F-A113_
+
+### 19 · In review: operator works each hit
+
+**Who:** Operator
+
+The entry reads `in_review`. The hits wait in the staff console's adverse-media queue. The operator opens each link and records relevant, with its category, or not relevant. A hit unworked for 2 working days raises an alert. The lane never moves.
+
+_Source: F-A112, F-A119, F-A90_
+
+### 20 · Flagged: confirmed hits shown
+
+**Who:** End state
+
+The entry reads `flagged`, and shows each relevant hit's category, date and URL. The sponsor decides its grant.
+
+_Source: F-A113_
+
+### 21 · Unavailable
+
+**Who:** End state
+
+The model couldn't answer after 3 tries in an hour. The entry reads `unavailable`, never `clear`. The sponsor can ask again.
+
+_Source: F-A115_
+
+### 22 · Refused: extra_check_not_enabled
+
+**Who:** End state
+
+403. A KYN request made by a sponsor without the check simply has no adverse-media entry.
+
+_Source: F-A93_
+
+## What the sponsor sees
+
+On the KYN request: `screening: { status, screenedAt }` for every sponsor, and `extraChecks` for the extra checks staff turned on for it. A re-screen's possible match shows the way any screening hit does, as `in_review` with `under_review`, never which list. An adverse-media entry shows only hits an operator found relevant. Each change moves the change feed of the asking sponsor's own requests and fires `kyn_request.updated` ([ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request)); no request shows another sponsor's re-screen or run ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)). The nonprofit sees nothing from an extra check.

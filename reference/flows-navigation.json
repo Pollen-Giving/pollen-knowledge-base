@@ -1,6 +1,7 @@
 {
   "group": "Flows",
   "pages": [
+    "reference/flows/extra-checks",
     "reference/flows/kyn-from-sponsor-lookup",
     "reference/flows/phone-code"
   ]
