@@ -34,7 +34,7 @@ A preview banner shows until the API opens.
 </Steps>
 
 <Note>
-  On Fern (ADR 0037) Try it is Fern's API Explorer. A reader pastes a `pollen_test_` key they issued on `sponsor-staging.`. It stays in their browser tab, and the call goes straight to `api-staging.`, never through Fern. The reference lists staging only for now. See [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key).
+  On Fern (ADR 0037) Try it is Fern's API Explorer. A reader pastes a key. It stays in their browser tab, and the call goes straight to the site's own API, never through Fern: the team's site calls `api-staging.` (with a `pollen_test_` key issued on `sponsor-staging.`), and the public site, `docs.pollengiving.com`, calls production's `api.`. The public site tells readers to use a test key; a live key pasted there works, and its calls are real. See [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key).
 </Note>
 
 <Note>
