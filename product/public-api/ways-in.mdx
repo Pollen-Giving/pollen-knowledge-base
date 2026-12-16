@@ -15,6 +15,8 @@ The public API is built around **KYN requests** ([ADR 0036](/reference/decisions
 
 
 
+A sponsor's own scan (`POST /v1/scans`) has a summary once it is done. `summary` repeats the sections' results in one place (eligibility, sanctions, the website band, the news search and its overall sentiment, and when the nonprofit was last active), with `attention`: what a person should look at, each item pointing at the observations that show it. Each done section also lists its `observations`, what Pollen saw, in one shape. Both are worked out when the scan is read and stored nowhere. They were added to v1 and nothing was renamed or removed ([ADR 0021](/reference/decisions/0021-the-public-api-is-versioned-by-path-and-breaks-only-in-a-new-version)). They decide nothing: an observation is not evidence on a claim, and `attention` is not a scan's flag. An observation gives the value a sponsor already sees, never a page's quote ([ADR 0042](/reference/decisions/0042-each-piece-of-a-kyn-request-has-its-own-endpoint)).
+
 Every enum value in an answer is snake_case, like a refusal code: `not_eligible`, `verified`, `doesnt_match`. The API and the dashboard agree on them. Pollen's stored values keep their old spelling, so only the answer changes ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue)).
 
 <Info>
