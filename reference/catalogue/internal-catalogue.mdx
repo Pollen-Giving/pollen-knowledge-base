@@ -841,7 +841,7 @@ Answer:
 ```
 {
   id?: string (uuid)
-  status: "not_run" | "running" | "done"
+  status: "not_run" | "running" | "in_review" | "done"
   notRunReason?: "scan_off" | "test_mode" | "not_started"
   next?: {
     action: "wait" | "none"
@@ -1057,6 +1057,7 @@ Answer:
       result: "positive" | "neutral" | "negative" | "mixed"
       articles: integer
       source: "model"
+      reviewed: boolean
     } | null
     hits: {
       category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -3159,7 +3160,7 @@ Params:
       url: string
       publisher: string
       publishedOn?: string
-      category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+      category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other" | "not_adverse"
       sentiment?: "positive" | "neutral" | "negative"
     }[]
     webQueries: integer
@@ -4883,7 +4884,7 @@ Answer:
   } | null
   scan: {
     id?: string (uuid)
-    status: "not_run" | "running" | "done"
+    status: "not_run" | "running" | "in_review" | "done"
     notRunReason?: "scan_off" | "test_mode" | "not_started"
     next?: {
       action: "wait" | "none"
@@ -5099,6 +5100,7 @@ Answer:
         result: "positive" | "neutral" | "negative" | "mixed"
         articles: integer
         source: "model"
+        reviewed: boolean
       } | null
       hits: {
         category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -6131,7 +6133,7 @@ Answer:
   } | null
   scan: {
     id?: string (uuid)
-    status: "not_run" | "running" | "done"
+    status: "not_run" | "running" | "in_review" | "done"
     notRunReason?: "scan_off" | "test_mode" | "not_started"
     next?: {
       action: "wait" | "none"
@@ -6347,6 +6349,7 @@ Answer:
         result: "positive" | "neutral" | "negative" | "mixed"
         articles: integer
         source: "model"
+        reviewed: boolean
       } | null
       hits: {
         category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -6568,7 +6571,7 @@ Answer:
   } | null
   scan: {
     id?: string (uuid)
-    status: "not_run" | "running" | "done"
+    status: "not_run" | "running" | "in_review" | "done"
     notRunReason?: "scan_off" | "test_mode" | "not_started"
     next?: {
       action: "wait" | "none"
@@ -6784,6 +6787,7 @@ Answer:
         result: "positive" | "neutral" | "negative" | "mixed"
         articles: integer
         source: "model"
+        reviewed: boolean
       } | null
       hits: {
         category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -8765,7 +8769,7 @@ Answer:
   } | null
   scan: {
     id?: string (uuid)
-    status: "not_run" | "running" | "done"
+    status: "not_run" | "running" | "in_review" | "done"
     notRunReason?: "scan_off" | "test_mode" | "not_started"
     next?: {
       action: "wait" | "none"
@@ -8981,6 +8985,7 @@ Answer:
         result: "positive" | "neutral" | "negative" | "mixed"
         articles: integer
         source: "model"
+        reviewed: boolean
       } | null
       hits: {
         category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -9249,7 +9254,7 @@ Answer:
     } | null
     scan: {
       id?: string (uuid)
-      status: "not_run" | "running" | "done"
+      status: "not_run" | "running" | "in_review" | "done"
       notRunReason?: "scan_off" | "test_mode" | "not_started"
       next?: {
         action: "wait" | "none"
@@ -9465,6 +9470,7 @@ Answer:
           result: "positive" | "neutral" | "negative" | "mixed"
           articles: integer
           source: "model"
+          reviewed: boolean
         } | null
         hits: {
           category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -9972,7 +9978,7 @@ Answer:
 ```
 {
   id?: string (uuid)
-  status: "not_run" | "running" | "done"
+  status: "not_run" | "running" | "in_review" | "done"
   notRunReason?: "scan_off" | "test_mode" | "not_started"
   next?: {
     action: "wait" | "none"
@@ -10188,6 +10194,7 @@ Answer:
       result: "positive" | "neutral" | "negative" | "mixed"
       articles: integer
       source: "model"
+      reviewed: boolean
     } | null
     hits: {
       category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -10305,7 +10312,7 @@ Answer:
     ein: string
     publisher: string
     publishedOn: string (date) | null
-    category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+    category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other" | "not_adverse"
     sentiment: "positive" | "neutral" | "negative" | null
     url: string
     foundAt: string (date-time)
