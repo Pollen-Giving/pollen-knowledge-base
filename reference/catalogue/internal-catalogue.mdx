@@ -1064,15 +1064,18 @@ Answer:
     reason: string | null
     sentence: string | null
     sentiment: {
-      result: "positive" | "neutral" | "negative" | "mixed"
+      result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
       articles: integer
       source: "model"
+      basis: "neutral" | "neutral_and_adverse"
       searched: {
         name: string
         city: string | null
         state: string | null
       }
       reviewed: boolean
+      reason: "no_coverage" | null
+      sentence: string | null
     } | null
     hits: {
       category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -1134,7 +1137,7 @@ Answer:
     sanctions: "clear" | "under_review" | null
     website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
     adverseMedia: "pending" | "clear" | "flagged" | null
-    adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+    adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
     lastActiveAt: string | null
     attention: {
       code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
@@ -5140,15 +5143,18 @@ Answer:
       reason: string | null
       sentence: string | null
       sentiment: {
-        result: "positive" | "neutral" | "negative" | "mixed"
+        result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
         articles: integer
         source: "model"
+        basis: "neutral" | "neutral_and_adverse"
         searched: {
           name: string
           city: string | null
           state: string | null
         }
         reviewed: boolean
+        reason: "no_coverage" | null
+        sentence: string | null
       } | null
       hits: {
         category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -5210,7 +5216,7 @@ Answer:
       sanctions: "clear" | "under_review" | null
       website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
       adverseMedia: "pending" | "clear" | "flagged" | null
-      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
       lastActiveAt: string | null
       attention: {
         code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
@@ -6410,15 +6416,18 @@ Answer:
       reason: string | null
       sentence: string | null
       sentiment: {
-        result: "positive" | "neutral" | "negative" | "mixed"
+        result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
         articles: integer
         source: "model"
+        basis: "neutral" | "neutral_and_adverse"
         searched: {
           name: string
           city: string | null
           state: string | null
         }
         reviewed: boolean
+        reason: "no_coverage" | null
+        sentence: string | null
       } | null
       hits: {
         category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -6480,7 +6489,7 @@ Answer:
       sanctions: "clear" | "under_review" | null
       website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
       adverseMedia: "pending" | "clear" | "flagged" | null
-      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
       lastActiveAt: string | null
       attention: {
         code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
@@ -6869,15 +6878,18 @@ Answer:
       reason: string | null
       sentence: string | null
       sentiment: {
-        result: "positive" | "neutral" | "negative" | "mixed"
+        result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
         articles: integer
         source: "model"
+        basis: "neutral" | "neutral_and_adverse"
         searched: {
           name: string
           city: string | null
           state: string | null
         }
         reviewed: boolean
+        reason: "no_coverage" | null
+        sentence: string | null
       } | null
       hits: {
         category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -6939,7 +6951,7 @@ Answer:
       sanctions: "clear" | "under_review" | null
       website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
       adverseMedia: "pending" | "clear" | "flagged" | null
-      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
       lastActiveAt: string | null
       attention: {
         code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
@@ -9088,15 +9100,18 @@ Answer:
       reason: string | null
       sentence: string | null
       sentiment: {
-        result: "positive" | "neutral" | "negative" | "mixed"
+        result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
         articles: integer
         source: "model"
+        basis: "neutral" | "neutral_and_adverse"
         searched: {
           name: string
           city: string | null
           state: string | null
         }
         reviewed: boolean
+        reason: "no_coverage" | null
+        sentence: string | null
       } | null
       hits: {
         category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -9158,7 +9173,7 @@ Answer:
       sanctions: "clear" | "under_review" | null
       website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
       adverseMedia: "pending" | "clear" | "flagged" | null
-      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
       lastActiveAt: string | null
       attention: {
         code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
@@ -9594,15 +9609,18 @@ Answer:
         reason: string | null
         sentence: string | null
         sentiment: {
-          result: "positive" | "neutral" | "negative" | "mixed"
+          result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
           articles: integer
           source: "model"
+          basis: "neutral" | "neutral_and_adverse"
           searched: {
             name: string
             city: string | null
             state: string | null
           }
           reviewed: boolean
+          reason: "no_coverage" | null
+          sentence: string | null
         } | null
         hits: {
           category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -9664,7 +9682,7 @@ Answer:
         sanctions: "clear" | "under_review" | null
         website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
         adverseMedia: "pending" | "clear" | "flagged" | null
-        adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+        adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
         lastActiveAt: string | null
         attention: {
           code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
@@ -10339,15 +10357,18 @@ Answer:
     reason: string | null
     sentence: string | null
     sentiment: {
-      result: "positive" | "neutral" | "negative" | "mixed"
+      result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
       articles: integer
       source: "model"
+      basis: "neutral" | "neutral_and_adverse"
       searched: {
         name: string
         city: string | null
         state: string | null
       }
       reviewed: boolean
+      reason: "no_coverage" | null
+      sentence: string | null
     } | null
     hits: {
       category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
@@ -10409,7 +10430,7 @@ Answer:
     sanctions: "clear" | "under_review" | null
     website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
     adverseMedia: "pending" | "clear" | "flagged" | null
-    adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+    adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
     lastActiveAt: string | null
     attention: {
       code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
