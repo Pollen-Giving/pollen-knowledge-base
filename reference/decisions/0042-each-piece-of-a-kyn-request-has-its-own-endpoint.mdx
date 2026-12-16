@@ -14,6 +14,8 @@ The Stripe pattern fits this. A `PaymentIntent` is the whole package, and confir
 
 ## Decisions
 
+- **A done scan has a summary, and each done section lists its observations** (Arjun, 2026-12-16). `summary` repeats the sections' results in one place, with `attention`: what a person should look at. Each done section carries `observations`, what Pollen saw, in one shape. Both are derived when the scan is read, added to v1 ([ADR 0021](/reference/decisions/0021-the-public-api-is-versioned-by-path-and-breaks-only-in-a-new-version)), and decide nothing. An observation is not evidence on a claim, and `attention` is not a scan's flag ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)): the words are kept apart on purpose. A page's quote still stays Pollen's (F-A68), so an observation gives the `value` a sponsor already sees. Renaming or removing the sections' older fields would break v1 and isn't done here.
+
 - **Two ways in** (Q1, Arjun). `POST /v1/kyn-requests` runs everything end to end, as it does today. Each piece it runs also has its own endpoint, so a sponsor can build its own experience from them. The developer docs open with an API overview that shows both ways in, and the use cases show how the pieces fit together.
 - **There are two kinds of piece** (Q1, Arjun).
   - **Pieces of the claim** are sub-resources of a KYN request: `/v1/kyn-requests/{id}/<piece>`. They trigger, read or retry one step of the nonprofit's one claim. Their results are evidence on that claim, so a nonprofit is still verified once for every sponsor (F-A8, [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)), and the rules still decide Verified.

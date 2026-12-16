@@ -875,6 +875,16 @@ Answer:
       id: string (uuid)
       lookedUpAt: string (date-time)
     }
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
   } | {
     status: "not_applicable"
     reason: "no_irs_record"
@@ -888,6 +898,16 @@ Answer:
     screenedAt: string (date-time)
     source: "opensanctions"
     lists: "default"
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
   } | {
     status: "unavailable"
     reason: "screening_unavailable" | "before_sections"
@@ -948,6 +968,16 @@ Answer:
     band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
     activeAsOf: string (date) | null
     readAt: string (date-time) | null
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
   }
   officers?: {
     status: "running"
@@ -961,6 +991,16 @@ Answer:
       returnTitle: string | null
       siteTitle: string | null
       url: string | null
+    }[]
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
     }[]
   } | {
     status: "not_applicable"
@@ -983,6 +1023,16 @@ Answer:
     claimantLineExcluded: false
     taxPeriodEnd: string
     lookedUpAt: string (date-time) | null
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
   } | {
     status: "unavailable"
     reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
@@ -1014,6 +1064,16 @@ Answer:
       url: string
       sentiment: "positive" | "neutral" | "negative" | null
     }[] | null
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
   } | {
     status: "not_applicable"
     reason: "no_irs_record"
@@ -1035,6 +1095,29 @@ Answer:
       outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
       reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
       checkedAt: string (date-time) | null
+    }[]
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  }
+  summary?: {
+    eligibility: "eligible" | "not_eligible" | "unclear" | null
+    sanctions: "clear" | "under_review" | null
+    website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    adverseMedia: "pending" | "clear" | "flagged" | null
+    adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+    lastActiveAt: string | null
+    attention: {
+      code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+      section: "eligibility" | "sanctions" | "website" | "adverse_media"
+      observations: string[]
     }[]
   }
   requestedAt?: string (date-time)
@@ -4834,6 +4917,16 @@ Answer:
         id: string (uuid)
         lookedUpAt: string (date-time)
       }
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -4847,6 +4940,16 @@ Answer:
       screenedAt: string (date-time)
       source: "opensanctions"
       lists: "default"
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "unavailable"
       reason: "screening_unavailable" | "before_sections"
@@ -4907,6 +5010,16 @@ Answer:
       band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
       activeAsOf: string (date) | null
       readAt: string (date-time) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     }
     officers?: {
       status: "running"
@@ -4920,6 +5033,16 @@ Answer:
         returnTitle: string | null
         siteTitle: string | null
         url: string | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
       status: "not_applicable"
@@ -4942,6 +5065,16 @@ Answer:
       claimantLineExcluded: false
       taxPeriodEnd: string
       lookedUpAt: string (date-time) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "unavailable"
       reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
@@ -4973,6 +5106,16 @@ Answer:
         url: string
         sentiment: "positive" | "neutral" | "negative" | null
       }[] | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -4994,6 +5137,29 @@ Answer:
         outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
         reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
         checkedAt: string (date-time) | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    }
+    summary?: {
+      eligibility: "eligible" | "not_eligible" | "unclear" | null
+      sanctions: "clear" | "under_review" | null
+      website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      adverseMedia: "pending" | "clear" | "flagged" | null
+      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+      lastActiveAt: string | null
+      attention: {
+        code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+        section: "eligibility" | "sanctions" | "website" | "adverse_media"
+        observations: string[]
       }[]
     }
     requestedAt?: string (date-time)
@@ -5999,6 +6165,16 @@ Answer:
         id: string (uuid)
         lookedUpAt: string (date-time)
       }
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -6012,6 +6188,16 @@ Answer:
       screenedAt: string (date-time)
       source: "opensanctions"
       lists: "default"
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "unavailable"
       reason: "screening_unavailable" | "before_sections"
@@ -6072,6 +6258,16 @@ Answer:
       band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
       activeAsOf: string (date) | null
       readAt: string (date-time) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     }
     officers?: {
       status: "running"
@@ -6085,6 +6281,16 @@ Answer:
         returnTitle: string | null
         siteTitle: string | null
         url: string | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
       status: "not_applicable"
@@ -6107,6 +6313,16 @@ Answer:
       claimantLineExcluded: false
       taxPeriodEnd: string
       lookedUpAt: string (date-time) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "unavailable"
       reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
@@ -6138,6 +6354,16 @@ Answer:
         url: string
         sentiment: "positive" | "neutral" | "negative" | null
       }[] | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -6159,6 +6385,29 @@ Answer:
         outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
         reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
         checkedAt: string (date-time) | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    }
+    summary?: {
+      eligibility: "eligible" | "not_eligible" | "unclear" | null
+      sanctions: "clear" | "under_review" | null
+      website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      adverseMedia: "pending" | "clear" | "flagged" | null
+      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+      lastActiveAt: string | null
+      attention: {
+        code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+        section: "eligibility" | "sanctions" | "website" | "adverse_media"
+        observations: string[]
       }[]
     }
     requestedAt?: string (date-time)
@@ -6353,6 +6602,16 @@ Answer:
         id: string (uuid)
         lookedUpAt: string (date-time)
       }
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -6366,6 +6625,16 @@ Answer:
       screenedAt: string (date-time)
       source: "opensanctions"
       lists: "default"
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "unavailable"
       reason: "screening_unavailable" | "before_sections"
@@ -6426,6 +6695,16 @@ Answer:
       band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
       activeAsOf: string (date) | null
       readAt: string (date-time) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     }
     officers?: {
       status: "running"
@@ -6439,6 +6718,16 @@ Answer:
         returnTitle: string | null
         siteTitle: string | null
         url: string | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
       status: "not_applicable"
@@ -6461,6 +6750,16 @@ Answer:
       claimantLineExcluded: false
       taxPeriodEnd: string
       lookedUpAt: string (date-time) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "unavailable"
       reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
@@ -6492,6 +6791,16 @@ Answer:
         url: string
         sentiment: "positive" | "neutral" | "negative" | null
       }[] | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -6513,6 +6822,29 @@ Answer:
         outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
         reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
         checkedAt: string (date-time) | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    }
+    summary?: {
+      eligibility: "eligible" | "not_eligible" | "unclear" | null
+      sanctions: "clear" | "under_review" | null
+      website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      adverseMedia: "pending" | "clear" | "flagged" | null
+      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+      lastActiveAt: string | null
+      attention: {
+        code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+        section: "eligibility" | "sanctions" | "website" | "adverse_media"
+        observations: string[]
       }[]
     }
     requestedAt?: string (date-time)
@@ -8467,6 +8799,16 @@ Answer:
         id: string (uuid)
         lookedUpAt: string (date-time)
       }
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -8480,6 +8822,16 @@ Answer:
       screenedAt: string (date-time)
       source: "opensanctions"
       lists: "default"
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "unavailable"
       reason: "screening_unavailable" | "before_sections"
@@ -8540,6 +8892,16 @@ Answer:
       band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
       activeAsOf: string (date) | null
       readAt: string (date-time) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     }
     officers?: {
       status: "running"
@@ -8553,6 +8915,16 @@ Answer:
         returnTitle: string | null
         siteTitle: string | null
         url: string | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
       status: "not_applicable"
@@ -8575,6 +8947,16 @@ Answer:
       claimantLineExcluded: false
       taxPeriodEnd: string
       lookedUpAt: string (date-time) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "unavailable"
       reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
@@ -8606,6 +8988,16 @@ Answer:
         url: string
         sentiment: "positive" | "neutral" | "negative" | null
       }[] | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -8627,6 +9019,29 @@ Answer:
         outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
         reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
         checkedAt: string (date-time) | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    }
+    summary?: {
+      eligibility: "eligible" | "not_eligible" | "unclear" | null
+      sanctions: "clear" | "under_review" | null
+      website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      adverseMedia: "pending" | "clear" | "flagged" | null
+      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+      lastActiveAt: string | null
+      attention: {
+        code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+        section: "eligibility" | "sanctions" | "website" | "adverse_media"
+        observations: string[]
       }[]
     }
     requestedAt?: string (date-time)
@@ -8868,6 +9283,16 @@ Answer:
           id: string (uuid)
           lookedUpAt: string (date-time)
         }
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
       } | {
         status: "not_applicable"
         reason: "no_irs_record"
@@ -8881,6 +9306,16 @@ Answer:
         screenedAt: string (date-time)
         source: "opensanctions"
         lists: "default"
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
       } | {
         status: "unavailable"
         reason: "screening_unavailable" | "before_sections"
@@ -8941,6 +9376,16 @@ Answer:
         band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
         activeAsOf: string (date) | null
         readAt: string (date-time) | null
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
       }
       officers?: {
         status: "running"
@@ -8954,6 +9399,16 @@ Answer:
           returnTitle: string | null
           siteTitle: string | null
           url: string | null
+        }[]
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          sentiment: "positive" | "neutral" | "negative" | null
         }[]
       } | {
         status: "not_applicable"
@@ -8976,6 +9431,16 @@ Answer:
         claimantLineExcluded: false
         taxPeriodEnd: string
         lookedUpAt: string (date-time) | null
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
       } | {
         status: "unavailable"
         reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
@@ -9007,6 +9472,16 @@ Answer:
           url: string
           sentiment: "positive" | "neutral" | "negative" | null
         }[] | null
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
       } | {
         status: "not_applicable"
         reason: "no_irs_record"
@@ -9028,6 +9503,29 @@ Answer:
           outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
           reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
           checkedAt: string (date-time) | null
+        }[]
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
+      }
+      summary?: {
+        eligibility: "eligible" | "not_eligible" | "unclear" | null
+        sanctions: "clear" | "under_review" | null
+        website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+        adverseMedia: "pending" | "clear" | "flagged" | null
+        adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+        lastActiveAt: string | null
+        attention: {
+          code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+          section: "eligibility" | "sanctions" | "website" | "adverse_media"
+          observations: string[]
         }[]
       }
       requestedAt?: string (date-time)
@@ -9508,6 +10006,16 @@ Answer:
       id: string (uuid)
       lookedUpAt: string (date-time)
     }
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
   } | {
     status: "not_applicable"
     reason: "no_irs_record"
@@ -9521,6 +10029,16 @@ Answer:
     screenedAt: string (date-time)
     source: "opensanctions"
     lists: "default"
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
   } | {
     status: "unavailable"
     reason: "screening_unavailable" | "before_sections"
@@ -9581,6 +10099,16 @@ Answer:
     band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
     activeAsOf: string (date) | null
     readAt: string (date-time) | null
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
   }
   officers?: {
     status: "running"
@@ -9594,6 +10122,16 @@ Answer:
       returnTitle: string | null
       siteTitle: string | null
       url: string | null
+    }[]
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
     }[]
   } | {
     status: "not_applicable"
@@ -9616,6 +10154,16 @@ Answer:
     claimantLineExcluded: false
     taxPeriodEnd: string
     lookedUpAt: string (date-time) | null
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
   } | {
     status: "unavailable"
     reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
@@ -9647,6 +10195,16 @@ Answer:
       url: string
       sentiment: "positive" | "neutral" | "negative" | null
     }[] | null
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
   } | {
     status: "not_applicable"
     reason: "no_irs_record"
@@ -9668,6 +10226,29 @@ Answer:
       outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
       reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
       checkedAt: string (date-time) | null
+    }[]
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  }
+  summary?: {
+    eligibility: "eligible" | "not_eligible" | "unclear" | null
+    sanctions: "clear" | "under_review" | null
+    website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    adverseMedia: "pending" | "clear" | "flagged" | null
+    adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | null
+    lastActiveAt: string | null
+    attention: {
+      code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+      section: "eligibility" | "sanctions" | "website" | "adverse_media"
+      observations: string[]
     }[]
   }
   requestedAt?: string (date-time)
