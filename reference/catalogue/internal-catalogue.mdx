@@ -1023,14 +1023,53 @@ Answer:
     status: "running"
   } | {
     status: "done"
-    phone: string | null
-    lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
-    callable: "yes" | "after_vouching" | "no"
-    notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
-    qualified: "yes" | "latest_only" | "no"
-    claimantLineExcluded: false
-    taxPeriodEnd: string
-    lookedUpAt: string (date-time) | null
+    phone: ({
+      value: string | null
+      lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+      callable: "yes" | "after_vouching" | "no"
+      notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+      qualified: "yes" | "latest_only" | "no"
+      claimantLineExcluded: false
+      source: "return"
+      taxPeriodEnd: string
+      checkedAt: string (date-time) | null
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: string
+      sentence: string
+    }) | null
+    mail: ({
+      value: {
+        line1: string
+        line2: string | null
+        city: string
+        state: string
+        zip: string
+      } | null
+      qualified: boolean
+      poBox: boolean
+      corroborated: "website" | null
+      source: "master_file" | "return" | null
+      taxPeriodEnd: string | null
+      firstSeen: string | null
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: string
+      sentence: string
+    }) | null
+    email: ({
+      value: string | null
+      onOwnDomain: boolean | null
+      source: "website"
+      url: string | null
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: string
+      sentence: string
+    }) | null
     observations?: {
       id: string
       kind: string
@@ -1043,10 +1082,6 @@ Answer:
       supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
-  } | {
-    status: "unavailable"
-    reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
-    sentence: string
   } | {
     status: "not_applicable"
     reason: "no_irs_record"
@@ -1097,27 +1132,6 @@ Answer:
       supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
-  } | {
-    status: "not_applicable"
-    reason: "no_irs_record"
-    sentence: string
-  }
-  mailingAddress?: {
-    status: "done"
-    result: {
-      line1: string
-      line2: string | null
-      city: string
-      state: string
-      zip: string
-    } | null
-    source: "master_file" | "return" | null
-    taxPeriodEnd: string | null
-    firstSeen: string | null
-    corroborated: "website" | null
-    qualified: boolean
-    poBox: boolean
-    sentence: string
   } | {
     status: "not_applicable"
     reason: "no_irs_record"
@@ -5124,14 +5138,53 @@ Answer:
       status: "running"
     } | {
       status: "done"
-      phone: string | null
-      lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
-      callable: "yes" | "after_vouching" | "no"
-      notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
-      qualified: "yes" | "latest_only" | "no"
-      claimantLineExcluded: false
-      taxPeriodEnd: string
-      lookedUpAt: string (date-time) | null
+      phone: ({
+        value: string | null
+        lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+        callable: "yes" | "after_vouching" | "no"
+        notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+        qualified: "yes" | "latest_only" | "no"
+        claimantLineExcluded: false
+        source: "return"
+        taxPeriodEnd: string
+        checkedAt: string (date-time) | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      mail: ({
+        value: {
+          line1: string
+          line2: string | null
+          city: string
+          state: string
+          zip: string
+        } | null
+        qualified: boolean
+        poBox: boolean
+        corroborated: "website" | null
+        source: "master_file" | "return" | null
+        taxPeriodEnd: string | null
+        firstSeen: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      email: ({
+        value: string | null
+        onOwnDomain: boolean | null
+        source: "website"
+        url: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
       observations?: {
         id: string
         kind: string
@@ -5144,10 +5197,6 @@ Answer:
         supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
-    } | {
-      status: "unavailable"
-      reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
-      sentence: string
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -5198,27 +5247,6 @@ Answer:
         supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
-    } | {
-      status: "not_applicable"
-      reason: "no_irs_record"
-      sentence: string
-    }
-    mailingAddress?: {
-      status: "done"
-      result: {
-        line1: string
-        line2: string | null
-        city: string
-        state: string
-        zip: string
-      } | null
-      source: "master_file" | "return" | null
-      taxPeriodEnd: string | null
-      firstSeen: string | null
-      corroborated: "website" | null
-      qualified: boolean
-      poBox: boolean
-      sentence: string
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -6419,14 +6447,53 @@ Answer:
       status: "running"
     } | {
       status: "done"
-      phone: string | null
-      lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
-      callable: "yes" | "after_vouching" | "no"
-      notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
-      qualified: "yes" | "latest_only" | "no"
-      claimantLineExcluded: false
-      taxPeriodEnd: string
-      lookedUpAt: string (date-time) | null
+      phone: ({
+        value: string | null
+        lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+        callable: "yes" | "after_vouching" | "no"
+        notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+        qualified: "yes" | "latest_only" | "no"
+        claimantLineExcluded: false
+        source: "return"
+        taxPeriodEnd: string
+        checkedAt: string (date-time) | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      mail: ({
+        value: {
+          line1: string
+          line2: string | null
+          city: string
+          state: string
+          zip: string
+        } | null
+        qualified: boolean
+        poBox: boolean
+        corroborated: "website" | null
+        source: "master_file" | "return" | null
+        taxPeriodEnd: string | null
+        firstSeen: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      email: ({
+        value: string | null
+        onOwnDomain: boolean | null
+        source: "website"
+        url: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
       observations?: {
         id: string
         kind: string
@@ -6439,10 +6506,6 @@ Answer:
         supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
-    } | {
-      status: "unavailable"
-      reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
-      sentence: string
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -6493,27 +6556,6 @@ Answer:
         supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
-    } | {
-      status: "not_applicable"
-      reason: "no_irs_record"
-      sentence: string
-    }
-    mailingAddress?: {
-      status: "done"
-      result: {
-        line1: string
-        line2: string | null
-        city: string
-        state: string
-        zip: string
-      } | null
-      source: "master_file" | "return" | null
-      taxPeriodEnd: string | null
-      firstSeen: string | null
-      corroborated: "website" | null
-      qualified: boolean
-      poBox: boolean
-      sentence: string
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -6903,14 +6945,53 @@ Answer:
       status: "running"
     } | {
       status: "done"
-      phone: string | null
-      lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
-      callable: "yes" | "after_vouching" | "no"
-      notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
-      qualified: "yes" | "latest_only" | "no"
-      claimantLineExcluded: false
-      taxPeriodEnd: string
-      lookedUpAt: string (date-time) | null
+      phone: ({
+        value: string | null
+        lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+        callable: "yes" | "after_vouching" | "no"
+        notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+        qualified: "yes" | "latest_only" | "no"
+        claimantLineExcluded: false
+        source: "return"
+        taxPeriodEnd: string
+        checkedAt: string (date-time) | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      mail: ({
+        value: {
+          line1: string
+          line2: string | null
+          city: string
+          state: string
+          zip: string
+        } | null
+        qualified: boolean
+        poBox: boolean
+        corroborated: "website" | null
+        source: "master_file" | "return" | null
+        taxPeriodEnd: string | null
+        firstSeen: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      email: ({
+        value: string | null
+        onOwnDomain: boolean | null
+        source: "website"
+        url: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
       observations?: {
         id: string
         kind: string
@@ -6923,10 +7004,6 @@ Answer:
         supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
-    } | {
-      status: "unavailable"
-      reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
-      sentence: string
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -6977,27 +7054,6 @@ Answer:
         supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
-    } | {
-      status: "not_applicable"
-      reason: "no_irs_record"
-      sentence: string
-    }
-    mailingAddress?: {
-      status: "done"
-      result: {
-        line1: string
-        line2: string | null
-        city: string
-        state: string
-        zip: string
-      } | null
-      source: "master_file" | "return" | null
-      taxPeriodEnd: string | null
-      firstSeen: string | null
-      corroborated: "website" | null
-      qualified: boolean
-      poBox: boolean
-      sentence: string
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -9147,14 +9203,53 @@ Answer:
       status: "running"
     } | {
       status: "done"
-      phone: string | null
-      lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
-      callable: "yes" | "after_vouching" | "no"
-      notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
-      qualified: "yes" | "latest_only" | "no"
-      claimantLineExcluded: false
-      taxPeriodEnd: string
-      lookedUpAt: string (date-time) | null
+      phone: ({
+        value: string | null
+        lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+        callable: "yes" | "after_vouching" | "no"
+        notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+        qualified: "yes" | "latest_only" | "no"
+        claimantLineExcluded: false
+        source: "return"
+        taxPeriodEnd: string
+        checkedAt: string (date-time) | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      mail: ({
+        value: {
+          line1: string
+          line2: string | null
+          city: string
+          state: string
+          zip: string
+        } | null
+        qualified: boolean
+        poBox: boolean
+        corroborated: "website" | null
+        source: "master_file" | "return" | null
+        taxPeriodEnd: string | null
+        firstSeen: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      email: ({
+        value: string | null
+        onOwnDomain: boolean | null
+        source: "website"
+        url: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
       observations?: {
         id: string
         kind: string
@@ -9167,10 +9262,6 @@ Answer:
         supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
-    } | {
-      status: "unavailable"
-      reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
-      sentence: string
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -9221,27 +9312,6 @@ Answer:
         supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
-    } | {
-      status: "not_applicable"
-      reason: "no_irs_record"
-      sentence: string
-    }
-    mailingAddress?: {
-      status: "done"
-      result: {
-        line1: string
-        line2: string | null
-        city: string
-        state: string
-        zip: string
-      } | null
-      source: "master_file" | "return" | null
-      taxPeriodEnd: string | null
-      firstSeen: string | null
-      corroborated: "website" | null
-      qualified: boolean
-      poBox: boolean
-      sentence: string
     } | {
       status: "not_applicable"
       reason: "no_irs_record"
@@ -9678,14 +9748,53 @@ Answer:
         status: "running"
       } | {
         status: "done"
-        phone: string | null
-        lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
-        callable: "yes" | "after_vouching" | "no"
-        notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
-        qualified: "yes" | "latest_only" | "no"
-        claimantLineExcluded: false
-        taxPeriodEnd: string
-        lookedUpAt: string (date-time) | null
+        phone: ({
+          value: string | null
+          lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+          callable: "yes" | "after_vouching" | "no"
+          notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+          qualified: "yes" | "latest_only" | "no"
+          claimantLineExcluded: false
+          source: "return"
+          taxPeriodEnd: string
+          checkedAt: string (date-time) | null
+          sentence: string
+        } | {
+          status: "unavailable"
+          reason: string
+          sentence: string
+        }) | null
+        mail: ({
+          value: {
+            line1: string
+            line2: string | null
+            city: string
+            state: string
+            zip: string
+          } | null
+          qualified: boolean
+          poBox: boolean
+          corroborated: "website" | null
+          source: "master_file" | "return" | null
+          taxPeriodEnd: string | null
+          firstSeen: string | null
+          sentence: string
+        } | {
+          status: "unavailable"
+          reason: string
+          sentence: string
+        }) | null
+        email: ({
+          value: string | null
+          onOwnDomain: boolean | null
+          source: "website"
+          url: string | null
+          sentence: string
+        } | {
+          status: "unavailable"
+          reason: string
+          sentence: string
+        }) | null
         observations?: {
           id: string
           kind: string
@@ -9698,10 +9807,6 @@ Answer:
           supports?: "sentiment" | "hits"
           sentiment: "positive" | "neutral" | "negative" | null
         }[]
-      } | {
-        status: "unavailable"
-        reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
-        sentence: string
       } | {
         status: "not_applicable"
         reason: "no_irs_record"
@@ -9752,27 +9857,6 @@ Answer:
           supports?: "sentiment" | "hits"
           sentiment: "positive" | "neutral" | "negative" | null
         }[]
-      } | {
-        status: "not_applicable"
-        reason: "no_irs_record"
-        sentence: string
-      }
-      mailingAddress?: {
-        status: "done"
-        result: {
-          line1: string
-          line2: string | null
-          city: string
-          state: string
-          zip: string
-        } | null
-        source: "master_file" | "return" | null
-        taxPeriodEnd: string | null
-        firstSeen: string | null
-        corroborated: "website" | null
-        qualified: boolean
-        poBox: boolean
-        sentence: string
       } | {
         status: "not_applicable"
         reason: "no_irs_record"
@@ -10448,14 +10532,53 @@ Answer:
     status: "running"
   } | {
     status: "done"
-    phone: string | null
-    lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
-    callable: "yes" | "after_vouching" | "no"
-    notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
-    qualified: "yes" | "latest_only" | "no"
-    claimantLineExcluded: false
-    taxPeriodEnd: string
-    lookedUpAt: string (date-time) | null
+    phone: ({
+      value: string | null
+      lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+      callable: "yes" | "after_vouching" | "no"
+      notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+      qualified: "yes" | "latest_only" | "no"
+      claimantLineExcluded: false
+      source: "return"
+      taxPeriodEnd: string
+      checkedAt: string (date-time) | null
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: string
+      sentence: string
+    }) | null
+    mail: ({
+      value: {
+        line1: string
+        line2: string | null
+        city: string
+        state: string
+        zip: string
+      } | null
+      qualified: boolean
+      poBox: boolean
+      corroborated: "website" | null
+      source: "master_file" | "return" | null
+      taxPeriodEnd: string | null
+      firstSeen: string | null
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: string
+      sentence: string
+    }) | null
+    email: ({
+      value: string | null
+      onOwnDomain: boolean | null
+      source: "website"
+      url: string | null
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: string
+      sentence: string
+    }) | null
     observations?: {
       id: string
       kind: string
@@ -10468,10 +10591,6 @@ Answer:
       supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
-  } | {
-    status: "unavailable"
-    reason: "latest_return_not_loaded" | "phone_provider_unavailable" | "before_sections"
-    sentence: string
   } | {
     status: "not_applicable"
     reason: "no_irs_record"
@@ -10522,27 +10641,6 @@ Answer:
       supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
-  } | {
-    status: "not_applicable"
-    reason: "no_irs_record"
-    sentence: string
-  }
-  mailingAddress?: {
-    status: "done"
-    result: {
-      line1: string
-      line2: string | null
-      city: string
-      state: string
-      zip: string
-    } | null
-    source: "master_file" | "return" | null
-    taxPeriodEnd: string | null
-    firstSeen: string | null
-    corroborated: "website" | null
-    qualified: boolean
-    poBox: boolean
-    sentence: string
   } | {
     status: "not_applicable"
     reason: "no_irs_record"
