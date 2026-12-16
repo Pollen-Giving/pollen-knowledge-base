@@ -883,6 +883,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   } | {
@@ -906,6 +908,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   } | {
@@ -976,6 +980,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   }
@@ -1000,6 +1006,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   } | {
@@ -1031,6 +1039,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   } | {
@@ -1057,6 +1067,11 @@ Answer:
       result: "positive" | "neutral" | "negative" | "mixed"
       articles: integer
       source: "model"
+      searched: {
+        name: string
+        city: string | null
+        state: string | null
+      }
       reviewed: boolean
     } | null
     hits: {
@@ -1073,6 +1088,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   } | {
@@ -1105,6 +1122,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   }
@@ -3170,6 +3189,18 @@ Params:
       city?: string
       state?: string
     }
+    tone?: {
+      positive: integer
+      neutral: integer
+      negative: integer
+      searches: integer
+      articles: {
+        url: string
+        publisher: string
+        publishedOn?: string
+        sentiment: "positive" | "neutral" | "negative"
+      }[]
+    }
   } | {
     outcome: "unavailable"
     code: string
@@ -4926,6 +4957,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -4949,6 +4982,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -5019,6 +5054,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     }
@@ -5043,6 +5080,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -5074,6 +5113,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -5100,6 +5141,11 @@ Answer:
         result: "positive" | "neutral" | "negative" | "mixed"
         articles: integer
         source: "model"
+        searched: {
+          name: string
+          city: string | null
+          state: string | null
+        }
         reviewed: boolean
       } | null
       hits: {
@@ -5116,6 +5162,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -5148,6 +5196,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     }
@@ -6175,6 +6225,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -6198,6 +6250,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -6268,6 +6322,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     }
@@ -6292,6 +6348,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -6323,6 +6381,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -6349,6 +6409,11 @@ Answer:
         result: "positive" | "neutral" | "negative" | "mixed"
         articles: integer
         source: "model"
+        searched: {
+          name: string
+          city: string | null
+          state: string | null
+        }
         reviewed: boolean
       } | null
       hits: {
@@ -6365,6 +6430,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -6397,6 +6464,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     }
@@ -6613,6 +6682,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -6636,6 +6707,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -6706,6 +6779,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     }
@@ -6730,6 +6805,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -6761,6 +6838,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -6787,6 +6866,11 @@ Answer:
         result: "positive" | "neutral" | "negative" | "mixed"
         articles: integer
         source: "model"
+        searched: {
+          name: string
+          city: string | null
+          state: string | null
+        }
         reviewed: boolean
       } | null
       hits: {
@@ -6803,6 +6887,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -6835,6 +6921,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     }
@@ -8811,6 +8899,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -8834,6 +8924,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -8904,6 +8996,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     }
@@ -8928,6 +9022,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -8959,6 +9055,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -8985,6 +9083,11 @@ Answer:
         result: "positive" | "neutral" | "negative" | "mixed"
         articles: integer
         source: "model"
+        searched: {
+          name: string
+          city: string | null
+          state: string | null
+        }
         reviewed: boolean
       } | null
       hits: {
@@ -9001,6 +9104,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     } | {
@@ -9033,6 +9138,8 @@ Answer:
         value: string | null
         date: string | null
         observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
         sentiment: "positive" | "neutral" | "negative" | null
       }[]
     }
@@ -9296,6 +9403,8 @@ Answer:
           value: string | null
           date: string | null
           observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
           sentiment: "positive" | "neutral" | "negative" | null
         }[]
       } | {
@@ -9319,6 +9428,8 @@ Answer:
           value: string | null
           date: string | null
           observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
           sentiment: "positive" | "neutral" | "negative" | null
         }[]
       } | {
@@ -9389,6 +9500,8 @@ Answer:
           value: string | null
           date: string | null
           observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
           sentiment: "positive" | "neutral" | "negative" | null
         }[]
       }
@@ -9413,6 +9526,8 @@ Answer:
           value: string | null
           date: string | null
           observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
           sentiment: "positive" | "neutral" | "negative" | null
         }[]
       } | {
@@ -9444,6 +9559,8 @@ Answer:
           value: string | null
           date: string | null
           observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
           sentiment: "positive" | "neutral" | "negative" | null
         }[]
       } | {
@@ -9470,6 +9587,11 @@ Answer:
           result: "positive" | "neutral" | "negative" | "mixed"
           articles: integer
           source: "model"
+          searched: {
+            name: string
+            city: string | null
+            state: string | null
+          }
           reviewed: boolean
         } | null
         hits: {
@@ -9486,6 +9608,8 @@ Answer:
           value: string | null
           date: string | null
           observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
           sentiment: "positive" | "neutral" | "negative" | null
         }[]
       } | {
@@ -9518,6 +9642,8 @@ Answer:
           value: string | null
           date: string | null
           observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
           sentiment: "positive" | "neutral" | "negative" | null
         }[]
       }
@@ -10020,6 +10146,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   } | {
@@ -10043,6 +10171,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   } | {
@@ -10113,6 +10243,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   }
@@ -10137,6 +10269,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   } | {
@@ -10168,6 +10302,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   } | {
@@ -10194,6 +10330,11 @@ Answer:
       result: "positive" | "neutral" | "negative" | "mixed"
       articles: integer
       source: "model"
+      searched: {
+        name: string
+        city: string | null
+        state: string | null
+      }
       reviewed: boolean
     } | null
     hits: {
@@ -10210,6 +10351,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   } | {
@@ -10242,6 +10385,8 @@ Answer:
       value: string | null
       date: string | null
       observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
       sentiment: "positive" | "neutral" | "negative" | null
     }[]
   }
