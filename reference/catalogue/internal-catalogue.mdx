@@ -1102,6 +1102,27 @@ Answer:
     reason: "no_irs_record"
     sentence: string
   }
+  mailingAddress?: {
+    status: "done"
+    result: {
+      line1: string
+      line2: string | null
+      city: string
+      state: string
+      zip: string
+    } | null
+    source: "master_file" | "return" | null
+    taxPeriodEnd: string | null
+    firstSeen: string | null
+    corroborated: "website" | null
+    qualified: boolean
+    poBox: boolean
+    sentence: string
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
   activity?: {
     status: "running"
   } | {
@@ -1138,6 +1159,7 @@ Answer:
     website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
     adverseMedia: "pending" | "clear" | "flagged" | null
     adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+    mailingAddress: string | null
     lastActiveAt: string | null
     attention: {
       code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
@@ -5181,6 +5203,27 @@ Answer:
       reason: "no_irs_record"
       sentence: string
     }
+    mailingAddress?: {
+      status: "done"
+      result: {
+        line1: string
+        line2: string | null
+        city: string
+        state: string
+        zip: string
+      } | null
+      source: "master_file" | "return" | null
+      taxPeriodEnd: string | null
+      firstSeen: string | null
+      corroborated: "website" | null
+      qualified: boolean
+      poBox: boolean
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
     activity?: {
       status: "running"
     } | {
@@ -5217,6 +5260,7 @@ Answer:
       website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
       adverseMedia: "pending" | "clear" | "flagged" | null
       adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+      mailingAddress: string | null
       lastActiveAt: string | null
       attention: {
         code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
@@ -6454,6 +6498,27 @@ Answer:
       reason: "no_irs_record"
       sentence: string
     }
+    mailingAddress?: {
+      status: "done"
+      result: {
+        line1: string
+        line2: string | null
+        city: string
+        state: string
+        zip: string
+      } | null
+      source: "master_file" | "return" | null
+      taxPeriodEnd: string | null
+      firstSeen: string | null
+      corroborated: "website" | null
+      qualified: boolean
+      poBox: boolean
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
     activity?: {
       status: "running"
     } | {
@@ -6490,6 +6555,7 @@ Answer:
       website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
       adverseMedia: "pending" | "clear" | "flagged" | null
       adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+      mailingAddress: string | null
       lastActiveAt: string | null
       attention: {
         code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
@@ -6916,6 +6982,27 @@ Answer:
       reason: "no_irs_record"
       sentence: string
     }
+    mailingAddress?: {
+      status: "done"
+      result: {
+        line1: string
+        line2: string | null
+        city: string
+        state: string
+        zip: string
+      } | null
+      source: "master_file" | "return" | null
+      taxPeriodEnd: string | null
+      firstSeen: string | null
+      corroborated: "website" | null
+      qualified: boolean
+      poBox: boolean
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
     activity?: {
       status: "running"
     } | {
@@ -6952,6 +7039,7 @@ Answer:
       website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
       adverseMedia: "pending" | "clear" | "flagged" | null
       adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+      mailingAddress: string | null
       lastActiveAt: string | null
       attention: {
         code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
@@ -9138,6 +9226,27 @@ Answer:
       reason: "no_irs_record"
       sentence: string
     }
+    mailingAddress?: {
+      status: "done"
+      result: {
+        line1: string
+        line2: string | null
+        city: string
+        state: string
+        zip: string
+      } | null
+      source: "master_file" | "return" | null
+      taxPeriodEnd: string | null
+      firstSeen: string | null
+      corroborated: "website" | null
+      qualified: boolean
+      poBox: boolean
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
     activity?: {
       status: "running"
     } | {
@@ -9174,6 +9283,7 @@ Answer:
       website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
       adverseMedia: "pending" | "clear" | "flagged" | null
       adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+      mailingAddress: string | null
       lastActiveAt: string | null
       attention: {
         code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
@@ -9647,6 +9757,27 @@ Answer:
         reason: "no_irs_record"
         sentence: string
       }
+      mailingAddress?: {
+        status: "done"
+        result: {
+          line1: string
+          line2: string | null
+          city: string
+          state: string
+          zip: string
+        } | null
+        source: "master_file" | "return" | null
+        taxPeriodEnd: string | null
+        firstSeen: string | null
+        corroborated: "website" | null
+        qualified: boolean
+        poBox: boolean
+        sentence: string
+      } | {
+        status: "not_applicable"
+        reason: "no_irs_record"
+        sentence: string
+      }
       activity?: {
         status: "running"
       } | {
@@ -9683,6 +9814,7 @@ Answer:
         website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
         adverseMedia: "pending" | "clear" | "flagged" | null
         adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+        mailingAddress: string | null
         lastActiveAt: string | null
         attention: {
           code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
@@ -10395,6 +10527,27 @@ Answer:
     reason: "no_irs_record"
     sentence: string
   }
+  mailingAddress?: {
+    status: "done"
+    result: {
+      line1: string
+      line2: string | null
+      city: string
+      state: string
+      zip: string
+    } | null
+    source: "master_file" | "return" | null
+    taxPeriodEnd: string | null
+    firstSeen: string | null
+    corroborated: "website" | null
+    qualified: boolean
+    poBox: boolean
+    sentence: string
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
   activity?: {
     status: "running"
   } | {
@@ -10431,6 +10584,7 @@ Answer:
     website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
     adverseMedia: "pending" | "clear" | "flagged" | null
     adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+    mailingAddress: string | null
     lastActiveAt: string | null
     attention: {
       code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
