@@ -1026,7 +1026,7 @@ Answer:
     checked: {
       source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
       outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
-      reason?: "no_website" | "no_irs_record" | "no_news_search"
+      reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
       checkedAt: string (date-time) | null
     }[]
   }
@@ -4977,7 +4977,7 @@ Answer:
       checked: {
         source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
         outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
-        reason?: "no_website" | "no_irs_record" | "no_news_search"
+        reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
         checkedAt: string (date-time) | null
       }[]
     }
@@ -6135,7 +6135,7 @@ Answer:
       checked: {
         source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
         outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
-        reason?: "no_website" | "no_irs_record" | "no_news_search"
+        reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
         checkedAt: string (date-time) | null
       }[]
     }
@@ -6482,7 +6482,7 @@ Answer:
       checked: {
         source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
         outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
-        reason?: "no_website" | "no_irs_record" | "no_news_search"
+        reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
         checkedAt: string (date-time) | null
       }[]
     }
@@ -8589,7 +8589,7 @@ Answer:
       checked: {
         source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
         outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
-        reason?: "no_website" | "no_irs_record" | "no_news_search"
+        reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
         checkedAt: string (date-time) | null
       }[]
     }
@@ -8983,7 +8983,7 @@ Answer:
         checked: {
           source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
           outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
-          reason?: "no_website" | "no_irs_record" | "no_news_search"
+          reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
           checkedAt: string (date-time) | null
         }[]
       }
@@ -9616,7 +9616,7 @@ Answer:
     checked: {
       source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
       outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
-      reason?: "no_website" | "no_irs_record" | "no_news_search"
+      reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
       checkedAt: string (date-time) | null
     }[]
   }
