@@ -942,6 +942,7 @@ Answer:
       emails: {
         value: string
         url: string
+        quote: string
         page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
         result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
         warning: "off_domain" | null
@@ -949,6 +950,7 @@ Answer:
       phones: {
         value: string
         url: string
+        quote: string
         page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
         result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
         warning: "off_domain" | null
@@ -956,6 +958,7 @@ Answer:
       addresses: {
         value: string
         url: string
+        quote: string
         page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
         result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
         warning: "off_domain" | null
@@ -1024,6 +1027,17 @@ Answer:
   } | {
     status: "done"
     phone: ({
+      evidence: {
+        id: string | null
+        source: "irs_master_file" | "irs_return" | "website"
+        kind: "address" | "phone" | "email"
+        value: string
+        url: string | null
+        quote: string | null
+        observedAt: string | null
+        detail: string | null
+      }[]
+      chosenBecause: string
       value: string | null
       lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
       callable: "yes" | "after_vouching" | "no"
@@ -1040,6 +1054,17 @@ Answer:
       sentence: string
     }) | null
     mail: ({
+      evidence: {
+        id: string | null
+        source: "irs_master_file" | "irs_return" | "website"
+        kind: "address" | "phone" | "email"
+        value: string
+        url: string | null
+        quote: string | null
+        observedAt: string | null
+        detail: string | null
+      }[]
+      chosenBecause: string
       value: {
         line1: string
         line2: string | null
@@ -1060,6 +1085,17 @@ Answer:
       sentence: string
     }) | null
     email: ({
+      evidence: {
+        id: string | null
+        source: "irs_master_file" | "irs_return" | "website"
+        kind: "address" | "phone" | "email"
+        value: string
+        url: string | null
+        quote: string | null
+        observedAt: string | null
+        detail: string | null
+      }[]
+      chosenBecause: string
       value: string | null
       onOwnDomain: boolean | null
       source: "website"
@@ -5057,6 +5093,7 @@ Answer:
         emails: {
           value: string
           url: string
+          quote: string
           page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
@@ -5064,6 +5101,7 @@ Answer:
         phones: {
           value: string
           url: string
+          quote: string
           page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
@@ -5071,6 +5109,7 @@ Answer:
         addresses: {
           value: string
           url: string
+          quote: string
           page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
@@ -5139,6 +5178,17 @@ Answer:
     } | {
       status: "done"
       phone: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
         value: string | null
         lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
         callable: "yes" | "after_vouching" | "no"
@@ -5155,6 +5205,17 @@ Answer:
         sentence: string
       }) | null
       mail: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
         value: {
           line1: string
           line2: string | null
@@ -5175,6 +5236,17 @@ Answer:
         sentence: string
       }) | null
       email: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
         value: string | null
         onOwnDomain: boolean | null
         source: "website"
@@ -6366,6 +6438,7 @@ Answer:
         emails: {
           value: string
           url: string
+          quote: string
           page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
@@ -6373,6 +6446,7 @@ Answer:
         phones: {
           value: string
           url: string
+          quote: string
           page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
@@ -6380,6 +6454,7 @@ Answer:
         addresses: {
           value: string
           url: string
+          quote: string
           page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
@@ -6448,6 +6523,17 @@ Answer:
     } | {
       status: "done"
       phone: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
         value: string | null
         lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
         callable: "yes" | "after_vouching" | "no"
@@ -6464,6 +6550,17 @@ Answer:
         sentence: string
       }) | null
       mail: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
         value: {
           line1: string
           line2: string | null
@@ -6484,6 +6581,17 @@ Answer:
         sentence: string
       }) | null
       email: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
         value: string | null
         onOwnDomain: boolean | null
         source: "website"
@@ -6864,6 +6972,7 @@ Answer:
         emails: {
           value: string
           url: string
+          quote: string
           page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
@@ -6871,6 +6980,7 @@ Answer:
         phones: {
           value: string
           url: string
+          quote: string
           page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
@@ -6878,6 +6988,7 @@ Answer:
         addresses: {
           value: string
           url: string
+          quote: string
           page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
@@ -6946,6 +7057,17 @@ Answer:
     } | {
       status: "done"
       phone: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
         value: string | null
         lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
         callable: "yes" | "after_vouching" | "no"
@@ -6962,6 +7084,17 @@ Answer:
         sentence: string
       }) | null
       mail: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
         value: {
           line1: string
           line2: string | null
@@ -6982,6 +7115,17 @@ Answer:
         sentence: string
       }) | null
       email: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
         value: string | null
         onOwnDomain: boolean | null
         source: "website"
@@ -9122,6 +9266,7 @@ Answer:
         emails: {
           value: string
           url: string
+          quote: string
           page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
@@ -9129,6 +9274,7 @@ Answer:
         phones: {
           value: string
           url: string
+          quote: string
           page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
@@ -9136,6 +9282,7 @@ Answer:
         addresses: {
           value: string
           url: string
+          quote: string
           page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
           result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
           warning: "off_domain" | null
@@ -9204,6 +9351,17 @@ Answer:
     } | {
       status: "done"
       phone: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
         value: string | null
         lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
         callable: "yes" | "after_vouching" | "no"
@@ -9220,6 +9378,17 @@ Answer:
         sentence: string
       }) | null
       mail: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
         value: {
           line1: string
           line2: string | null
@@ -9240,6 +9409,17 @@ Answer:
         sentence: string
       }) | null
       email: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
         value: string | null
         onOwnDomain: boolean | null
         source: "website"
@@ -9667,6 +9847,7 @@ Answer:
           emails: {
             value: string
             url: string
+            quote: string
             page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
             result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
             warning: "off_domain" | null
@@ -9674,6 +9855,7 @@ Answer:
           phones: {
             value: string
             url: string
+            quote: string
             page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
             result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
             warning: "off_domain" | null
@@ -9681,6 +9863,7 @@ Answer:
           addresses: {
             value: string
             url: string
+            quote: string
             page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
             result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
             warning: "off_domain" | null
@@ -9749,6 +9932,17 @@ Answer:
       } | {
         status: "done"
         phone: ({
+          evidence: {
+            id: string | null
+            source: "irs_master_file" | "irs_return" | "website"
+            kind: "address" | "phone" | "email"
+            value: string
+            url: string | null
+            quote: string | null
+            observedAt: string | null
+            detail: string | null
+          }[]
+          chosenBecause: string
           value: string | null
           lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
           callable: "yes" | "after_vouching" | "no"
@@ -9765,6 +9959,17 @@ Answer:
           sentence: string
         }) | null
         mail: ({
+          evidence: {
+            id: string | null
+            source: "irs_master_file" | "irs_return" | "website"
+            kind: "address" | "phone" | "email"
+            value: string
+            url: string | null
+            quote: string | null
+            observedAt: string | null
+            detail: string | null
+          }[]
+          chosenBecause: string
           value: {
             line1: string
             line2: string | null
@@ -9785,6 +9990,17 @@ Answer:
           sentence: string
         }) | null
         email: ({
+          evidence: {
+            id: string | null
+            source: "irs_master_file" | "irs_return" | "website"
+            kind: "address" | "phone" | "email"
+            value: string
+            url: string | null
+            quote: string | null
+            observedAt: string | null
+            detail: string | null
+          }[]
+          chosenBecause: string
           value: string | null
           onOwnDomain: boolean | null
           source: "website"
@@ -10451,6 +10667,7 @@ Answer:
       emails: {
         value: string
         url: string
+        quote: string
         page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
         result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
         warning: "off_domain" | null
@@ -10458,6 +10675,7 @@ Answer:
       phones: {
         value: string
         url: string
+        quote: string
         page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
         result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
         warning: "off_domain" | null
@@ -10465,6 +10683,7 @@ Answer:
       addresses: {
         value: string
         url: string
+        quote: string
         page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
         result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
         warning: "off_domain" | null
@@ -10533,6 +10752,17 @@ Answer:
   } | {
     status: "done"
     phone: ({
+      evidence: {
+        id: string | null
+        source: "irs_master_file" | "irs_return" | "website"
+        kind: "address" | "phone" | "email"
+        value: string
+        url: string | null
+        quote: string | null
+        observedAt: string | null
+        detail: string | null
+      }[]
+      chosenBecause: string
       value: string | null
       lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
       callable: "yes" | "after_vouching" | "no"
@@ -10549,6 +10779,17 @@ Answer:
       sentence: string
     }) | null
     mail: ({
+      evidence: {
+        id: string | null
+        source: "irs_master_file" | "irs_return" | "website"
+        kind: "address" | "phone" | "email"
+        value: string
+        url: string | null
+        quote: string | null
+        observedAt: string | null
+        detail: string | null
+      }[]
+      chosenBecause: string
       value: {
         line1: string
         line2: string | null
@@ -10569,6 +10810,17 @@ Answer:
       sentence: string
     }) | null
     email: ({
+      evidence: {
+        id: string | null
+        source: "irs_master_file" | "irs_return" | "website"
+        kind: "address" | "phone" | "email"
+        value: string
+        url: string | null
+        quote: string | null
+        observedAt: string | null
+        detail: string | null
+      }[]
+      chosenBecause: string
       value: string | null
       onOwnDomain: boolean | null
       source: "website"
