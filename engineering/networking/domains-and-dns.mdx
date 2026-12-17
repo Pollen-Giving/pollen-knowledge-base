@@ -24,11 +24,13 @@ No CAA record is set, so any certificate authority may issue certificates for th
 | `pollengiving.com` (`@`) | A | `216.150.1.1` | **Proxied** since 2026-12-02: a Cloudflare redirect rule answers 308 to the same path on `www`, so the target (Vercel's old address) is never reached (ADR 0027). |
 | `www` | CNAME | `pollen-api-prod.onrender.com` | **Proxied** since 2026-12-02: the landing page, from the prod service (ADR 0027). Before, `73c6936003b284d2.vercel-dns-016.com` (Vercel), DNS only: that is the rollback. |
 | `demo` | CNAME | `8df2cb23c78ac7f1.vercel-dns-016.com` | Vercel, on a different target from `www` |
-| `nonprofit` | CNAME | `73c6936003b284d2.vercel-dns-016.com` | Vercel, the same target as `www` |
-| `sponsor` | CNAME | `73c6936003b284d2.vercel-dns-016.com` | Vercel, the same target as `www` |
+| `nonprofit` | CNAME | `pollen-api-prod.onrender.com` | **Proxied** since 2026-12-15 (POL-148): the nonprofit host, from the prod service. Before, `73c6936003b284d2.vercel-dns-016.com` (Vercel), DNS only: that is the rollback. |
+| `sponsor` | CNAME | `pollen-api-prod.onrender.com` | **Proxied** since 2026-12-15 (POL-148): the sponsor host, from the prod service. Before, `73c6936003b284d2.vercel-dns-016.com` (Vercel), DNS only: that is the rollback. |
 | `handbook` | CNAME | `cname.mintlify.builders` | This handbook, served by Mintlify behind its Private sign-in, with a certificate from Let's Encrypt |
 | `_acme-challenge.handbook` | TXT | Mintlify's value | Proves the handbook's certificate request. Keep it. |
 | `_cf-custom-hostname.handbook` | TXT | Mintlify's value | Proves the handbook's custom hostname to Mintlify. Keep it. |
+| `docs` | CNAME | `cname.ferndocs.com` | The public developer site on Fern, which documents production (ADR 0037). DNS only. |
+| `docs-staging` | CNAME | `cname.ferndocs.com` | The team's developer site on Fern, which documents staging. DNS only. |
 | `@` | MX | `10 smtp.google.com` | Google Workspace receives Pollen's email |
 | `@` | TXT | `v=spf1 include:_spf.google.com ~all` | SPF: Google may send mail as `pollengiving.com` |
 | `google._domainkey` | TXT | Google's DKIM key | Signs Google Workspace mail |
@@ -40,11 +42,11 @@ No CAA record is set, so any certificate authority may issue certificates for th
 The MX, SPF, DKIM and site verification records for Google are the ones in the Entri preset.
 
 <Info>
-  Not written down yet: the `docs-staging` and `developers` records. ADR 0037 puts the developer site on Fern: at `docs-staging.pollengiving.com` first (Fern's custom domain), and at `developers.pollengiving.com` after the cutover (POL-304). Until then `developers.` keeps serving our own site. Fern gives the DNS values when a custom domain is set up, and none is confirmed, so none is in the table. Whether these hosts are DNS only in Cloudflare, like `handbook`, is also not written down.
+  Not written down yet: Fern's verification records. Fern asks for its own TXT records once an instance first publishes (ADR 0037), and none is confirmed, so none is in the table. `developers.pollengiving.com` is no site and stays unassigned. The runbook calls the `docs` and `docs-staging` records Cloudflare records; whether they exist yet, and where they are edited until the DNS move to Cloudflare is confirmed, is also not written down.
 </Info>
 
 <Info>
-  Not written down yet: what `nonprofit.` and `sponsor.` serve. Each points to Vercel, and that is all the sources say. Prod's two stay on Vercel, as DNS-only records, until POL-148 moves them to Render behind Cloudflare. `demo.` is now the demo API's host in `render.yaml`, but the `demo` row above still shows Vercel, and nothing here confirms its record was changed. Also not written down: what `rsend.verify` and `send.verify` do. They point to the same mail service as Resend's records, so they likely belong to Resend's setup for `verify.pollengiving.com`, but nobody has confirmed it.
+  Not written down yet: what `demo.` serves today. `demo.` is now the demo API's host in `render.yaml`, but the `demo` row above still shows Vercel, and nothing here confirms its record was changed. Also not written down: what `rsend.verify` and `send.verify` do. They point to the same mail service as Resend's records, so they likely belong to Resend's setup for `verify.pollengiving.com`, but nobody has confirmed it.
 </Info>
 
 ## Hosts that don't exist yet
@@ -54,7 +56,7 @@ The table above was checked on 2026-12-01, before the shield. It has no records 
 The runbook also moves the zone's DNS from Squarespace to Cloudflare, so the table above stops being the whole truth once that is done. It does this in a careful order, because the apex and `www` must keep working:
 
 1. List every record from Squarespace's own page. Cloudflare's automatic scan missed `handbook`, `nonprofit`, `sponsor` and Resend's `verify` records.
-2. Add the zone to Cloudflare and check every record answers as it does now. Records that aren't ours (Vercel, Mintlify, Google Workspace, Resend) stay DNS only.
+2. Add the zone to Cloudflare and check every record answers as it does now. Records that aren't ours (Vercel, Mintlify, Fern, Google Workspace, Resend) stay DNS only.
 3. Turn DNSSEC off at the old provider and wait out the DS record's TTL (24 hours) before changing the nameservers. Afterwards turn it on in Cloudflare and add its DS record at the registrar.
 
 <Info>
@@ -99,7 +101,7 @@ Leave the Entri preset and the `_acme-challenge` and `_cf-custom-hostname` recor
 - Add verification TXT records first, wait for them to pass, then add the CNAME.
 - Never delete a record you can't explain. Ask first, because email and certificates depend on records that look unused.
 - Record every DNS change where the team will see it, and update this table.
-- Never move the nameservers without the runbook's steps. Copy the zone first, keep Vercel's, Mintlify's, Google's and Resend's records DNS only, and turn DNSSEC off and wait before the move.
+- Never move the nameservers without the runbook's steps. Copy the zone first, keep Vercel's, Mintlify's, Fern's, Google's and Resend's records DNS only, and turn DNSSEC off and wait before the move.
 
 ## The full detail
 
