@@ -13,7 +13,13 @@ The public API is built around **KYN requests** ([ADR 0036](/reference/decisions
 
 `GET /v1/kyn-requests` lists the sponsor's requests and is also the change feed: keep the last `pollCursor` and ask again with it, and a request reappears each time it changes. `POST /v1/kyn-requests/{id}/reminders` resends the invitation that request sent. The dashboard asks for verification with the same KYN request, so its requests are listed too, and still reminds through its own action.
 
+There are two ways in ([ADR 0042](/reference/decisions/0042-each-piece-of-a-kyn-request-has-its-own-endpoint)). `POST /v1/kyn-requests` is the whole package, run end to end. Each piece it runs also gets its own endpoint, so a sponsor can build its own experience step by step. Pieces of the claim sit under a KYN request (`/v1/kyn-requests/{id}/<piece>`) and add evidence to the one claim, so the nonprofit is still verified once for every sponsor. Claimant-free checks run on an EIN and sit beside the verdict without changing it. No piece answers "verified": only `verification` on a KYN request does. The claimant's own steps (identity, the person's sanctions screening, officer authority, the domain link, the bank account) and Pollen's own (conflicts, operator review, the decision) have no trigger endpoint; a sponsor reads them as `verification.steps`.
 
+A sponsor also sees which possession code a claim is using (`phoneCode`, `letter`, each call's public status, and `byPhone` or `byMail` once verified), never the route by name, the number called, who answered or why a call needs review.
+
+<Note>
+  **What exists today.** The lookup, reminders, letters and the change feed are built. Planned and not built yet: `invite: "none"` with `POST /v1/kyn-requests/{id}/invitations`, a scan by `ein` on `POST /v1/scans`, and the phone call piece (`POST /v1/kyn-requests/{id}/phone-calls`, refused with a 422 and a reason such as `no_claimant` or `live_code`; a call that ends moves the change feed and fires `kyn_request.updated`). Before counsel signs off (POL-402), prod calls a mobile only at a pilot nonprofit that has given written consent, whoever asks for the call.
+</Note>
 
 Every enum value in an answer is snake_case, like a refusal code: `not_eligible`, `verified`, `doesnt_match`. The API and the dashboard agree on them. Pollen's stored values keep their old spelling, so only the answer changes ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue)).
 
