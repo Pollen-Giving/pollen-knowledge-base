@@ -45,7 +45,7 @@ There are no tiers: every Verified claim meets one standard ([ADR 0006](/referen
 
 How many operators a route needs is a check inside the rules version, not a rule in an action. An operator's check is evidence the rules read, not an approval. Only Pollen sees a route; a sponsor sees only Verified.
 
-**The website scan only ever holds a claim in Review.** From `kyn-2026.12.3`, it never adds a fact, passes a check or blocks a claim ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by POL-419):
+**The website scan only ever holds a claim in Review.** From `kyn-2026.12.3`, it never adds a fact, passes a check or blocks a claim ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by POL-419 and set out in [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)):
 
 - The return's address found on the website is evidence it is still current. No lane changes.
 - A different address on the website holds the claim in Review for an operator (flow 36). It counts as one kind of recent change, and so does a different phone number. Two kinds, with the records' own, raise conflicts.
