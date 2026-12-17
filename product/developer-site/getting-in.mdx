@@ -3,36 +3,19 @@ title: "Getting in"
 description: "How developers and staff reach the developer site."
 ---
 
-<Info>
-  Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). This part is still a proposal.
-</Info>
-
-The developer site has no sign-in of its own. People arrive from Pollen, already signed in.
+The developer site is public. Nobody signs in to read it, and no key is needed except to call the API.
 
 <Steps>
   <Step title="From the sponsor app">
-    **Read the docs** on Developers. Anyone signed out signs in on the sponsor app and comes straight back.
-
-    Someone who belongs to several sponsors reads as the one they are working for in the sponsor app right now. If they haven't chosen one, the sponsor app asks first and then brings them back. Pollen never picks for them. Try it names that sponsor and links back to the chooser to switch.
-
-    <Frame>
-      <img src="/images/developer-site/signed-out.png" alt="Sign in to read the developer docs" />
-    </Frame>
+    **Read the docs** on Developers opens Pollen's docs on Fern: `https://docs.pollengiving.com` from production, and `https://docs-staging.pollengiving.com` from staging and a developer's own machine.
   </Step>
-  <Step title="From the staff console">
-    A bar at the top says they're reading as Pollen staff.
-
-    <Frame>
-      <img src="/images/developer-site/from-staff-console.png" alt="Reading as Pollen staff" />
-    </Frame>
+  <Step title="From anywhere else">
+    Anyone can open either address. The public site documents production (`api.`); the team's documents staging (`api-staging.`). The old address, `developers-staging.pollengiving.com`, is gone and sends no one on.
   </Step>
 </Steps>
 
-<Info>
-  ADR 0037 moves the developer site to Fern, public and with no sign-in. Fern serves it at `docs-staging.pollengiving.com` first; at the cutover (POL-304) `developers.pollengiving.com` moves too. Until then this page describes our own site, which still serves `developers.` with its sign-in hand-off. After the cutover, anyone can read the docs, and only calling the API needs a key.
-</Info>
-AI tools can't sign in, so they send a Pollen API key instead. The docs as Markdown, `/llms.txt`, `/llms-full.txt`, `/openapi.json` and the MCP server take a key in `Authorization: Bearer`. Use a viewer key: a test key on staging, a live key on prod. The pages themselves stay for signed-in readers.
+AI tools need no key to read the docs either: the pages as Markdown, `/llms.txt` and Fern's MCP server (`/_mcp/server`) are public.
 
 <Note>
-  The staff console link isn't built yet. Staff use a test sponsor on staging. Rules: [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify), amended by [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key)
+  The old site's sign-in hand-off, its staff console link and its "Reading as Pollen staff" bar are retired and aren't coming back ([ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify), retired by [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key)). Staff use a test sponsor on staging to try the flow.
 </Note>

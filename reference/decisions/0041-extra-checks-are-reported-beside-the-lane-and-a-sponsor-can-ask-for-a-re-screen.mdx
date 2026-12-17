@@ -83,3 +83,17 @@ Arjun decided these around 10:15 CT on 2026-12-15, after the first build. They r
   - **The purpose text is held sealed** ([ADR 0014](/reference/decisions/0014-protected-data-is-ciphertext-under-an-app-held-key)) until the screen answers, at most 24 hours, because the call goes through the outbox ([ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)). The matched phrase is kept sealed for 30 days. This is new personal data and needs Arjun's yes. It is an open question in kyn.md.
 
 Why: Paul's counterpoint (Dec 9) applies most to a re-screen a sponsor has to remember to trigger, and least to a check every sponsor gets without asking. Adverse media costs little more inside a scan that already runs, and putting it there removes a switch and an endpoint.
+
+## Amendment: adverse media has no person in the loop (Arjun, Dec 16)
+
+Arjun decided on 2026-12-16 (10:20 CT) that a sponsor gets adverse media as soon as the search answers. This reverses the rule above that an operator works every hit, and that the sponsor sees only relevant hits (F-A112, F-A113).
+
+- **Final at once.** `scan.adverseMedia.status` reads `flagged` if the model kept any adverse article, else `clear`, as soon as the search answers. It no longer reads `in_review`, and the scan reaches `done` without waiting on anyone.
+- **Every adverse article shows.** `hits` lists every adverse article the model kept, newest first, with its `category`, `sentiment`, `publisher`, `publishedOn`, `url` and `source: "model"`. Each also appears in `observations` with `supports: "hits"`.
+- **The tone is unchanged.** The neutral tone search's articles stay in `observations` with `supports: "sentiment"`. An article the model files as not adverse is no hit.
+- **The queue is optional, after the fact.** An operator may still mark a hit not relevant, which removes it from `hits` and reads the status again. Marking it relevant, with a category, files it under the operator's category. Nothing waits on the queue, and an unworked hit no longer raises an alert.
+- **Scans already in review settle on their next read.** The status is derived when the scan is read, so no data migration is needed.
+
+These guardrails stand: only the organization's legal name, city and state go out; only URLs the search returned are kept; there are at most 5 searches; hits are deleted after 12 months; and the news never decides the lane.
+
+Consequence: a sponsor can now see an article the model misread, such as one about another organization with a similar name. Each hit says `source: "model"`, so that's visible. A grant check that read `flagged` stays flagged if an operator later marks its hit not relevant, since a finished grant check isn't read again.
