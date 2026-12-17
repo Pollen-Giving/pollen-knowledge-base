@@ -7,7 +7,7 @@ Some work in Pollen isn't asked for by a person or a provider. It happens becaus
 
 ## Where jobs run
 
-The worker (`src/worker/main.ts`) runs two loops side by side: the outbox and inbox loop described in [Outbox and inbox](/engineering/architecture/outbox-and-inbox), and the **job runner** (`src/jobs/runner.ts`). The runner checks every 60 seconds for jobs that are due, and runs them **one after another**, never two at once in one worker.
+The worker (`src/worker/main.ts`) runs two loops side by side: the outbox and inbox loop described in [Outbox and inbox](/engineering/architecture/outbox-and-inbox), and the **job runner** (`src/jobs/runner.ts`). The runner gives each job its own loop and checks every 60 seconds whether it is due, so a long job never holds up the others. A job never runs twice at once, because it must hold its lease first.
 
 | Job | Runs | What it does |
 | --- | --- | --- |
@@ -15,7 +15,8 @@ The worker (`src/worker/main.ts`) runs two loops side by side: the outbox and in
 | `claim expiry` | hourly | Withdraws claims whose person check stayed unfinished past 14 days, and frees the invitations they consumed (ADR 0028). |
 | `mailed codes` | daily | Expires every mailed code still issued past its 30 days, through `expireMailedCode`. |
 | `adverse media` | every minute | Asks again for an adverse-media search the model couldn't answer (15 and then 30 minutes later, 3 tries in all), and ends with an alert while any hit has waited 2 working days (Central time) for an operator. The `api requests` job also deletes hits 12 months after their search began (POL-432). |
-| `api requests` | daily | Deletes request log entries (`api_requests`) older than 30 days, as ADR 0019 keeps them. It also prunes the webhook delivery log the same way (attempts older than 30 days, and finished deliveries), as [ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) says, so webhooks needed no new heartbeat. Deleting one is not an action. |
+| `website scans` | every minute | Tries a nonprofit's website again when an earlier read found it unreachable: 15 and then 30 minutes later, 3 tries in all (F-A76). The outbox has no run-at time, so each waiting scan carries its own next-try time and this job hands the due ones back. |
+| `api requests` | daily | Deletes request log entries (`api_requests`) older than 30 days, as ADR 0019 keeps them. It also prunes the webhook delivery log the same way (attempts older than 30 days, and finished deliveries), as [ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) says, so webhooks needed no new heartbeat. It also deletes website scans, with their pages and facts, 12 months after they were requested, and fuzzy scans after 30 days (F-A86). Deleting one is not an action. |
 | `invitations` | daily | Marks an invitation stalled 14 days after its latest send, through `markInvitationStalled`. Nothing is resent. |
 | `dead letters` | every 15 minutes | Counts outbox effects and inbox events dead-lettered since the check before, plus help-request emails to support that were declined or bounced, and alerts if there are any. |
 | `phone calls` | every minute | Places the phone calls that are due, within calling hours, expires unused phone codes, and offers the sponsor's letter three working days after a claim's first call. See the [Phone calls runbook](/reference/runbooks/phone-calls) for the hours and the prod pilot gate (ADR 0039). |
@@ -70,7 +71,7 @@ Each job has a row in the `jobs` table saying when it next runs (`next_run_at`),
 
 On staging and prod each job pings its own Better Stack heartbeat, from a `POLLEN_HEARTBEAT_<JOB>` secret on the worker. Better Stack alerts in two cases: a ping to `/fail`, or no ping within the job's period and grace, which means the worker is down, stuck, or never started the job. A ping that fails only logs `jobs.heartbeat_failed`; it never changes the job. Demo's worker has no heartbeats.
 
-Because jobs run one at a time, a long IRS load holds up the others, and their heartbeats can go late with it.
+Each job has its own loop, so a long IRS load doesn't make the other heartbeats go late. Until 2026-12-07 the jobs shared one loop, and it did.
 
 ## What this means for your work
 

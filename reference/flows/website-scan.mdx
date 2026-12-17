@@ -6,6 +6,8 @@ title: "The website scan"
   Synced from [`docs/flows/website-scan.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/flows/website-scan.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
 </Note>
 
+_Amended 2026-12-15: every KYN scan also searches the news for the organization (adverse media, [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)'s amendment). The search needs only the name, so it runs even when step 3 finds no domain; it is skipped with `scan: false` and never runs for a fuzzy scan. Its steps are 15–21 of [extra checks](extra-checks.md), and its result is `scan.adverseMedia`._
+
 One website scan, from the moment something asks for it to the result a sponsor, an operator and a claim read. A KYN scan feeds steps 11, 25, 31, 35 and 37a of [KYN from a sponsor's lookup](kyn-from-sponsor-lookup.md) and step 1 of the [phone-code flow](phone-code.md); a fuzzy scan never feeds a claim. The requirements are F-A34 to F-A89 in [docs/product/kyn.md](../product/kyn.md); the decisions are [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides). Terms are as in [GLOSSARY.md](/reference/glossary/index).
 
 Colours mark who acts: **Pollen**, **sponsor**, **provider** (the WebPresence adapter: Pollen's fetcher and the model that extracts facts), **operator**.
@@ -175,37 +177,37 @@ A KYN request with `invite: "found_contact"` sends one invitation to the top-ran
 
 _Source: F-A49, F-A56–F-A58, F-A81–F-A83_
 
-### 14 · Sends a fuzzy scan
+### 14 · Searches, then sends a scan
 
 **Who:** Sponsor
 
-Once Pollen staff have turned the fuzzy scan on for the sponsor, it sends `POST /v1/scans` with what it knows: name, domain, address, city or state, and an EIN if known. One scan per call; 200 a day, then 429 with the reset time.
+The sponsor finds the nonprofit with `GET /v1/nonprofits?q=`, which answers at once from the IRS files, graded exact, strong or possible, and records nothing. Once Pollen staff have turned scans on for the sponsor, it sends `POST /v1/scans` with the EIN it picked, or `{ domain, name }` for a nonprofit with no IRS record. One scan per call; 200 a day, then 429 with the reset time.
 
-_Source: F-A61, F-A64, F-A65, F-A85_
+_Source: F-A61, F-A64, F-A65, F-A85, F-A177–F-A179_
 
-### 15 · Candidates from the IRS files
+### 15 · The scan reads a site
 
 **Who:** Pollen
 
-Pollen matches what was sent against the IRS files and lists candidates, best first: Exact (the EIN matches, or the domain sent is on that organization's return), Strong (name and address), Possible (name only), or None. Each lists the facts that matched or conflicted. The domain sent is fetched afresh through steps 4 to 10 and compared with the best candidate's latest return, or with none for a None candidate.
+An EIN starts the nonprofit's KYN scan (step 1), reused for 30 days. `{ domain, name }` reads the domain sent through steps 4 to 10, compared with no return, at low trust; it is refused `on_irs_files` when the domain is on exactly one organization's latest return.
 
-_Source: F-A61, F-A88_
+_Source: F-A88, F-A160, F-A180, F-A181_
 
-### 16 · Fuzzy result shown
+### 16 · Scan result shown
 
 **Who:** Shown to sponsor
 
-`GET /v1/scans/{id}` answers the candidates and the site's band and facts, and `scan.completed` fires. A fuzzy scan never feeds a claim or starts a KYN request. It is deleted after 30 days.
+`GET /v1/scans/{id}` answers the scan, and `scan.completed` fires. A `{ domain, name }` scan never feeds a claim, a found contact or a KYN request. The sponsor's record is deleted after 30 days.
 
 _Source: F-A62, F-A70, F-A85, F-A86_
 
-### 17 · KYN request from a candidate
+### 17 · KYN request by EIN
 
 **Who:** Sponsor
 
-`createKynRequest` with `fromScan: { scanId, candidate }` creates the request as if the candidate's EIN had been sent; its own scan starts at that EIN's return domain (step 1). A None candidate is refused with `no_irs_match`.
+`createKynRequest` takes the EIN the search found; its own scan starts at that EIN's return domain (step 1), or reuses one.
 
-_Source: F-A63, F-A84_
+_Source: F-A63_
 
 ### 18 · Not run
 
