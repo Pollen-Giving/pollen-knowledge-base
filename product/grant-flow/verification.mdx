@@ -17,7 +17,7 @@ Pollen buys each check from a provider and keeps the job of deciding what the an
 | Sanctions (both OFAC lists) | OpenSanctions | A hosted trial, kept out of production until Pollen approves it. See [OpenSanctions OFAC trial](/reference/runbooks/opensanctions-ofac-trial). |
 | The person check | Stripe Identity | An ID document, a matching selfie and liveness. Replaced Plaid, which stays only as a fallback (ADR 0029). |
 | The bank account | Stripe Financial Connections | ADR 0029 chose Stripe Financial Connections for the mail route, and that is the only bank-data adapter built. See [Stripe Financial Connections on staging](/reference/runbooks/stripe-financial-connections-on-staging). |
-| Letters (invitations and mailed codes) | Lob | Chosen in ADR 0029. Only a Test-mode adapter is built, and a Test letter never enters the post. See [Submitting a test invitation letter](/reference/runbooks/submitting-a-test-invitation-letter). |
+| Letters (invitations and mailed codes) | Lob | Chosen in ADR 0029. Staging sends in Lob's Test mode, where a letter never enters the post; prod sends real letters in Live mode from an account of its own. Lob checks and may correct each address, and Pollen keeps only the letter ID. See [Submitting a test invitation letter](/reference/runbooks/submitting-a-test-invitation-letter) and [Posting real letters on prod](/reference/runbooks/posting-real-letters-on-prod). |
 | Phone calls | Retell, on Pollen's own Twilio number | Chosen in ADR 0029's POL-405 amendment, for ADR 0039. Built for staging only; prod has no live adapter yet. See [Phone calls](/reference/runbooks/phone-calls). |
 | Email | Resend | Never evidence. |
 
@@ -94,6 +94,22 @@ A mailed code takes 5 to 10 days to arrive. [ADR 0039](/reference/decisions/0039
 - **Recordings and transcripts are protected data**, sealed like an IRS letter.
 
 The phone route reaches only nonprofits that file a 990 or 990-EZ with a qualified number. Everyone else keeps the mail route. ADR 0039 and the [phone code flow](/reference/flows/phone-code) hold the exact rules: the script, the calling hours, the code's limits and which numbers are never offered.
+
+## The website scan
+
+Pollen knows a nonprofit only from IRS records that run one to two years behind. [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides) adds a **website scan**: Pollen reads the nonprofit's own website and compares what it finds with the latest return. A website is current, but whoever holds the domain can edit it, so the scan corroborates a fact Pollen already holds or raises a flag. It never adds a new fact as evidence, passes a check by itself or sends a claim to Blocked. A flag holds the claim in Review.
+
+- **An agent reads, code decides.** Claude extracts facts, each with an exact quote. Code keeps a fact only if the quote is on the page word for word, then compares it with the latest return.
+- **It starts only at the latest return's domain** and the pages and social profiles that site links to. It never searches the open web.
+- **What it changes:** the return's address on the website skips the address-currency step (36); a different address goes to that step as a recent-change signal; a lapsed domain (parked, for sale, another organization, or unregistered) sends the domain check to its mismatch path; a site that has gone quiet goes to an operator.
+- **A failed read never holds a claim.** It takes the path it would without a scan.
+- **Numbers from the website are never called.** The phone code uses numbers from IRS returns only. A "no" on a number the website contradicts goes to an operator as unclear, not as an objection.
+- **Who sees it:** the claimant sees nothing from a scan. Operators see every fact with its quote, page and time. A sponsor sees four bands (Corroborated, Partial, Conflicting, Unreadable), not a score, and any contacts found.
+- **Found contacts are suggestions.** A sponsor can ask to invite the top-ranked email on the return's domain; otherwise the invitation goes as a letter to the return's address.
+
+<Info>
+  **Where it stands.** The scan, the fuzzy scan (`POST /v1/scans`) and the claim effects (from rules version `kyn-2026.12.3`) are in the code. Not written down yet: the privacy policy wording for named people stored from public websites (POL-384), and how often social profiles prove readable, which the pilot will measure.
+</Info>
 
 ## The bank account reuse check with Stripe
 

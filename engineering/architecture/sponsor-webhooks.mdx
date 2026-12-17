@@ -9,7 +9,7 @@ This is the opposite direction from the [inbox](/engineering/architecture/outbox
 
 ## What an event says
 
-An event says that a KYN request was made or changed (or, for a test event, nothing), with the request's id. It carries no personal data and none of the sponsor's metadata, so its shape never changes with the request's, and a late or repeated event does no harm. An update fires on exactly what moves the change feed, so there is no second list of "important" changes to drift from the feed.
+An event says that a KYN request was made or changed (or, for a test event, nothing), with the request's id. The one exception is `scan.completed`, which says a fuzzy scan finished and carries the scan's id; a finished KYN scan fires `kyn_request.updated` like any other change ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)). It carries no personal data and none of the sponsor's metadata, so its shape never changes with the request's, and a late or repeated event does no harm. An update fires on exactly what moves the change feed, so there is no second list of "important" changes to drift from the feed.
 
 The engine writes the deliveries in the same transaction as the change, one per enabled endpoint of each sponsor whose request moved. A delivery Pollen hasn't tried yet already says "go read it", so the same request doesn't queue a second one.
 
