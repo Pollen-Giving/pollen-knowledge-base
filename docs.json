@@ -299,6 +299,9 @@
       "canonical": "https://handbook.pollengiving.com"
     }
   },
+  "metadata": {
+    "timestamp": true
+  },
   "redirects": [
     {
       "source": "/engineering/security/sign-in",
