@@ -32,3 +32,12 @@ Fill in the threat list for the change, and keep it in the PR description under 
 - **Vendor behaviour relied on:** WorkOS keys carry an `sk_` prefix ([API keys](https://workos.com/docs/reference/api-keys)); sandbox keys in this environment start `sk_test_`, as staging's does. Live mode refuses `sk_test_` keys and accepts any other `sk_` key, so a sandbox key without that prefix in prod is not caught by this check. Confirm sandbox keys start `sk_test_` if that ever changes.
 - **Outside calls:** unchanged; the check runs at startup, before any call.
 - **Personal data:** none read or logged; the key never appears in a refusal reason.
+
+## Filled in: prod CORS for the public developer site ([ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key) as amended, Dec 15)
+
+- **Outside calls:** none added. Try it's call goes from the reader's browser straight to `api.` (`disable-explorer-proxy`), never through Fern.
+- **Vendor behaviour relied on:** Fern's API Explorer keeps the pasted key in the tab's `sessionStorage` and sends it only to the server the reference names ([ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key)). Script on `docs.` could read it: the accepted risk, since Pollen doesn't control Fern's pages. The pages say to use a test key there.
+- **Sessions and keys:** no cookie is read, and there is no `Access-Control-Allow-Credentials`, so another site can't ride a session. The key travels only in the header the reader typed, and gets the same check, revocation, API-access switch and allowlist as any call.
+- **Abuse:** one exact origin, matched exactly. Look-alikes (`http://`, a subdomain, `docs.pollengiving.com.evil.example`, Fern's own address for the site, the team's site, `null`) are refused `403` with no CORS headers (`test/api-host.test.ts`). Preflights carry no key and are never charged or logged. Browser calls spend the key's budgets like any call.
+- **Personal data:** answers are the reader's own sponsor's, as from a server. CORS doesn't widen who can read them: only the key holder.
+- **The ADR:** [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key) is amended to say exactly this.
