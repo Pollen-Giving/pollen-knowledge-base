@@ -25,7 +25,7 @@ An event carries no personal data and none of the sponsor's metadata. The receiv
 An endpoint hears every event type, including types added later, unless it chose some (`enabledEvents`). So an endpoint that chose only `kyn_request.updated` hears nothing when a request is made. A test event always reaches the endpoint it was sent to, whatever it chose. A change of events applies from then on. The exact rules are in [ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request).
 
 <Info>
-  Not written down yet: Arjun hasn't decided on any other event types, such as one for a verified or blocked request.
+  Proposed, not yet approved by Arjun and not built: two more types, `kyn_request.step_updated` (one event for each step of KYN that changed, with the step and the status it moved to) and `kyn_request.eligibility_updated` (with the new eligibility status). `kyn_request.updated` would still fire on every change, and a receiver would still read the request rather than trust an event's status, because events can arrive out of order. An endpoint on every type would hear them at once; one that chose a list would hear them only once it adds them. Not written down yet: a type for a verified or blocked request, which the proposal leaves out.
 </Info>
 
 ## Who sets one up
