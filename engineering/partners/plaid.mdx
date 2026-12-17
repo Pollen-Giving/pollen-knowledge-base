@@ -1,0 +1,25 @@
+---
+title: "Plaid"
+description: "The fallback for a gap Stripe leaves in person checks and bank data."
+---
+
+ADR 0029 first chose Plaid for the person check and the bank account (2026-12-02). On 2026-12-08 Stripe replaced it to ship the MVP sooner. Plaid is now only a fallback: it fills a gap Stripe leaves, and nothing else. The checks themselves are on the [Stripe](/engineering/partners/stripe) page.
+
+<Note>
+  **What exists today.** No Plaid adapter exists. The `identity` and `bankData` interfaces in `src/environment.ts` are backed by Stripe adapters and fakes.
+</Note>
+
+## If Plaid is added
+
+- Whatever it supplies must meet the same evidence rules as the Stripe check it backs up.
+- Its webhooks would be a third exception to the rule that nothing in a request handler calls a provider (ADR 0008, amended by ADR 0029). Plaid signs webhooks with a key that rotates, and the key comes from an authenticated Plaid call, so the inbox may make that read-only call before accepting an event. Every effect still goes through the worker.
+
+## What this means for your work
+
+- Don't build a Plaid adapter without a gap Stripe can't fill. ADR 0029 lists Plaid as the fallback, nothing more.
+- If you do, keep the same rules as for Stripe: outcome and reference as evidence, no ID images, no personal data in the outbox, inbox or logs.
+
+## The full detail
+
+- [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery): the Stripe choice, the Plaid fallback and the webhook exception.
+- [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox): the outbox and inbox, and their exceptions.

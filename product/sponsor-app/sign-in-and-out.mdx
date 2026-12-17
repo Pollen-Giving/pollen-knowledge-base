@@ -1,0 +1,67 @@
+---
+title: "Sign in and out"
+description: "Signing in, a forgotten password, a lost second step, and signing out."
+---
+
+<Info>
+  Screens are from the [design canvas](https://claude.ai/artifact/1ozDAB7CQHU22N1erY81cv).
+</Info>
+
+Every sign-in has two steps, and lasts 12 hours.
+
+## Sign in
+
+<Steps>
+  <Step title="Email and password">
+    Google or Microsoft can stand in for the password. Sometimes WorkOS won't accept a Google or Microsoft account's address on trust, for example when a Microsoft account joins a person WorkOS already knows through Google. Pollen then emails a code to that address, and the person types it in before going on to the second step. The design also shows passkeys, which aren't built.
+
+    <Frame>
+      <img src="/images/sponsor-app/sign-in.png" alt="Sign in" />
+    </Frame>
+  </Step>
+  <Step title="Second step">
+    <Frame>
+      <img src="/images/sponsor-app/sign-in-second-step.png" alt="Confirm it's you with a 6-digit code" />
+    </Frame>
+  </Step>
+</Steps>
+
+## Forgot password
+
+<Steps>
+  <Step title="Email me a link">
+    They still need their second step afterwards. Not built yet: until it is, a password is set or reset in WorkOS, or through Pollen support.
+
+    <Frame>
+      <img src="/images/sponsor-app/forgot-password.png" alt="Reset your password" />
+    </Frame>
+  </Step>
+</Steps>
+
+## Lost authenticator
+
+<Steps>
+  <Step title="Get a new second step">
+    Another admin on their team resets it (`resetMemberFactors`), and they add a new authenticator at their next sign-in. If there's no other admin, ADR 0016 has Pollen call the person who signed the contract and two operators reset them; that isn't built yet ([Reset a sign-in](/product/staff-console/sponsor-accounts#reset-a-sign-in)).
+
+    <Frame>
+      <img src="/images/sponsor-app/lost-second-step.png" alt="Get a new second step" />
+    </Frame>
+  </Step>
+</Steps>
+
+## Signing out
+
+<Steps>
+  <Step title="Signed out">
+    Only this browser is signed out. Other sessions and API keys keep working.
+
+    <Frame>
+      <img src="/images/sponsor-app/signed-out.png" alt="Signed out" />
+    </Frame>
+  </Step>
+</Steps>
+
+<Note>
+  Built today, as [ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey) was amended on 2026-12-08: the first step is Google, Microsoft, or an email and password, which WorkOS checks. The second step is always an authenticator app's code. Passkeys and text messages are not built. ADR 0016 was amended on 2026-12-11 so that text messages (US numbers only) can be chosen under the authenticator app, which stays first and recommended.
+</Note>

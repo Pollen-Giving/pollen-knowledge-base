@@ -11,7 +11,7 @@ The rule of thumb: **review depth follows risk, not size.** A two-line change to
 
 A GitHub ruleset, `main: pull requests only`, requires a pull request with one approval for every change to `main`. Pushing a new commit dismisses an earlier approval, and the last push must be approved by someone other than whoever pushed it. Only Arjun may push to `main` directly: the ruleset lets the `main-direct-push` team, which holds only him, bypass it. Paths listed in `.github/CODEOWNERS` (such as `render.yaml`, `migrations/`, `src/engine/`, `src/protected/`, `src/database/` and `docs/adr/`) need their code owner's approval.
 
-Before a person looks at your pull request, these run on it:
+Before a person looks at your pull request, these run on it. They start when the pull request is marked ready and run again on every push after that. A draft runs none of them.
 
 | Check             | What it catches                                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------------------------ |
@@ -46,7 +46,7 @@ You own the change, including every line an agent wrote. "The agent did it" is n
     Read your own diff top to bottom, as the reviewer will. Run an agent review against `main` (`/pocock-code-review` checks it against the written rules and against the issue it closes) and fix what is real. Remove debugging leftovers and unrelated changes.
   </Step>
   <Step title="Get the machines green">
-    `npm run check` locally (the pre-push hook runs it), then `ci` and `gitleaks` on the pull request. Answer every Greptile comment: fix it, or reply saying why it doesn't apply.
+    Run `npm run check` locally before you mark the pull request ready; the pre-push hook alone runs only the quick checks. Then `ci` and `gitleaks` confirm it once on the pull request. CI is paid by the minute and every push to a ready pull request is a full run, so once it's ready, batch your fixes into one push. The dev box's full-suite lock and when to merge `main` in are in [Pull requests and CI](/reference/engineering/agents#pull-requests-and-ci). Answer every Greptile comment: fix it, or reply saying why it doesn't apply.
   </Step>
   <Step title="Write a body the reviewer can start from">
     Use the template below. The reviewer should understand what changed and why without opening a single file.
@@ -78,7 +78,13 @@ Fixes POL-n
 
 A screenshot is the best evidence for anything visible; test output is next best. "Tests pass" on its own is not evidence.
 
-If you want early feedback on an approach, open a **draft** pull request and ask a specific question. Don't wait until the work is done to find out the approach was wrong.
+If you want early feedback on an approach, open a **draft** pull request, say in its description that you want early eyes, and ask a specific question. Don't wait until the work is done to find out the approach was wrong.
+
+### Changes to sign-in, links, sessions, keys or personal data
+
+Before you write code for a change to sign-in, invitations, links in emails, sessions, API keys or personal data, fill in a threat list and keep it in the pull request description. Each line names a case, what the code does, and the test that shows it. The list walks through the places these changes have gone wrong before: outside calls that fail or time out, vendor behaviour only our fakes have, links in emails, sessions, timing and races, abuse, and personal data. It also asks whether the ADR still says what the code does. Writing it first moves those bugs out of review and into the tests.
+
+Such a pull request also has a set shape: screens apart from domain logic, and `/code-review high` run on the branch before it opens. The [threat list](/reference/engineering/threat-list) has every question and the full shape.
 
 ## The reviewer
 
@@ -177,14 +183,16 @@ Deploying to prod has its own approval too. Starting the `deploy-production` run
 ## What this means for your work
 
 - **As an author:** one issue per pull request, self-reviewed, green, with a body that shows evidence and calls the door. Ask one named person.
+- **For auth or personal-data changes:** write the threat list before the code, carry it in the pull request, keep screens apart from logic, and run `/code-review high` before opening.
 - **As a reviewer:** answer within 4 working hours; go deep on sensitive changes and quick on routine ones; label every comment; approve with comments when nothing blocks.
 - **As a team:** turn every repeated review comment into a check or a written standard.
 
 ## The full detail
 
-- [Engineering rules](/reference/engineering/agents): the pull request rule and the stack table.
+- [Engineering rules](/reference/engineering/agents): the pull request rule, the stack table and the threat list rule.
+- [Threat list](/reference/engineering/threat-list): the full list and the shape of the pull request.
 - [Issue tracker](/reference/engineering/issue-tracker): the In Review status and how commits close issues.
-- [Domain docs](/reference/engineering/domain): using the glossary's words and flagging ADR conflicts.
+- [Domain docs](/reference/engineering/domain): using the glossary's words and flagging conflicts with requirements and ADRs.
 - [Glossary](/reference/glossary): the words to use and to avoid.
 - [Workflow](/engineering/practices/workflow): from a Linear issue to a commit on `main`.
 - `.github/CODEOWNERS`, `.github/workflows/ci.yml` and `.github/workflows/gitleaks.yml` in the pollen repo: who owns which paths, and exactly what each check runs.

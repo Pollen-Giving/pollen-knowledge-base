@@ -1,0 +1,21 @@
+---
+title: "Migrations"
+---
+
+<Note>
+  Synced from [`docs/agents/migrations.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/agents/migrations.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+Drizzle runs a migration only if its `when` in `migrations/meta/_journal.json` is later than the last migration the database applied. A migration with an older `when` than the one before it is skipped on staging and prod without an error, and CI can't see it because it migrates an empty database. `test/guards/migrations-in-order.test.ts` fails when the journal is out of order or out of step with the files.
+
+## Resolving a migration conflict
+
+When your branch and `main` both added a migration (the same number, or a conflict in `_journal.json`):
+
+1. Copy out the SQL of any custom migration of yours (`--custom`, written by hand).
+2. Rebase onto `origin/main`. Each time it stops on a conflict in `migrations/`, take `main`'s side with `git checkout origin/main -- migrations`, then `git rebase --continue`.
+3. Make `migrations/` exactly `main`'s, dropping your files too: `git rm -r -q migrations`, then `git checkout origin/main -- migrations`. Commit.
+4. Regenerate with `npx drizzle-kit generate` (and `--custom --name <name>` for a custom migration, pasting its SQL back in). Each gets the next idx and a later timestamp.
+5. Run `npm test`.
+
+Never hand-edit `_journal.json` to renumber or reorder entries, and never edit a migration that is on `main`.

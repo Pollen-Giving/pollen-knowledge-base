@@ -1,74 +1,150 @@
 ---
 title: "Verification"
-description: "Evidence, decisions, lanes and routes, mailed codes: how Pollen decides a claim is real."
+description: "The checks a claim goes through, the evidence they record, and how the rules put it in a lane."
 ---
 
-<Warning>
-Parts of this page predate the current KYN rules: its list of evidence and its fast track and slow path are out of date. Until it's rewritten, trust the step-by-step flow, [KYN from a sponsor's lookup](/reference/flows/kyn-from-sponsor-lookup), which is synced from the code repository, and its [interactive chart](https://claude.ai/artifact/8hUH2LjWSwMo1idLEZgpzp): select any box to see what that step does and its source.
-</Warning>
+Verification is how Pollen decides whether a claim is real: that the nonprofit is eligible, that the claimant is who they say they are and may act for it, and that the bank account is the nonprofit's own. This is KYN, know your nonprofit. It works one way only: people and providers record evidence, and a frozen set of rules reads that evidence and decides. Nobody at Pollen sets a lane by hand.
 
-Verification is how Pollen decides whether a claim is real: that the nonprofit exists and is in good standing, that the claimant can act for it, and that the bank account is the nonprofit's. This is KYN, know your nonprofit. It works one way only: people and providers record evidence, and a frozen set of rules reads that evidence and decides. Nobody at Pollen sets a lane by hand.
+This page explains the checks in plain words. The exact steps, with the code each one comes from, are in the flow, [KYN from a sponsor's lookup](/reference/flows/kyn-from-sponsor-lookup). Step numbers below are that flow's.
 
-## Evidence: the facts the rules read
+## Who does each check
 
-Evidence is a fact recorded on a claim and never edited. The rules read only evidence. There are six kinds:
+Pollen buys each check from a provider and keeps the job of deciding what the answer means ([ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery)).
 
-| Evidence | What it shows |
-| --- | --- |
-| Person check | The claimant is who they say they are. Pollen keeps the outcome and the provider's reference, never the ID images. |
-| Bank ownership match | The external account is in the nonprofit's name, read through a bank-data provider when the claimant connects the bank. |
-| Prior-payment match | The sponsor paid this account before Pollen, according to the sponsor's own records. |
-| Redeemed mailed code | Someone received a code posted to the nonprofit's address on record and entered it. |
-| Recent-change signal | Something about the nonprofit changed recently, such as its address or its domain. |
-| Operator finding | An operator found something out independently, such as confirming an officer. |
+| Check | Provider | In the MVP |
+| --- | --- | --- |
+| Federal status, filings and officers | The IRS's own releases | Loaded daily. See [IRS records](/reference/runbooks/irs-records). |
+| Sanctions (both OFAC lists) | OpenSanctions | A hosted trial, kept out of production until Pollen approves it. See [OpenSanctions OFAC trial](/reference/runbooks/opensanctions-ofac-trial). |
+| The person check | Stripe Identity | An ID document, a matching selfie and liveness. Replaced Plaid, which stays only as a fallback (ADR 0029). |
+| The bank account | Stripe Financial Connections | ADR 0029 chose Stripe Financial Connections for the mail route, and that is the only bank-data adapter built. See [Stripe Financial Connections on staging](/reference/runbooks/stripe-financial-connections-on-staging). |
+| Letters (invitations and mailed codes) | Lob | Chosen in ADR 0029. Staging sends in Lob's Test mode, where a letter never enters the post; prod sends real letters in Live mode from an account of its own. Lob checks and may correct each address, and Pollen keeps only the letter ID. See [Submitting a test invitation letter](/reference/runbooks/submitting-a-test-invitation-letter) and [Posting real letters on prod](/reference/runbooks/posting-real-letters-on-prod). |
+| Phone calls | Retell, on Pollen's own Twilio number | Chosen in ADR 0029's POL-405 amendment, for ADR 0039. Built for staging only; prod has no live adapter yet. See [Phone calls](/reference/runbooks/phone-calls). |
+| Email | Resend | Never evidence. |
 
-The MVP feature list plans the detail. The person check is an ID document, a selfie and a liveness check. A prior payment counts only if it was made in the last 12 months, its receipt was confirmed through a separate channel, and the sponsor shows no bank change in the last 180 days. The recent-change signals are: dormant two or more years, an address change in the last 24 months, a new 990 filer or preparer, a lookalike domain, a new or young domain, and a bank the nonprofit hasn't used before. One signal alone (say, an office move) still passes; two or more send the claim to Review.
-
-## Decisions, lanes and routes
-
-A decision is the rules' answer on a claim at one moment: its lane, route and reasons, with the rules version and the evidence it read. A claim is in the lane of its latest decision. Every check runs every time and comes out as one of four results: pass, pending, needs a person, or confirmed fraud. Then:
-
-- **Any check that found confirmed fraud gives Blocked**, for example a clear officer mismatch or an account owned by someone else. Blocked is final for that claim: the way back is a new claim with new evidence.
-- **Otherwise, any pending check means no decision yet.**
-- **Otherwise, any check that needs a person gives Review.** People gather more evidence, and the rules decide again.
-- **Every check passing gives Verified.** There are no tiers: every Verified claim meets one standard, and its decision records the **route** it took (standard, with an account at least 12 months old and a verified domain, which is not available in the MVP; mail, with a redeemed mailed code and one operator; or exception, with two operators).
-
-A pending check or a provider error means no decision yet: the claim is in no lane and is retried. Missing or unclear evidence never gives Blocked.
-
-Verification is meant to stay current: new facts, such as a sanctions listing or an IRS revocation, would be recorded as evidence and re-sort the claim ([ADR 0022](/reference/decisions/0022-verification-stays-current-new-facts-re-sort-a-claim)). That monitoring waits until after the MVP. Until then a Verified claim is re-sorted only by a new rules version, and the release gate's fresh checks before each payment are the backstop.
-
-Operators work claims in Review, but they add evidence, never lanes: an independent officer confirmation, corroboration of where the bank account came from, a redeemed mailed code, or their check of the evidence. Then the rules decide again.
-
-The rules live in a rules version: a named, frozen set of checks, thresholds and limits. Every decision records its version, so it can always be explained in plain words, including what evidence would clear a claim in Review.
-
-<Info>
-  Not written down yet: the exact thresholds in the first rules version.
-</Info>
-
-**Example.** A food bank's director passes the person check and connects the bank, which names the food bank as holder. But the food bank moved offices last year and changed its 990 preparer: two recent-change signals, so the claim goes to Review. An operator confirms with the preparer independently, and the director enters a mailed code sent to the pre-move address. The rules decide again; if every check now passes, the claim is Verified.
-
-## Fast track and slow path
-
-<Note>
-  In the MVP every claim connects its exact bank account, and a mailed code is posted as well. The slow path below, where a mailed code replaces the connection, is not how the MVP works ([ADR 0010](/reference/decisions/0010-the-claim-account-is-evidence-money-leaves-only-to-transfer-destinations)).
-</Note>
+## The checks, in order
 
 <Steps>
-  <Step title="Fast track: connect the bank">
-    The claimant signs in to the nonprofit's bank through a bank-data provider, which must show the nonprofit as the account holder. For the pilot, an account the sponsor already pays, in the nonprofit's name, gets the fast track. It is planned to take about five minutes.
+  <Step title="The nonprofit is eligible (steps 3 to 10)">
+    Before any invitation, the sponsor's lookup checks the IRS record, both OFAC lists and state standing. A confirmed problem makes it Not eligible, and nobody is contacted. Anything unclear goes to an operator. See [Invitations](/product/grant-flow/invitations#the-lookup-comes-first).
   </Step>
-  <Step title="Slow path: a mailed code">
-    A mailed code can replace the connected bank. Pollen posts a single-use code to the nonprofit's address on record from before any recent change, never to a newly changed address. Entering it records evidence on the claim. The flow says up front how long the code takes, and reissues are capped and logged.
+  <Step title="The person check (step 20)">
+    The claimant proves who they are with an ID document, a selfie and a liveness check. Only Stripe's finished result counts, never a started session or a redirect. A failure isn't final: they can try again. Pollen keeps the verified name and date of birth, encrypted, and never the images.
+  </Step>
+  <Step title="Screening (step 21)">
+    Pollen screens the verified claimant against both OFAC lists and reuses the nonprofit's clearance from the lookup if it is under 30 days old and its facts haven't changed. Any possible match goes to an operator, and the claim waits in Review. Only an operator's finding can confirm a prohibited match, which ends the claim as Blocked.
+  </Step>
+  <Step title="Officer role (steps 22 to 24)">
+    The claimant's verified name must match an officer on the nonprofit's latest return (990, 990-EZ, or the principal officer on a 990-N). If it doesn't, and another officer is listed, an operator reaches that officer independently. If there's no usable listing, the claimant uploads an IRS letter instead. A letter is a copy, so it makes the mailed code required and needs two operators.
+  </Step>
+  <Step title="The nonprofit's domain (steps 25 to 27)">
+    The claimant proves control of the website domain on the latest return, by clicking a link sent to a mailbox on that domain or by adding a DNS record Pollen gives them. With no domain, or a domain they can't prove, operators corroborate their email instead, and two operators are needed.
+  </Step>
+  <Step title="The bank account (steps 28 to 30)">
+    The claimant is warned that it must be the nonprofit's own account, then connects the exact account through Stripe Financial Connections, after a recent second factor: the code that signed them in counts for 15 minutes, and past that they are asked once, on a "Confirm it's you" screen. The bank's owner names are compared with the nonprofit's legal name. A personal or unrelated account isn't a block: the claimant is told why and picks another. Ambiguous ownership goes to two operators, who confirm it through an independently found bank channel.
+  </Step>
+  <Step title="Conflicts and reuse (steps 31 and 32)">
+    Pollen looks for one person behind many unrelated nonprofits, the same account used for another nonprofit, filing gaps, suspect amended returns and several recent changes. Any flag goes to operators. See [Fraud signals](/product/trust-and-safety/fraud-signals).
+  </Step>
+  <Step title="The route: mail in the MVP (steps 33 and 34)">
+    The standard route skips the mailed code for an account at least 12 months old. Until POL-106 shows what account history the bank-data provider returns, every MVP claim takes the mail route. ADR 0039 decides that a phone code can stand in for the mailed code, as evidence of the same thing. See [The phone code](#the-phone-code).
+  </Step>
+  <Step title="A qualified address (steps 35 and 36)">
+    The mailed code goes only to a qualified address: the nonprofit's own address, found in a record at least 12 months old and still current (for a nonprofit under 12 months old, the address on its IRS letter). A virtual mailbox, a registered agent or an officer's home doesn't qualify on its own. Otherwise two operators corroborate a current address.
+  </Step>
+  <Step title="The mailed code (step 37)">
+    See [The mailed code](#the-mailed-code) below.
+  </Step>
+  <Step title="The operators' check (steps 38 to 40)">
+    On the mail route one operator ticks each piece of evidence they checked; any exception needs two different operators. They check that the evidence meets the policy. They can't waive a missing check.
+  </Step>
+  <Step title="Final recheck (step 41)">
+    Pollen rechecks eligibility, screening, flags and every operator's check against the same claimant, EIN and account, and refreshes any screening older than 30 days. Then the rules decide.
   </Step>
 </Steps>
 
+## The mailed code
+
+Once the person check has passed, the account is connected and the address qualifies, Pollen posts a sealed letter with a single-use code. It takes 5 to 10 days to arrive, so it overlaps the remaining checks. The letter names the nonprofit, the claimant, the authority asked for and the last digits of the account.
+
+- **Only the claimant redeems it**, in their own session, for that EIN and that account (`redeemMailedCode`). An operator never enters or records a code for them.
+- **It expires** after 30 days or five wrong tries.
+- **Reissues:** the claimant can ask for two new letters; after that only an operator reissues. A new letter cancels the old code. Changing the account cancels the code too.
+- **A declined address:** if Lob refuses to create a letter because of the address, no letter exists. The claimant's page says the letter wasn't sent, and an operator can reissue it once the cause is fixed.
+- **An undeliverable address:** the code is cancelled. On **Claims → Claim evidence review**, one operator checks the replacement address against an independent source, confirms it and reissues the letter. The claimant redeems the new code on their claim page.
+- **A misdirected letter:** an operator cancels both codes, one operator independently checks the current address, and the letter is reissued to the same claimant.
+
+### The objection code
+
+The same letter carries a separate objection code. Anyone holding the letter can enter it without signing in (`objectToClaim`). It cancels the mailed code and stops the claim until an operator looks into it. It gives the person no access. If the objection is unfounded, the operator records that and the claim goes on with a reissued code. If it shows a real problem, two operators confirm the adverse evidence (`confirmAdverseEvidence`: impersonation, fabricated evidence, no officer authority, or insisting on an unrelated account), and the rules give Blocked.
+
+Runbook: [Bank accounts and mailed codes](/reference/runbooks/bank-accounts-and-mailed-codes).
+
+## The phone code
+
+A mailed code takes 5 to 10 days to arrive. [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence) adds a faster way to prove the same thing: that someone with access to a channel on the nonprofit's public record knows about the claim. Pollen calls a qualified number from the nonprofit's e-filed IRS returns, and an automated assistant reads out a code once the person who answers confirms the claimant's authority. A redeemed phone code is evidence like a redeemed mailed code. It never verifies a claim by itself: one operator still checks it, and the rules decide.
+
 <Info>
-  Not written down yet: how long a mailed code stays valid and how many reissues are allowed. Pollen is evaluating Lob to print and post the codes.
+  **Where it stands.** Staging places the calls through Retell, to the team's own numbers only. Prod has no live phone adapter yet, so it places no calls. Counsel's sign-off (POL-402) blocks general launch; until then prod may call only pilot nonprofits that gave written consent to an automated, recorded call.
 </Info>
+
+- **Phone first, the letter as fallback.** If the claim has a qualified number, the claimant gets a phone code. If the calls go unanswered, the sponsor can send the letter; the claimant can't pick it.
+- **Numbers come only from IRS returns**, never from the claimant, and are protected data. A number qualifies under the same 12-month bar as an address, and some numbers, such as the claimant's own line, are never offered.
+- **A fixed script and set calling rules.** A clear no on the call is an objection; anything off script puts the claim in Review.
+- **No texting, and incoming calls never count**, because caller ID can be spoofed.
+- **Recordings and transcripts are protected data**, sealed like an IRS letter.
+
+The phone route reaches only nonprofits that file a 990 or 990-EZ with a qualified number. Everyone else keeps the mail route. ADR 0039 and the [phone code flow](/reference/flows/phone-code) hold the exact rules: the script, the calling hours, the code's limits and which numbers are never offered.
+
+## The website scan
+
+Pollen knows a nonprofit only from IRS records that run one to two years behind. [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides) adds a **website scan**: Pollen reads the nonprofit's own website and compares what it finds with the latest return. A website is current, but whoever holds the domain can edit it, so the scan corroborates a fact Pollen already holds or raises a flag. It never adds a new fact as evidence, passes a check by itself or sends a claim to Blocked. A flag holds the claim in Review.
+
+- **An agent reads, code decides.** Claude extracts facts, each with an exact quote. Code keeps a fact only if the quote is on the page word for word, then compares it with the latest return.
+- **It starts only at the latest return's domain** and the pages and social profiles that site links to. It never searches the open web.
+- **What it changes:** the return's address on the website skips the address-currency step (36); a different address goes to that step as a recent-change signal; a lapsed domain (parked, for sale, another organization, or unregistered) sends the domain check to its mismatch path; a site that has gone quiet goes to an operator.
+- **A failed read never holds a claim.** It takes the path it would without a scan.
+- **Numbers from the website are never called.** The phone code uses numbers from IRS returns only. A "no" on a number the website contradicts goes to an operator as unclear, not as an objection.
+- **Who sees it:** the claimant sees nothing from a scan. Operators see every fact with its quote, page and time. A sponsor sees four bands (Corroborated, Partial, Conflicting, Unreadable), not a score, and any contacts found.
+- **Found contacts are suggestions.** A sponsor can ask to invite the top-ranked email on the return's domain; otherwise the invitation goes as a letter to the return's address.
+
+<Info>
+  **Where it stands.** The scan, the fuzzy scan (`POST /v1/scans`) and the claim effects (from rules version `kyn-2026.12.3`) are in the code. Not written down yet: the privacy policy wording for named people stored from public websites (POL-384), and how often social profiles prove readable, which the pilot will measure.
+</Info>
+
+## The bank account reuse check with Stripe
+
+<Warning>
+  Read this before promising anyone a Verified result in the MVP.
+</Warning>
+
+Pollen must make sure the receiving account isn't already verified for another nonprofit. That needs an identity for the account that can be compared across nonprofits. ADR 0029's Stripe amendment says Stripe Financial Connections' account ID, account-holder names and last four digits don't establish that identity across separate Stripe customers. So when there's no supported equivalent, the claimant may still receive and redeem the letter, and **the decision stays in Review**. An operator can't waive this check.
+
+In the code, a claim whose account came through Stripe can pass this check only if Pollen can compare the account's fingerprint with other nonprofits' accounts. Today that happens only in the Stripe sandbox. A missing fingerprint or a possible duplicate keeps the claim in Review after the mailed code. The live integration still asks Stripe for ownership only, pending a separate production decision, so a live MVP claim does not reach Verified yet. How this gets resolved is an open product question. See [Stripe Financial Connections on staging](/reference/runbooks/stripe-financial-connections-on-staging).
+
+## Withdrawing a claim
+
+The claimant can withdraw their own open claim (`withdrawClaim`). A Verified or Blocked claim can't be withdrawn: it changes hands only through succession ([Claims](/product/grant-flow/claims#recovering-a-blocked-claim-or-handing-off-a-verified-one)). Pollen also withdraws a claim on its own after 14 days with no finished person check.
+
+## Evidence: the facts the rules read
+
+Evidence is a fact recorded on a claim and never edited. The rules read only evidence: a person check, a screening result, a bank ownership match, a redeemed mailed code or phone code, an IRS letter, a domain record or email link, a recent-change signal, or an operator's finding. A person check's evidence is its outcome and the provider's reference, never the ID images. An operator corrects their own finding with an amendment that names it; the earlier one is kept. The [glossary](/reference/glossary/index#verifying) has the full list, including a match with a prior payment, which waits for POL-101 and isn't used in the MVP.
+
+## Decisions, lanes and routes
+
+A decision is the rules' answer on a claim at one moment: its lane, route and reasons, with the rules version and the evidence it read. A claim is in the lane of its latest decision. Every check either passes, holds the claim in Review at that check, or ends it as Blocked:
+
+- **A confirmed finding gives Blocked**, such as impersonation, a prohibited sanctions match, insisting on a personal account, no officer authority or fabricated evidence. Blocked is final for that claim. The way back is a successor claim with new evidence.
+- **A provider still answering gives no decision yet.** The claim is pending, and errors are retried.
+- **Missing or unclear evidence gives Review.** People gather more evidence, and the rules decide again. Unclear evidence never gives Blocked.
+- **Every check passing gives Verified.** There are no tiers. The decision records the **route**: standard (not available in the MVP), mail (a redeemed mailed code and one operator), phone (a redeemed phone code and one operator), or exception (two operators).
+
+Operators work claims in Review, but they add evidence, never lanes: a finding at a step, or their check of the evidence. Then the rules decide again. See [Review](/product/trust-and-safety/review).
+
+Verification is meant to stay current: new facts, such as a sanctions listing or an IRS revocation, would re-sort the claim ([ADR 0022](/reference/decisions/0022-verification-stays-current-new-facts-re-sort-a-claim)). Monitoring Pollen starts on its own waits until after the MVP. Until then a Verified claim is re-sorted by a new rules version, or by a fresh screening that finds a possible match, which moves it to Review ([ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen), as amended 2026-12-15).
 
 ## What the nonprofit sees
 
-The result is explained in plain language, and no result is a "rejection" screen. A Blocked claim is never shown to the nonprofit as a rejection. A sponsor that has looked a nonprofit up sees its lane, reasons and each check's result, but not its route, and never protected data or which sponsor's evidence a check used.
+The result is explained in plain language, and no result is a "rejection" screen. A Blocked claim is never shown to the nonprofit as a rejection. A sponsor that has looked a nonprofit up sees its lane, reasons and each check's result, but not its route by name (only which possession code the claim is using, and its state), and never protected data or which sponsor's evidence a check used.
 
 <Info>
   Not written down yet: the exact wording a nonprofit sees in each lane, including Blocked.
@@ -77,17 +153,20 @@ The result is explained in plain language, and no result is a "rejection" screen
 ## What to remember
 
 - The rules decide every lane, from evidence alone. People add evidence; nobody sets a lane.
-- Evidence is never edited. A person check's evidence is its outcome and reference, never ID images.
-- Confirmed fraud means Blocked, a check needing a person means Review, every check passing means Verified, with the route it took recorded.
+- Every MVP claim takes the mail route: a mailed code to a qualified address, then at least one operator's check.
+- ADR 0039 adds the phone route: a phone code on a qualified number from the nonprofit's IRS returns, called first, with the letter as fallback. Prod places no calls yet.
+- Only the claimant redeems a mailed code. Anyone holding the letter can object, which stops the claim.
+- With a Stripe-connected account, the account reuse check passes only when the account has a fingerprint to compare, which today means the sandbox. Live, it keeps the claim in Review. That's an open question.
 - Never show or describe Blocked to a nonprofit as a rejection.
 
 ## The full detail
 
-- [Glossary: Verifying](/reference/glossary/index#verifying): evidence, mailed code, decision, lane, route, rules version.
+- [KYN from a sponsor's lookup](/reference/flows/kyn-from-sponsor-lookup): every step, with its source.
+- [Internal catalogue](/reference/catalogue/internal-catalogue): every action named here, who may run it, and its refusals.
+- [Glossary: Verifying](/reference/glossary/index#verifying): evidence, mailed code, objection, decision, lane, route, rules version.
 - [ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code): rules as frozen versions, and operators adding evidence.
-- [ADR 0010](/reference/decisions/0010-the-claim-account-is-evidence-money-leaves-only-to-transfer-destinations): the fast track and the slow path.
-- [ADR 0007](/reference/decisions/0007-the-database-alone-separates-parties): what a sponsor can see of a nonprofit's lane.
+- [ADR 0028](/reference/decisions/0028-one-active-kyn-claim-per-nonprofit-across-sponsors): one active claim, objections, misdirected letters and succession.
+- [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence): the phone code, its script and its calling rules.
+- [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery): the providers, Stripe first, and what was considered.
 - [KYN rules](/product/trust-and-safety/kyn-rules), [Review](/product/trust-and-safety/review) and [Fraud signals](/product/trust-and-safety/fraud-signals).
 - [Claims](/product/grant-flow/claims): who claims, and the life of a claim.
-- [Persona](/engineering/partners/persona): the person-check provider, technically.
-- The MVP feature list (pollen-mvp-features sheet, rows F-A1 to F-A8, F-D1, M-A1).

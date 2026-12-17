@@ -3,22 +3,23 @@ title: "KYN rules"
 description: "Know-your-nonprofit rules: what they read, the decision they make, and why each rules version is frozen."
 ---
 
-<Warning>
-Parts of this page predate the current KYN rules: its list of what the rules read is out of date. Until it's rewritten, trust the step-by-step flow, [KYN from a sponsor's lookup](/reference/flows/kyn-from-sponsor-lookup), which is synced from the code repository, and its [interactive chart](https://claude.ai/artifact/8hUH2LjWSwMo1idLEZgpzp): select any box to see what that step does and its source.
-</Warning>
-
 The KYN rules decide whether Pollen can pay a nonprofit. They read the evidence on a claim and give a **decision**: a lane, a route when the lane is Verified, the reasons, and the rules version that made it. No person picks the lane. People can add evidence, and then the rules decide again.
 
 ## What the rules read
 
 The rules read only **evidence**: facts recorded on a claim and never edited. Evidence is one of these:
 
-- a person check (only its outcome and the provider's reference, never the ID images)
+- the nonprofit's eligibility from its organization records, and its sanctions screening
+- a person check (only its outcome and the provider's reference, never the ID images), and the claimant's sanctions screening
+- an officer match against the latest return, or an IRS letter
+- a domain record or a confirmed email link on the nonprofit's domain
 - a bank ownership match
-- a match with a prior payment the sponsor made before Pollen
-- a redeemed mailed code
-- a recent-change signal (see [Fraud signals](/product/trust-and-safety/fraud-signals))
-- an operator's finding (see [Review](/product/trust-and-safety/review))
+- a redeemed mailed code or, from `kyn-2026.12.2`, a redeemed phone code, and any objection
+- from `kyn-2026.12.3`, the nonprofit's latest website scan, copied into the claim's evidence by the decision that first reads it. The rules read its results and flags, never its band
+- a recent-change or conflict signal (see [Fraud signals](/product/trust-and-safety/fraud-signals))
+- an operator's finding or check (see [Review](/product/trust-and-safety/review))
+
+A match with a prior payment the sponsor made before Pollen is in the glossary too, but waits for POL-101 and isn't used in the MVP. The order and detail of every check are in the flow, [KYN from a sponsor's lookup](/reference/flows/kyn-from-sponsor-lookup).
 
 The rules never ask a provider anything while deciding. If evidence hasn't arrived, or a provider errored, no decision is made yet: the claim sits in no lane and is tried again.
 
@@ -31,17 +32,28 @@ Each check in a rules version gives one of four results, with reasons. It passes
 | Any check found fraud               | Blocked     | none                                    |
 | Otherwise, any check pending        | No decision | none                                    |
 | Otherwise, any check needs a person | Review      | none                                    |
-| Every check passes                  | Verified    | standard, mail or exception (see below) |
+| Every check passes                  | Verified    | standard, mail, phone or exception (see below) |
 
 **Verified** is the only lane in which a nonprofit can be paid. **Review** means a person must act, such as an operator recording evidence. **Blocked** means the evidence confirms fraud or ineligibility. Missing or unclear evidence never gives Blocked. A nonprofit is never shown Blocked as a rejection.
 
 There are no tiers: every Verified claim meets one standard ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by the KYN decision tree). What differs is the **route** it took, and the decision records it:
 
 - **Standard:** an account at least 12 months old and a verified domain, no flags, no operator. Not available in the MVP.
-- **Mail:** a redeemed mailed code and one operator.
+- **Mail:** a redeemed mailed code and one operator. Every MVP claim takes this route, the phone route or an exception.
+- **Phone:** a redeemed phone code and one operator, from `kyn-2026.12.2` ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)). The rules read it wherever they read a mailed code, and it needs no qualified mailing address beside it. A claim that relies on an exception keeps the exception route, whichever code it redeemed. Someone denying the claim on the call is an objection, as with a mailed code.
 - **Exception:** any exception step, such as an IRS letter, no domain or a domain mismatch, and two operators.
 
-How many operators a route needs is a check inside the rules version, not a rule in an action. An operator's check is evidence the rules read, not an approval. Only Pollen sees a route; a sponsor sees only Verified.
+How many operators a route needs is a check inside the rules version, not a rule in an action. An operator's check is evidence the rules read, not an approval. Only Pollen sees a route by name; a sponsor sees only Verified, and which possession code a claim is using (the phone code or the letter) and its state ([ADR 0042](/reference/decisions/0042-each-piece-of-a-kyn-request-has-its-own-endpoint)).
+
+**The website scan only ever holds a claim in Review.** From `kyn-2026.12.3`, it never adds a fact, passes a check or blocks a claim ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by POL-419 and set out in [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)):
+
+- The return's address found on the website is evidence it is still current. No lane changes.
+- A different address on the website holds the claim in Review for an operator (flow 36). It counts as one kind of recent change, and so does a different phone number. Two kinds, with the records' own, raise conflicts.
+- A lapsed-domain flag sets the claimant's domain proof aside until an operator confirms the domain. A dormant flag goes to an operator.
+- An operator records a flag as confirmed, corrected or can't verify. A confirmation counts for 12 months on later claims. "Can't verify" keeps the claim in Review.
+- A "no" on a call to a number the website contradicts is unclear, not an objection, until an operator listens. The operator records an objection only if the person spoke for the nonprofit, or sets the number aside.
+
+With no scan, a scan that didn't run, an Unreadable one or one that bears the return out, every `kyn-2026.12.2` scenario decides the same way.
 
 <Info>
   Not written down yet: the thresholds inside each check. Each rules version holds them as fixed values.
@@ -54,6 +66,10 @@ Every decision records its rules version, lane, route, reasons, and the evidence
 A **rules version** is a named, frozen set of every check, threshold and limit, such as `kyn-2026.11.0`. Pollen writes it as code, not as settings staff edit on a screen ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code)). Editable settings would need their own approvals and versioning to be as safe, and a missing setting could quietly count as clear. The cost is that every rule change waits for a deploy, which in the pilot is the review Pollen wants anyway. A released version never changes, and old versions are kept for good. CI stores a hash of each released version's source, including every module it imports, and fails if it differs.
 
 The **release gate** is different: its checks are fixed and have no versions.
+
+<Note>
+  Today new decisions use `kyn-2026.12.4`. It is `kyn-2026.12.3` with one change: the domain flag's finding is read by one rule shared with the phone code. `kyn-2026.12.3` added the nonprofit's latest website scan, only ever to hold a claim in Review ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)). It followed `kyn-2026.12.2`, which reads a redeemed phone code ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)). Until a version first deploys to prod, fixes change it in place, as `kyn-2026.11.0` was changed before its release; `kyn-2026.12.3` was released to prod on 2026-12-15 and is frozen like any other version. ADR 0006 keeps the details ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by POL-202, POL-407, POL-419 and #354).
+</Note>
 
 ## How a rule change happens
 

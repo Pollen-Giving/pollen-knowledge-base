@@ -1,0 +1,25 @@
+---
+title: "0034: Cases start with one kind: an unused API key"
+---
+
+<Note>
+  Synced from [`docs/adr/0034-cases-start-with-one-kind-an-unused-api-key.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0034-cases-start-with-one-kind-an-unused-api-key.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+_Scope: after the MVP (Foundation, POL-248). Amends [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) (its "No expiry" consequence is now built)._
+
+The glossary's **Case** is something a person must look at and settle, saying whether Pollen or the sponsor must act. [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) already relies on one: a key unused for 90 days opens a Case for its sponsor, instead of expiring. Pollen had no Cases, so the first is that one, built as a small table the later kinds (a claim in Review, an unmatched deposit, a return, a question) join without a new design.
+
+## Considered options
+
+- **Wait for the full Case design** (assignment, comments, an inbox screen). Nothing needs them yet, and the unused-key rule would stay unenforced.
+- **Mark the key itself as dormant.** Simpler, but it's a second word for the same thing, and the next kind of Case would need its own flag again.
+- **A `cases` table with a kind, who must act, the sponsor, and what it's about; open or closed (chosen).**
+
+## Consequences
+
+- **A Case has a kind** (only `api key unused` for now), **who must act** (`pollen` or `sponsor`), its sponsor, and for an unused key the key. It is `open`, then `closed` with when and why. A closed Case stays closed: the same thing happening again opens a new one.
+- **Only Pollen's jobs open and close Cases, through actions** (`openApiKeyCase`, `closeApiKeyCase`, run only by the job). The sponsor's team reads its own Cases (`openCases`); an operator reads every sponsor's. No one edits one by hand.
+- **The daily `unused api keys` job** first closes each open Case whose key was used after the last use (or issue) the Case was opened from, which it records (`used`), revoked (`revoked`) or rotated (`rotated`), then opens one for each active key whose last use, or issue if never used, is 90 days old or more. The database holds at most one open Case per key, so a rerun or a race can't open a second.
+- **A Case closes at the next daily run**, not the moment its key is used or revoked, so the request path and `revokeApiKey` stay unchanged.
+- **No one is told yet.** Nothing emails the sponsor's admins or shows the Case on screen; that arrives with the dashboard's Cases view. Until then the Developers page shows each key's last use, and `openCases` answers what's open.

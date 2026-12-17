@@ -3,7 +3,7 @@ title: "Outbox and inbox"
 description: "How Pollen talks to providers without calling them inside an action."
 ---
 
-Pollen depends on outside providers: the bank that holds Pollen accounts, identity checks, bank data, print-and-mail, sanctions screening and email. Every exchange with them takes one of two paths. Pollen asks through the **outbox**, and providers speak to Pollen through the **inbox**. Nothing a provider says changes Pollen except through an action, and nothing in a request handler or an action waits on a provider, with one exception: signing in.
+Pollen depends on outside providers: the bank that holds Pollen accounts, identity checks, bank data, print-and-mail, sanctions screening and email. Every exchange with them takes one of two paths. Pollen asks through the **outbox**, and providers speak to Pollen through the **inbox**. Nothing a provider says changes Pollen except through an action, and nothing in a request handler or an action waits on a provider, with two exceptions so far: signing in, and the landing page's sign-up. A third, for Plaid webhooks, is decided but not built, and a fourth, the Stripe Identity handoff link, is proposed.
 
 ## Why not just call the provider
 
@@ -24,7 +24,7 @@ flowchart LR
 
 Each kind of call is defined with `defineEffect` in `src/outbox/effects.ts`: its provider interface, its params (ids and provider tokens only), the action that records the answer (`answeredBy`) and the one that records later events (`eventsBy`). An action's `apply` returns **effects** beside its edits. The engine writes them to the `outbox` table in the action's own transaction, lists them in the action log, and sends `pg_notify('outbox', …)`, which Postgres delivers only at commit.
 
-The worker (`src/worker/worker.ts`) wakes on `NOTIFY` and polls every 5 seconds as a fallback. It claims one pending effect at a time with `FOR UPDATE SKIP LOCKED` under a 60-second lease. The effect's id is the provider's idempotency key, so a retry never sends twice. Every call ends one of three ways:
+The worker (`src/worker/worker.ts`) wakes on `NOTIFY` and polls every 5 seconds as a fallback. It claims one pending effect at a time with `FOR UPDATE SKIP LOCKED` under a 60-second lease. The effect's id is the provider's idempotency key, so a retry never sends twice. Where a provider keeps that key for a limited time, the worker also stops retrying before the time is up (see below). Every call ends one of three ways:
 
 | Ending | What happens |
 | --- | --- |
@@ -32,9 +32,17 @@ The worker (`src/worker/worker.ts`) wakes on `NOTIFY` and polls every 5 seconds 
 | Declined | A final no, with a reason. The same action records it; the effect is `declined`. |
 | Unavailable | Retried after 30 seconds, doubling to at most an hour. After 8 attempts the effect is `dead`, with the last code in `last_reason`. |
 
-If the answering action fails, the effect is retried too (`answer_not_recorded`). On SIGTERM the worker finishes the effect in hand, claims nothing more, and exits.
+If the answering action fails, the effect is retried too (`answer_not_recorded`).
 
-The worker claims only effects whose interface has an adapter for this environment's mode (`src/worker/providers.ts`). On staging and demo, Pollen's fakes serve Email, Sign-in, Identity, Sanctions, Mail and BankData; Payments, Vault and Google have none. Prod has no live adapter yet, so none of its interfaces is served. An unserved interface's effects wait as `pending`, and the worker logs `worker.unserved` at start. The worker's own `dns` and `internal` checks run everywhere.
+A stuck step must not hold the worker. The worker's own transactions (a claim, recording an answer or a decline, a retry) wait at most 30 seconds on a lock and 60 seconds on a statement. One cut off by that, say behind a long IRS load, logs `outbox.record_timeout` and is retried after the backoff. Every send also has a deadline just under its lease. A website read is leased for 10 minutes and given up on at 9, and the model calls inside it aren't retried by the SDK, because the outbox retries. A read or news search that times out twice in a row is tried once more, then declined, so its scan reads Unreadable and settles. Website reads, news searches and the other effects each have their own lane in the worker, so a news search never waits behind a read. Each lane logs `worker.started` with its name and effects.
+
+Sanctions screening is the one effect that doesn't simply die when retries run out. If the sanctions provider never answers, the worker records that last failed try as a decline with the reason `retries_exhausted`. The screening fails, and the sponsor lookups waiting on it become unclear, so an operator reviews them. If Pollen can't read the claimant's verified identity, the screening fails with that local reason (`verified_identity_unreadable`) and the effect is `dead` with the same reason. In both cases the answer and the effect's new state commit together, and only if that attempt still owns the pending effect (POL-225). On SIGTERM the worker finishes the effect in hand, claims nothing more, and exits.
+
+Some providers deduplicate an idempotency key for a limited time, and a retry after that would send a second time. The worker records when it first claimed each effect (`first_attempt_at`; for an older effect that already had attempts, the time it was queued). The Resend adapter sets a retry window just under Resend's 24 hours. Past it, the worker doesn't send again: it dead-letters the effect with `send_outcome_unknown`. Someone then checks the send in Resend, using the effect id, before any other delivery is made. A send left in doubt is reconciled, never resent under a fresh key.
+
+One email has a different key. The worker renders a member's invitation email again on every attempt, and an admin may change the invitee's role between attempts. Resend refuses a changed message sent under a key it has already seen. So that email's key is the effect's id, a colon and a digest of what the email says (`contentKey` in `src/worker/providers.ts`): the same email keeps its key, and a changed one is sent under a new key. Every email still carries its effect id in its `effectId` tag, which is what you look up when reconciling.
+
+The worker claims only effects whose interface has an adapter for this environment's mode (`src/worker/providers.ts`). Pollen's fakes serve Email, Sign-in, Identity, Sanctions, Mail, BankData and Phone where an interface is set to `fake` (staging and demo). The real adapters are Resend, for email, when `POLLEN_RESEND_API_KEY` and `POLLEN_RESEND_FROM` are set, and the OpenSanctions trial adapter, for sanctions, on a local or staging worker set to `sandbox` (see [Environments](/engineering/practices/environments)). An interface with no adapter in this mode waits as `pending`. The worker logs `worker.unserved` at start.
 
 ## The inbox: providers telling Pollen
 
@@ -46,9 +54,15 @@ The worker turns each event into an action keyed `inbox:<provider>:<event id>`. 
   **The code and ADR 0008 disagree.** The ADR says a webhook is "saved raw". The code saves only the stripped event, never the raw body, so the inbox holds no personal data, as the glossary requires.
 </Note>
 
-## The one exception: signing in
+## The exceptions: signing in and the landing page's sign-up
 
-A person signing in is waiting for their session, so they can't wait on the outbox. `POST /sign-in` (`src/api/sessions.ts`) calls the Sign-in provider interface to verify the code from WorkOS's sign-in, then runs the `signIn` action, which stays pure. It writes nothing unless WorkOS verified the code. Failed sign-ins arrive later as WorkOS events through the inbox. A guard test keeps every other route and every action from calling a provider (ADR 0008, amended by POL-69).
+A person signing in is waiting for their session, so they can't wait on the outbox. `POST /sign-in` (`src/api/sessions.ts`) calls the Sign-in provider interface to verify the code from WorkOS's sign-in, then runs the `signIn` action, which stays pure. It writes nothing unless WorkOS verified the code. Failed sign-ins arrive later as WorkOS events through the inbox. The exception covers the whole customer sign-in, not only the code exchange: the Google callback, the authenticator-app challenge and, for a first-time Google sign-in, enrolling the person's authenticator app with WorkOS. Pollen issues the session only after WorkOS verifies the code for that factor and returns the same user.
+
+Customer sign-in has since grown (ADR 0008, amended by POL-160). The Google callback exchanges its code with WorkOS and starts an authenticator-app (TOTP) challenge, and submitting the code verifies that challenge against the same WorkOS user before `signIn` runs. A signed-in customer completing a fresh challenge before connecting a bank is the same exception.
+
+The landing page's sign-up is the other route that calls out while the visitor waits. `POST /interest` (`src/api/interest.ts`) saves the visitor's email and details to the team's Airtable list. A visitor isn't a party and runs no action, so there is no action to write an effect, and keeping their address in Pollen's database only to hand it on would store personal data Pollen doesn't need. If Airtable doesn't answer, the route answers 503 and the page offers an email to the team. The route imports only the sign-up list's interface (`src/providers/signUps/signUps.ts`).
+
+A guard test keeps every other route and every action from calling a provider (ADR 0008, amended by POL-69 and by the landing page's sign-up).
 
 ## Fakes, the contract suite and the guard
 
@@ -60,10 +74,20 @@ The Email provider interface (`src/providers/email/email.ts`) has a stateful fak
 
 `sendTestEmail` (operators only) inserts a `test_emails` row and returns a `testEmail` effect. The worker reads the recipient from `POLLEN_TEST_EMAIL_RECIPIENT` only as it sends, so the address is never stored or logged; without one, the send is declined (`test_email_recipient_missing`). The answer comes back as `recordTestEmailAnswer` (`sent` or `declined`), and events as `recordTestEmailDelivery` (`delivered` or `bounced`). `GET /reads/testEmail?id=…` shows its state. `test/outbox.test.ts` and `test/inbox.test.ts` drive it end to end.
 
+A dead effect or dead inbox event is not silent: a dead letters check in the worker pings its Better Stack heartbeat's `/fail` when one was dead-lettered since the check before (POL-220), and the worker also logs `outbox.dead` and `inbox.dead`. See [Incidents](/engineering/practices/incidents).
+
 Not every effect goes to a vendor. The DNS check and the officer and address checks are effects the worker answers itself (`dns` and `internal`). A claimant's sealed IRS letter reaches Pollen's own documents bucket through `POST /uploads/irsLetter` before `uploadIrsLetter` runs, because the bytes can't ride in an action's params ([ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox)). That bucket is Pollen's own storage, not a provider interface.
 
+An operator's bank statement, bank letter or legal-payee document takes the same path on the staff host: `POST /uploads/supportingDocument` stores the sealed bytes, then `uploadSupportingDocument` runs. The route previews the action first, so anyone but an operator is refused before anything is stored (ADR 0008, amended by POL-202).
+
+A third exception, besides signing in and the sign-up, applies only if Plaid is added as a fallback to Stripe; no Plaid adapter exists. Plaid signs its webhooks with a rotating key that comes from an authenticated Plaid call, so the inbox may make that read-only call before accepting a Plaid event. It caches the key for at most 60 seconds, and answers 503 if it can't fetch it, so Plaid retries (ADR 0008, amended by ADR 0029). See [Plaid](/engineering/partners/plaid).
+
+A fourth is proposed, not decided (ADR 0008, POL-213). Once the authorization action has checked the signed-in claimant, `POST /identity/:claimId/handoff` reads the current Stripe Identity session for its single-use URL and hands it to the claimant without storing it, as Stripe directs. Creating the session and every evidence read still go through the worker. See [Stripe](/engineering/partners/stripe).
+
+Sponsors' webhooks are neither the outbox nor the inbox. The outbox is for calls to providers, and the inbox is for what providers send Pollen. When a KYN request moves, Pollen will send the sponsor's own server a thin, signed note naming the request, and the sponsor reads the change feed for the state. [ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) gives these their own queue, `webhook_deliveries`, rather than the outbox, because an outbox effect that dead-letters pages someone, and a sponsor's server being down isn't Pollen's incident. The queue reuses the worker's claiming (`FOR UPDATE SKIP LOCKED` under a lease). Only the endpoints are built so far (POL-324); the queue and the worker's sending are POL-325.
+
 <Info>
-  Still planned: any live or sandbox adapter; paging on a dead effect (today the worker only logs `outbox.dead`); contract suites run against vendor sandboxes nightly and at prod approval; and provider reads such as `prepareRelease`, which asks for the facts the release gate needs (the balance must be under 15 minutes old).
+  Still planned: adapters for the `payments` and `vault` interfaces; credentialed acceptance, sender DNS and signed callbacks for Resend (POL-105); contract suites run against vendor sandboxes nightly and at prod approval; and provider reads such as `prepareRelease`, which asks for the facts the release gate needs (the balance must be under 15 minutes old).
 </Info>
 
 ## What this means for your work
@@ -72,12 +96,14 @@ Not every effect goes to a vendor. The DNS check and the officer and address che
 - Put ids and provider tokens in an effect, never personal data or account numbers.
 - Never assume one worker. Anything the worker does must be safe if a second worker is running.
 - Give a "too early" refusal a code beginning `not_yet_`, so an inbox event retries instead of being marked handled.
+- Never resend an effect whose outcome is unknown under a new id. Reconcile it with the provider first.
 - Steer the fake from tests, and make any new adapter pass its interface's contract suite.
 
 ## The full detail
 
 - [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox): every rule for the outbox, the inbox, fakes and overlapping workers.
 - [ADR 0002](/reference/decisions/0002-actions-run-serializable-and-never-call-providers): why actions never call providers.
+- [ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery): Resend's 24-hour idempotency window and how the adapter stays inside it.
 - [ADR 0017](/reference/decisions/0017-what-only-the-bank-needs-goes-through-a-vault): how an effect carrying a vault token is sent through the vault's proxy.
 - [Glossary: Outside providers](/reference/glossary/index#outside-providers): provider, provider interface, vault, outbox and inbox.
 - [Tables](/engineering/database/tables): the `outbox`, `inbox` and `test_emails` columns.
