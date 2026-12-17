@@ -13,9 +13,12 @@ Each note is a **webhook event** with an `id`, a `type`, a time and a little dat
 | --------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------- |
 | `kyn_request.created` | the sponsor made a KYN request, through the API or the dashboard                               | the request's id and `updatedAt` |
 | `kyn_request.updated` | the request moved in the change feed: its status, step, `waitingOn`, eligibility or invitation | the request's id and `updatedAt` |
+| `scan.completed`      | a fuzzy scan finished ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)) | the scan's id (`scanId`)         |
 | `webhook.test`        | someone sent a test event to the endpoint                                                      | nothing                          |
 
-An event carries no personal data and none of the sponsor's metadata. The receiver calls `GET /v1/kyn-requests/{id}` for the state. Pollen keeps no event log and has no replay: a sponsor that missed something reads the change feed from its last `pollCursor`, and should keep doing that as a sweep.
+A finished website scan on a KYN request moves the change feed, so it fires `kyn_request.updated` like any other change. So does a changed extra-check result or a finished re-screen, for the asking sponsor's own requests only. There is no new event type for these ([ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)).
+
+An event carries no personal data and none of the sponsor's metadata. The receiver calls `GET /v1/kyn-requests/{id}` for the state, or `GET /v1/scans/{id}` after `scan.completed`. Pollen keeps no event log and has no replay: a sponsor that missed something reads the change feed from its last `pollCursor`, and should keep doing that as a sweep.
 
 ## Choosing events
 
