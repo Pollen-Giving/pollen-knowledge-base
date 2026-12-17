@@ -15,6 +15,7 @@ The rules read only **evidence**: facts recorded on a claim and never edited. Ev
 - a domain record or a confirmed email link on the nonprofit's domain
 - a bank ownership match
 - a redeemed mailed code or, from `kyn-2026.12.2`, a redeemed phone code, and any objection
+- from `kyn-2026.12.3`, the nonprofit's latest website scan, copied into the claim's evidence by the decision that first reads it. The rules read its results and flags, never its band
 - a recent-change or conflict signal (see [Fraud signals](/product/trust-and-safety/fraud-signals))
 - an operator's finding or check (see [Review](/product/trust-and-safety/review))
 
@@ -44,6 +45,16 @@ There are no tiers: every Verified claim meets one standard ([ADR 0006](/referen
 
 How many operators a route needs is a check inside the rules version, not a rule in an action. An operator's check is evidence the rules read, not an approval. Only Pollen sees a route by name; a sponsor sees only Verified, and which possession code a claim is using (the phone code or the letter) and its state ([ADR 0042](/reference/decisions/0042-each-piece-of-a-kyn-request-has-its-own-endpoint)).
 
+**The website scan only ever holds a claim in Review.** From `kyn-2026.12.3`, it never adds a fact, passes a check or blocks a claim ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by POL-419 and set out in [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)):
+
+- The return's address found on the website is evidence it is still current. No lane changes.
+- A different address on the website holds the claim in Review for an operator (flow 36). It counts as one kind of recent change, and so does a different phone number. Two kinds, with the records' own, raise conflicts.
+- A lapsed-domain flag sets the claimant's domain proof aside until an operator confirms the domain. A dormant flag goes to an operator.
+- An operator records a flag as confirmed, corrected or can't verify. A confirmation counts for 12 months on later claims. "Can't verify" keeps the claim in Review.
+- A "no" on a call to a number the website contradicts is unclear, not an objection, until an operator listens. The operator records an objection only if the person spoke for the nonprofit, or sets the number aside.
+
+With no scan, a scan that didn't run, an Unreadable one or one that bears the return out, every `kyn-2026.12.2` scenario decides the same way.
+
 <Info>
   Not written down yet: the thresholds inside each check. Each rules version holds them as fixed values.
 </Info>
@@ -57,7 +68,7 @@ A **rules version** is a named, frozen set of every check, threshold and limit, 
 The **release gate** is different: its checks are fixed and have no versions.
 
 <Note>
-  Today the latest version is `kyn-2026.12.1`, a copy of `kyn-2026.12.0` that decides every claim the same way, and new decisions use it. Until it first deploys to prod, the work on exceptions (the IRS letter, bank ownership and flags reaching Verified) changes it in place, as `kyn-2026.11.0` was changed before its release. From then on it is frozen like any other version ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by POL-202).
+  Today new decisions use `kyn-2026.12.4`. It is `kyn-2026.12.3` with one change: the domain flag's finding is read by one rule shared with the phone code. `kyn-2026.12.3` added the nonprofit's latest website scan, only ever to hold a claim in Review ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)). It followed `kyn-2026.12.2`, which reads a redeemed phone code ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)). Until a version first deploys to prod, fixes change it in place, as `kyn-2026.11.0` was changed before its release; `kyn-2026.12.3` was released to prod on 2026-12-15 and is frozen like any other version. ADR 0006 keeps the details ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by POL-202, POL-407, POL-419 and #354).
 </Note>
 
 ## How a rule change happens

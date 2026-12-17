@@ -4,7 +4,7 @@ description: "How a sponsor connects its systems to Pollen, and how we run the s
 ---
 
 <Info>
-  Screens are from the [design canvas](https://claude.ai/artifact/TcoXyHuVSxhSQFanRfeF92). The developer site and staff console screens are proposed.
+  Screens are from the [design canvas](https://claude.ai/artifact/1ozDAB7CQHU22N1erY81cv). The developer site and staff console screens are proposed.
 </Info>
 
 A sponsor's systems call Pollen with an API key. With it they can look a nonprofit up and read its eligibility (`GET /v1/nonprofits/{ein}`), ask for a nonprofit to be verified, follow that request and remind the nonprofit, and check who they are (`GET /v1/me`). Asking and reminding need a grants key; a viewer key only reads. They can't move money or change who has access.
@@ -61,10 +61,10 @@ Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a
     </Frame>
   </Step>
   <Step title="Their developer opens the docs">
-    **Read the docs** opens `developers.pollengiving.com`. The docs site has no sign-in of its own: anyone who isn't signed in goes through the sponsor sign-in and comes straight back.
+    **Read the docs** opens Pollen's docs on Fern: `docs.pollengiving.com` from production, `docs-staging.pollengiving.com` from staging. The docs are public, with no sign-in.
 
     <Frame>
-      <img src="/images/developer-site/signed-out.png" alt="Sign in to read the developer docs" />
+      <img src="/images/developer-site/signed-out.png" alt="An earlier design: signing in to read the developer docs" />
     </Frame>
   </Step>
   <Step title="The developer makes a first call">
@@ -128,7 +128,7 @@ Production isn't open yet, so no sponsor can get a key. We run the flow on stagi
     </Frame>
   </Step>
   <Step title="Read the docs as the sponsor sees them">
-    Staff open the docs from the staff console. Until that's built, open them through the test sponsor's **Read the docs**.
+    The docs are public, so staff open them like anyone else, at `https://docs-staging.pollengiving.com`. The "Reading as Pollen staff" bar in the design below is retired.
 
     <Frame>
       <img src="/images/developer-site/from-staff-console.png" alt="The developer site with a Reading as Pollen staff bar" />
@@ -155,6 +155,20 @@ A sponsor's system can ask Pollen to nudge it when a KYN request moves, instead 
   **What exists today.** Registering, changing, rolling and deleting an endpoint is built, for test keys (POL-324). Nothing is sent yet: delivery, signing, retries, turning off a failing endpoint, the delivery log and the test event are POL-325, and the Developers screen for live endpoints is POL-326.
 </Note>
 
+## Extra checks
+
+One standard decides the lane, and every sponsor sees the same lane for a nonprofit ([ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen), as amended on 2026-12-15 and 16). Three things sit beside it.
+
+- **Adverse media.** Every KYN scan also searches the news for the organization, never a person. A sponsor reads the hits under the request's scan, in `scan.adverseMedia`, with no switch to turn on.
+- **The grant check.** Pollen staff turn it on for one sponsor in the staff console; there is no switch for the sponsor. Before a grant, the sponsor sends the amount, the purpose text and the people recommending it (`POST /v1/kyn-requests/\{id\}/grant-checks`). The result is reported beside the lane, in the request's `extraChecks`, and never changes the lane. A check that is off refuses its inputs with `extra_check_not_enabled`. Pollen never stores the names it compares.
+- **The screening's age.** A sponsor cannot ask for a re-screen. The request carries a read-only `screening: \{ status, screenedAt \}` so the sponsor can see how fresh the last screening is.
+
+A finished extra check moves the asking sponsor's change feed and fires `kyn_request.updated`; there is no new event type.
+
+<Note>
+  **What exists today.** The grant check is in the code (`src/grantChecks/`). The SPLC hate-group list isn't offered until counsel decides, and whether extra checks have a price is Paul's question.
+</Note>
+
 ## Rules
 
-[Webhooks](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) · [API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [`setSponsorApiAccess`](/reference/catalogue/internal-catalogue#setsponsorapiaccess) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [The API's resource paths](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue) · [Two environments](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo) · [Opening `api.`](/reference/runbooks/opening-api)
+[Extra checks](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen) · [Webhooks](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) · [API keys](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [`setSponsorApiAccess`](/reference/catalogue/internal-catalogue#setsponsorapiaccess) · [One engine, two front doors](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine) · [The API's resource paths](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue) · [Two environments](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo) · [Opening `api.`](/reference/runbooks/opening-api)

@@ -84,7 +84,11 @@ _Avoid_: Proof of exemption, IRS document
 
 **Lookup**:
 A sponsor looking a nonprofit up by EIN. It answers eligible, not eligible or unclear from the IRS records and a sanctions screening, with each reason's source and date, and shows how far the nonprofit has got with Pollen, never which sponsor started it. Unclear goes to an operator. A lookup is never a claim and never evidence.
-_Avoid_: Search, check, KYN
+_Avoid_: Search (that's the nonprofit search, by name), check, KYN
+
+**Nonprofit search**:
+A sponsor finding nonprofits on the IRS files by EIN or by name, with a city or state to narrow it: `GET /v1/nonprofits?q=`, and the sponsor app's typeahead. It answers at once with each one's match (exact, strong or possible) and what its IRS records alone say of its eligibility. It records nothing: no lookup, no screening, no scan ([ADR 0042](/reference/decisions/0042-each-piece-of-a-kyn-request-has-its-own-endpoint)).
+_Avoid_: Lookup (a lookup is by EIN and is recorded)
 
 **Current lookup**:
 The lookup a sponsor's next look at a nonprofit gets instead of a new one: its latest, while the records it rests on are still the ones Pollen holds and its screening is still the organization's current one, or is clear while the current one is clear too ([ADR 0035](/reference/decisions/0035-the-public-api-has-its-own-resource-paths-mapped-onto-the-catalogue), POL-285). A sponsor has at most one current lookup of a nonprofit, and invites the nonprofit on it.
@@ -115,8 +119,8 @@ An email, postal address or phone number a website scan found, ranked how-to-giv
 _Avoid_: Scraped contact, lead
 
 **Fuzzy scan**:
-A sponsor's search for a nonprofit by what it knows (name, domain, address, EIN if known): it answers with IRS candidates, each Exact, Strong, Possible or None, and scans the domain sent. It never feeds a claim; the sponsor can start a KYN request from a candidate ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)).
-_Avoid_: Search, lookup (a lookup is by EIN)
+A sponsor's own scan from `POST /v1/scans` ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides), 0042). By EIN, it is the nonprofit's KYN scan, held for the sponsor. By `{ domain, name }`, for a nonprofit with no IRS record, it reads the domain sent at low trust, and never feeds a claim, a found contact or a KYN request. It never finds a nonprofit: the nonprofit search does.
+_Avoid_: Search (the nonprofit search finds; a scan reads), lookup (a lookup is by EIN)
 
 **Section review**:
 A sponsor's own record that someone on its team has looked at one section of a nonprofit's KYN report: who and when, shared with the team and never with another sponsor. When what the section shows changes, as on a new lookup or as the claim moves on, the section reads as changed until someone reviews it again. It never touches the lane or Verified, and is not the Review lane (POL-315).
