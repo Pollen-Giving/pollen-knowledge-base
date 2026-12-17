@@ -68,7 +68,7 @@ A **rules version** is a named, frozen set of every check, threshold and limit, 
 The **release gate** is different: its checks are fixed and have no versions.
 
 <Note>
-  Today new decisions use `kyn-2026.12.3`, which follows `kyn-2026.12.2` and adds the website scan. `kyn-2026.12.1` began as a copy of `kyn-2026.12.0` that decides every claim the same way; until it first deployed to prod, the work on exceptions changed it in place, as `kyn-2026.11.0` was changed before its release. Released versions are frozen ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by POL-202, POL-407 and POL-419).
+  Today new decisions use `kyn-2026.12.4`. It is `kyn-2026.12.3` with one change: the domain flag's finding is read by one rule shared with the phone code. `kyn-2026.12.3` added the nonprofit's latest website scan, only ever to hold a claim in Review ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)). It followed `kyn-2026.12.2`, which reads a redeemed phone code ([ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence)). Until a version first deploys to prod, fixes change it in place, as `kyn-2026.11.0` was changed before its release; `kyn-2026.12.3` was released to prod on 2026-12-15 and is frozen like any other version. ADR 0006 keeps the details ([ADR 0006](/reference/decisions/0006-kyn-rules-are-frozen-versions-of-code), as amended by POL-202, POL-407, POL-419 and #354).
 </Note>
 
 ## How a rule change happens
