@@ -9,7 +9,7 @@ This is the opposite direction from the [inbox](/engineering/architecture/outbox
 
 ## What an event says
 
-An event says that a KYN request was made or changed (or, for a test event, nothing), with the request's id. It carries no personal data and none of the sponsor's metadata, so its shape never changes with the request's, and a late or repeated event does no harm. An update fires on exactly what moves the change feed, so there is no second list of "important" changes to drift from the feed.
+An event says that a KYN request was made or changed (or, for a test event, nothing), with the request's id. The one exception is `scan.completed`, which says a fuzzy scan finished and carries the scan's id; a finished KYN scan fires `kyn_request.updated` like any other change ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)). It carries no personal data and none of the sponsor's metadata, so its shape never changes with the request's, and a late or repeated event does no harm. An update fires on exactly what moves the change feed, so there is no second list of "important" changes to drift from the feed.
 
 The engine writes the deliveries in the same transaction as the change, one per enabled endpoint of each sponsor whose request moved. A delivery Pollen hasn't tried yet already says "go read it", so the same request doesn't queue a second one.
 
@@ -24,6 +24,10 @@ The worker sends deliveries from their own queue, `webhook_deliveries`, not the 
 <Note>
   Built today: the endpoint actions, the engine's deliveries, and the worker's sending with retries, signing and the address checks. The Developers page's Webhooks screen is its own issue (POL-326).
 </Note>
+
+<Info>
+  Proposed, not yet approved and not built: `kyn_request.step_updated` and `kyn_request.eligibility_updated`, so a sponsor can hear which step of KYN moved. They would not classify an action's edits. When the engine queues `kyn_request.updated`, it would read the request's steps and eligibility the way `GET /v1/kyn-requests/{id}` does, compare them with per-request marks in a new `kyn_request_event_marks` table, and queue an event for each difference in the same transaction, so they can't drift from the change feed. A step event always comes with `kyn_request.updated`, which stays the event that never misses a change. See the amendment in ADR 0038.
+</Info>
 
 ## Who manages endpoints
 
