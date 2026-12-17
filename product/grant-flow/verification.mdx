@@ -17,7 +17,7 @@ Pollen buys each check from a provider and keeps the job of deciding what the an
 | Sanctions (both OFAC lists) | OpenSanctions | A hosted trial, kept out of production until Pollen approves it. See [OpenSanctions OFAC trial](/reference/runbooks/opensanctions-ofac-trial). |
 | The person check | Stripe Identity | An ID document, a matching selfie and liveness. Replaced Plaid, which stays only as a fallback (ADR 0029). |
 | The bank account | Stripe Financial Connections | ADR 0029 chose Stripe Financial Connections for the mail route, and that is the only bank-data adapter built. See [Stripe Financial Connections on staging](/reference/runbooks/stripe-financial-connections-on-staging). |
-| Letters (invitations and mailed codes) | Lob | Chosen in ADR 0029. Only a Test-mode adapter is built, and a Test letter never enters the post. See [Submitting a test invitation letter](/reference/runbooks/submitting-a-test-invitation-letter). |
+| Letters (invitations and mailed codes) | Lob | Chosen in ADR 0029. Staging sends in Lob's Test mode, where a letter never enters the post; prod sends real letters in Live mode from an account of its own. Lob checks and may correct each address, and Pollen keeps only the letter ID. See [Submitting a test invitation letter](/reference/runbooks/submitting-a-test-invitation-letter) and [Posting real letters on prod](/reference/runbooks/posting-real-letters-on-prod). |
 | Phone calls | Retell, on Pollen's own Twilio number | Chosen in ADR 0029's POL-405 amendment, for ADR 0039. Built for staging only; prod has no live adapter yet. See [Phone calls](/reference/runbooks/phone-calls). |
 | Email | Resend | Never evidence. |
 
