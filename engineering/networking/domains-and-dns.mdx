@@ -29,6 +29,8 @@ No CAA record is set, so any certificate authority may issue certificates for th
 | `handbook` | CNAME | `cname.mintlify.builders` | This handbook, served by Mintlify behind its Private sign-in, with a certificate from Let's Encrypt |
 | `_acme-challenge.handbook` | TXT | Mintlify's value | Proves the handbook's certificate request. Keep it. |
 | `_cf-custom-hostname.handbook` | TXT | Mintlify's value | Proves the handbook's custom hostname to Mintlify. Keep it. |
+| `docs` | CNAME | `cname.ferndocs.com` | The public developer site on Fern, which documents production (ADR 0037). DNS only. |
+| `docs-staging` | CNAME | `cname.ferndocs.com` | The team's developer site on Fern, which documents staging. DNS only. |
 | `@` | MX | `10 smtp.google.com` | Google Workspace receives Pollen's email |
 | `@` | TXT | `v=spf1 include:_spf.google.com ~all` | SPF: Google may send mail as `pollengiving.com` |
 | `google._domainkey` | TXT | Google's DKIM key | Signs Google Workspace mail |
@@ -40,7 +42,7 @@ No CAA record is set, so any certificate authority may issue certificates for th
 The MX, SPF, DKIM and site verification records for Google are the ones in the Entri preset.
 
 <Info>
-  Not written down yet: whether the `docs-staging` and `docs` records are in place. ADR 0037 says each is a DNS-only CNAME to `cname.ferndocs.com`, and that Fern asks for its own verification TXT records when an instance first publishes. The repo can't confirm they exist, so they are not in the table. `developers.` is no site and stays unassigned, and `developers-staging.` is removed: its Cloudflare record is deleted by hand, and the repo can't show that is done.
+  Not written down yet: Fern's verification records. Fern asks for its own TXT records once an instance first publishes (ADR 0037), and none is confirmed, so none is in the table. `developers.pollengiving.com` is no site and stays unassigned. The runbook calls the `docs` and `docs-staging` records Cloudflare records; whether they exist yet, and where they are edited until the DNS move to Cloudflare is confirmed, is also not written down.
 </Info>
 
 <Info>
@@ -54,7 +56,7 @@ The table above was checked on 2026-12-01, before the shield. It has no records 
 The runbook also moves the zone's DNS from Squarespace to Cloudflare, so the table above stops being the whole truth once that is done. It does this in a careful order, because the apex and `www` must keep working:
 
 1. List every record from Squarespace's own page. Cloudflare's automatic scan missed `handbook`, `nonprofit`, `sponsor` and Resend's `verify` records.
-2. Add the zone to Cloudflare and check every record answers as it does now. Records that aren't ours (Vercel, Mintlify, Google Workspace, Resend) stay DNS only.
+2. Add the zone to Cloudflare and check every record answers as it does now. Records that aren't ours (Vercel, Mintlify, Fern, Google Workspace, Resend) stay DNS only.
 3. Turn DNSSEC off at the old provider and wait out the DS record's TTL (24 hours) before changing the nameservers. Afterwards turn it on in Cloudflare and add its DS record at the registrar.
 
 <Info>
@@ -99,7 +101,7 @@ Leave the Entri preset and the `_acme-challenge` and `_cf-custom-hostname` recor
 - Add verification TXT records first, wait for them to pass, then add the CNAME.
 - Never delete a record you can't explain. Ask first, because email and certificates depend on records that look unused.
 - Record every DNS change where the team will see it, and update this table.
-- Never move the nameservers without the runbook's steps. Copy the zone first, keep Vercel's, Mintlify's, Google's and Resend's records DNS only, and turn DNSSEC off and wait before the move.
+- Never move the nameservers without the runbook's steps. Copy the zone first, keep Vercel's, Mintlify's, Fern's, Google's and Resend's records DNS only, and turn DNSSEC off and wait before the move.
 
 ## The full detail
 
