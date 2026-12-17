@@ -1,0 +1,50 @@
+---
+title: "Sponsor webhooks"
+description: "How Pollen tells a sponsor's systems that a KYN request changed, without sending any of its state."
+---
+
+A sponsor's system learns that a nonprofit's KYN moved by asking again, and KYN takes days, so most asks learn nothing. So Pollen also sends a **webhook event** to each of the sponsor's **webhook endpoints** when one of its KYN requests changes. The event is a nudge. It names the request and says nothing of its state, and the receiver reads the request through the API. The change feed (`GET /v1/kyn-requests` with `pollCursor`) stays the one record of what changed.
+
+This is the opposite direction from the [inbox](/engineering/architecture/outbox-and-inbox), where providers send Pollen webhooks. Here Pollen is the sender and a sponsor's server is the receiver.
+
+## What an event says
+
+An event says that a KYN request was made or changed (or, for a test event, nothing), with the request's id. The one exception is `scan.completed`, which says a fuzzy scan finished and carries the scan's id; a finished KYN scan fires `kyn_request.updated` like any other change ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)). It carries no personal data and none of the sponsor's metadata, so its shape never changes with the request's, and a late or repeated event does no harm. An update fires on exactly what moves the change feed, so there is no second list of "important" changes to drift from the feed.
+
+The engine writes the deliveries in the same transaction as the change, one per enabled endpoint of each sponsor whose request moved. A delivery Pollen hasn't tried yet already says "go read it", so the same request doesn't queue a second one.
+
+## Sending, retrying and signing
+
+The worker sends deliveries from their own queue, `webhook_deliveries`, not the provider outbox. A dead effect in the outbox pages someone, and a sponsor's server being down isn't Pollen's incident. Delivery is at least once and in no promised order, so a receiver may dedupe on the event's id. Pollen keeps no event log and has no replay: a sponsor that missed something reads the change feed from its last `pollCursor`.
+
+- **Retries.** A failed attempt is retried with backoff for about 3 days, then dropped; the change feed still has the change. An endpoint that keeps failing is turned off, and the sponsor's admins are emailed.
+- **Signing.** Each endpoint has its own secret, shown once, and every attempt is signed with it. A sponsor can roll the secret without missing an event. Pollen must sign, so it keeps the secret as ciphertext under the app's keyring rather than hashed as it does API keys ([Protected data](/engineering/security/protected-data)).
+- **Where it sends.** Only to a public `https://` host. The worker checks the address at each attempt, refuses anything inside a private network, and keeps none of the answer, so the sender can't be used to look around someone's network.
+
+<Note>
+  Built today: the endpoint actions, the engine's deliveries, and the worker's sending with retries, signing and the address checks. The Developers page's Webhooks screen is its own issue (POL-326).
+</Note>
+
+<Info>
+  Proposed, not yet approved and not built: `kyn_request.step_updated` and `kyn_request.eligibility_updated`, so a sponsor can hear which step of KYN moved. They would not classify an action's edits. When the engine queues `kyn_request.updated`, it would read the request's steps and eligibility the way `GET /v1/kyn-requests/{id}` does, compare them with per-request marks in a new `kyn_request_event_marks` table, and queue an event for each difference in the same transaction, so they can't drift from the change feed. A step event always comes with `kyn_request.updated`, which stays the event that never misses a change. See the amendment in ADR 0038.
+</Info>
+
+## Who manages endpoints
+
+An endpoint has a mode, `test` or `live`, and hears only requests made in that mode.
+
+- **Test endpoints** are managed through the API with a test key, so a developer can wire them up with the key already in hand.
+- **Live endpoints** are managed only on screen, by a sponsor admin with a step-up. [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) keeps keys out of the admin role, and a leaked key must not be able to quietly send a sponsor's KYN activity elsewhere. A live key can read its endpoints and their deliveries and send a test event, but changes nothing.
+
+## What this means for your work
+
+- Never put a KYN request's state, a nonprofit's details or the sponsor's metadata in an event. The receiver reads them with its own key.
+- A change to what moves the change feed moves the events too. Don't add a separate list of event-worthy changes.
+- Don't send a sponsor's webhook through the provider outbox, and don't make a failing sponsor endpoint page anyone.
+- Treat a webhook secret like a signing key: it is ciphertext under the keyring, the app role can't select it, and no read returns it.
+- Any new action that moves a KYN request goes through the engine's change note, which writes the deliveries.
+- Changing how the secret is kept or where the worker may send? Fill in the [threat list](/reference/engineering/threat-list) first: that is where this feature's risk is.
+
+## The full detail
+
+[ADR 0038](/reference/decisions/0038-sponsors-get-thin-webhooks-that-nudge-them-to-read-a-kyn-request) · [ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests) · [ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys) · [ADR 0014](/reference/decisions/0014-protected-data-is-ciphertext-under-an-app-held-key) · [Glossary](/reference/glossary/index)

@@ -29,10 +29,10 @@ Five team labels say what an issue needs next. `needs-triage` means a maintainer
     Take one in Todo, assign it to yourself and move it to In Progress. Read its comments as well as its description.
   </Step>
   <Step title="Make the change and run the checks">
-    `npm run check` runs the same checks as CI. The pre-push hook runs it for you before every push.
+    `npm run check` runs the same checks as CI. The pre-push hook runs only the quick ones before every push: formatting, types and the test files your branch changed. Run `npm run check` yourself before you mark the pull request ready.
   </Step>
   <Step title="Open a pull request">
-    Move the issue to In Review while the pull request waits for its one approval.
+    Open it as a draft while you work: CI skips drafts, so push as often as you like. Mark it ready when you believe it passes, and move the issue to In Review while it waits for its one approval.
   </Step>
   <Step title="Merge with Fixes POL-n">
     The commit that finishes the issue says `Fixes POL-n` in its message. Landing it on `main` moves the issue to Done.

@@ -1,0 +1,19 @@
+---
+title: "Website scans"
+---
+
+<Note>
+  Synced from [`docs/runbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#website-scans) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+The WebPresence provider (POL-416, [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)) reads a nonprofit's website and the social profiles it links to, and Claude extracts facts with exact quotes. The AdverseMedia provider (POL-432, [ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)) searches the news for the organization with Claude and Anthropic's web search. For both, local uses the fake by default (`fake`, which finds no site and no news for anyone), staging allows only `sandbox` and defaults to it, and prod allows only `live`; `render.yaml` names `POLLEN_WEB_PRESENCE_PROVIDER` and `POLLEN_ADVERSE_MEDIA_PROVIDER` on each API and worker. `sandbox` and `live` are the same adapter: real sites, the real model, its web search and RDAP. Both need `POLLEN_ANTHROPIC_API_KEY` on the worker. A staging worker refuses to start without it. A prod worker with live scan providers and no key still starts: their effects stay pending, it logs them as `worker.unserved` at start, and the website scans job judges a read still pending after 24 hours never read, with an alert. The extraction model is `claude-haiku-5-5`, named once as `extractionModel` in `src/providers/webPresence/anthropic.ts`.
+
+The fetcher names itself `PollenBot/1.0 (+https://pollengiving.com/bot)`, reads robots.txt, and asks each host at most once a second. Only public page text goes to Anthropic.
+
+`test/providers/webPresence-live.test.ts` reads a few real nonprofit sites with the real model. It skips unless asked:
+
+```bash
+set -a; . ./.env.local; set +a; POLLEN_WEB_PRESENCE_LIVE=on node --test test/providers/webPresence-live.test.ts
+```
+
+It needs `POLLEN_ANTHROPIC_API_KEY`; `POLLEN_WEB_PRESENCE_LIVE_DOMAINS` replaces its sites, comma-separated.

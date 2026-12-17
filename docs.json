@@ -106,6 +106,42 @@
             "$ref": "./reference/flows-navigation.json"
           },
           {
+            "group": "Public API",
+            "pages": [
+              "product/public-api/ways-in",
+              "product/public-api/webhooks"
+            ]
+          },
+          {
+            "group": "Sponsor app",
+            "pages": [
+              "product/sponsor-app/onboarding",
+              "product/sponsor-app/sign-in-and-out",
+              "product/sponsor-app/organizations",
+              "product/sponsor-app/add-a-nonprofit",
+              "product/sponsor-app/follow-a-request",
+              "product/sponsor-app/kyn-report",
+              "product/sponsor-app/api-keys"
+            ]
+          },
+          {
+            "group": "Staff console",
+            "pages": [
+              "product/staff-console/queue",
+              "product/staff-console/review-evidence",
+              "product/staff-console/exceptions",
+              "product/staff-console/invitations",
+              "product/staff-console/sponsor-accounts"
+            ]
+          },
+          {
+            "group": "Developer site",
+            "pages": [
+              "product/developer-site/getting-in",
+              "product/developer-site/docs"
+            ]
+          },
+          {
             "group": "Trust & safety",
             "pages": [
               "product/trust-and-safety/kyn-rules",
@@ -150,7 +186,8 @@
             "pages": [
               "engineering/architecture/stack",
               "engineering/architecture/action-pattern",
-              "engineering/architecture/outbox-and-inbox"
+              "engineering/architecture/outbox-and-inbox",
+              "engineering/architecture/sponsor-webhooks"
             ]
           },
           {
@@ -210,7 +247,9 @@
             "pages": [
               "engineering/partners/overview",
               "engineering/partners/banking",
+              "engineering/partners/stripe",
               "engineering/partners/plaid",
+              "engineering/partners/stripe",
               "engineering/partners/workos",
               "engineering/partners/render",
               "engineering/partners/planetscale"
@@ -259,6 +298,9 @@
     "metatags": {
       "canonical": "https://handbook.pollengiving.com"
     }
+  },
+  "metadata": {
+    "timestamp": true
   },
   "redirects": [
     {

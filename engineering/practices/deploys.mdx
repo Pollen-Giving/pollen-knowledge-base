@@ -1,9 +1,9 @@
 ---
 title: "Deploys"
-description: "Staging from main; prod and demo through an approved workflow."
+description: "Staging from main; prod through an approved workflow."
 ---
 
-Pollen runs three environments: staging, demo and prod. Each runs the API and a worker on Render from one Docker image, against PlanetScale Postgres reached only through a Render Private Link. Staging follows `main` by itself. Prod and demo move together, only when a named deployer starts them by hand. Render never deploys on its own: two GitHub workflows choose every commit that goes live.
+Pollen runs two environments: staging and prod (ADR 0033). Each runs the API and a worker on Render from one Docker image, against PlanetScale Postgres reached only through a Render Private Link. Staging follows `main` by itself. Prod moves only when a named deployer starts it by hand. Render never deploys on its own: two GitHub workflows choose every commit that goes live.
 
 ## How a commit reaches each environment
 
@@ -13,12 +13,23 @@ flowchart LR
   B -- no --> X[Nothing deploys]
   B -- yes --> C[deploy-staging: staging]
   B -- yes --> D[A named deployer runs deploy-production]
-  D --> E[prod, then demo]
+  D --> E[prod]
 ```
 
 **Staging** deploys itself. The `deploy-staging` workflow runs when `ci` or `gitleaks` finishes on a push to `main`. It waits until the commit is green on both, and skips a commit that `main` has already moved past.
 
-**Prod and demo** deploy together by hand. You run **deploy-production** from the Actions tab on `main`, with a commit's full SHA or `main` for its head. The first job checks that the commit is on `main` and green on both workflows. Then it deploys prod, then demo, and waits for each service to go live.
+**Prod** deploys by hand. You run **deploy-production** from the Actions tab on `main`, with a commit's full SHA or `main` for its head. The first job checks that the commit is on `main` and green on both workflows. Then it deploys prod and waits for each service to go live. For prod, it then runs a check that prod is wired up (see below).
+
+## The prod check
+
+Once every prod service is live, **deploy-production** runs `scripts/deploy.ts` with `--check-prod` (the code is in `scripts/prod-check.ts`) before it reports done. It changes nothing and creates no data. It checks two things:
+
+- Each host that prod's services serve (`prodHosts`, the same list as the `domains` in `render.yaml`) must answer `/health` with 200 `ok` through Cloudflare.
+- The new worker's startup line `worker.unserved`, read through Render's logs API, may name only the providers no worker uses (`payments`, `vault`, `google`) and the ones pending in prod for a named reason (`pendingInProd`: `sanctions` until POL-380, `phone` until POL-425). It may name no effect.
+
+A red run means the deploy finished but something isn't wired. The error names each host or provider. It doesn't roll back. Fix the setting in Render, then redeploy the same commit through **deploy-production**. If the commit itself is wrong, deploy the last good one. The steps are in the runbook's [Deploys](/reference/runbooks/deploys).
+
+When a provider's live adapter lands, take it out of `pendingInProd` in the same pull request and add its settings to `wiredProdWorker` in `test/prod-check.test.ts`; that test fails until the entry is gone.
 
 ## Who may deploy prod
 
@@ -32,8 +43,12 @@ Migrations run as each API service's Render pre-deploy command, never from CI. N
 
 Rolling back is a deploy of an earlier green commit, through the same **deploy-production** workflow. A migration that already ran is not undone by a rollback.
 
+## A changed setting needs a deploy
+
+A setting changed in Render reaches the service only on its next deploy. A restart keeps the old settings. To apply a setting now, deploy the commit that is already live; on prod, that deploy goes through **deploy-production** like any other, so its checks still run. The steps are in the runbook's [Deploys](/reference/runbooks/deploys).
+
 <Info>
-  Not written down yet: when to deploy prod (a schedule or freeze), how a deploy is announced, and what to check after one beyond `/health`.
+  Not written down yet: when to deploy prod (a schedule or freeze), how a deploy is announced, and what to check after a deploy beyond the prod check.
 </Info>
 
 ## What this means for your work
@@ -41,8 +56,10 @@ Rolling back is a deploy of an earlier green commit, through the same **deploy-p
 - Expect your change on staging once it lands on `main` and goes green on `ci` and `gitleaks`. Check it there.
 - Don't start deploys from Render. Its auto-deploy is off in `render.yaml`, and the workflows choose what goes live.
 - If you aren't a production deployer, ask a production deployer (today, Arjun) to run **deploy-production**.
+- A red prod check means something isn't wired, not that the deploy rolled back. Read the error, fix the setting in Render, and redeploy.
+- After changing a setting in Render, deploy the live commit; a restart won't apply it. On prod, that deploy goes through **deploy-production** with the live SHA.
 - Never edit a committed migration. Fix forward, and remember a rollback leaves migrations in place.
-- Every environment keeps its own rules, such as demo using only fake providers. They live in `src/environment.ts`.
+- Every environment keeps its own rules, such as prod allowing only live providers. They live in `src/environment.ts`.
 
 ## The full detail
 

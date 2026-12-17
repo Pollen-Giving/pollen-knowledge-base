@@ -1,0 +1,42 @@
+---
+title: "Follow a request"
+description: "What a sponsor sees as a nonprofit moves through verification."
+---
+
+<Info>
+  Screens are from the [design canvas](https://claude.ai/artifact/1ozDAB7CQHU22N1erY81cv).
+</Info>
+
+Clicking a nonprofit on the list opens its progress.
+
+| State | Sponsor can |
+| --- | --- |
+| Invited | Add a contact, copy the link |
+| In progress | See who Pollen is waiting on, and by when |
+| Verified | Open the KYN report |
+| Stalled (14 days, no sign-in) | Try another contact |
+| Blocked | Ask Pollen. New evidence starts a new claim |
+
+<Steps>
+  <Step title="Invited">
+    <Frame>
+      <img src="/images/sponsor-app/request-invited.png" alt="Invited, waiting for them to sign in" />
+    </Frame>
+  </Step>
+  <Step title="Verified">
+    Some eligibility questions stay with the sponsor, such as whether a church fits its rules.
+
+    <Frame>
+      <img src="/images/sponsor-app/request-verified.png" alt="Verified, eligibility open" />
+    </Frame>
+  </Step>
+  <Step title="Blocked">
+    The panel says why.
+
+    <Frame>
+      <img src="/images/sponsor-app/request-blocked.png" alt="Blocked, with reasons" />
+    </Frame>
+  </Step>
+</Steps>
+
+Rules: [Verification](/product/grant-flow/verification) · [Glossary](/reference/glossary)

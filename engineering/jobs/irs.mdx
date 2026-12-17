@@ -17,6 +17,8 @@ A lookup answers from **organization records**: dated facts about a nonprofit fr
 
 The list lives in `src/irs/sources.ts`; each source's parser is in `src/irs/parse.ts`.
 
+The job does not load the phone numbers on e-filed returns. When a claim opens, the worker reads the claimed nonprofit's returns (2013 on) out of the archived zips and records the numbers as protected data, for the phone route in [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence). Pollen holds no number for a nonprofit nobody has claimed.
+
 IRS data is a **source, not a provider interface** (ADR 0008). Nothing about it goes through the outbox: the job reads public files, and the facts reach the database only through actions.
 
 ## How a run flows
@@ -56,7 +58,7 @@ Anything new is read **twice**, and never held whole on disk or in memory, becau
 
 ### 2. Load what's archived
 
-Every release still `archived` is loaded, in **load order**: the master file, revocations, Publication 78 and the e-postcards first, because a lookup reads them, then the e-file returns. Within a source, releases go oldest first, since each is compared with the one before. On a new database, this is why lookups work within about an hour even though the first run takes hours.
+Every release still `archived` is loaded, in **load order**: the master file, revocations, Publication 78 and the e-postcards first, because a lookup reads them, then the e-file returns. Within a source, releases go oldest first, since each is compared with the one before. On a new database, this is why lookups work before the e-file returns finish. At staging's rate that is still several hours on a new database.
 
 <Steps>
   <Step title="Parse">
@@ -91,9 +93,11 @@ A release not yet started is loaded with the current parser. A release **part-lo
 
 ## Where it runs today
 
-The job runs only where the worker has all four `POLLEN_ARCHIVE_*` settings. Staging's worker has had them since 2026-12-05, with its own `pollen-irs-staging` bucket. Prod's `pollen-irs-prod` bucket exists but its worker has no settings yet, so prod loads nothing. Demo has no bucket; its data is sample data.
+The job runs only where the worker has all four `POLLEN_ARCHIVE_*` settings. Staging's worker has had them since 2026-12-05, with its own `pollen-irs-staging` bucket. Prod's worker has had them since 2026-12-14, with its own `pollen-irs-prod` bucket: the worker was redeployed that day and its first load started at 15:32 UTC. Demo has no bucket; its data is sample data.
 
-The first run on a database archives about 80 files, about 29 GB, almost all e-file returns, and takes hours. Since the worker runs one job at a time, the other jobs wait behind it. A deploy stops it between batches, and the next worker picks it up.
+The first run on a database archives about 80 files, about 29 GB, almost all e-file returns, and takes hours. The other jobs keep running, because each has its own loop. A deploy stops it between batches, and the next worker picks it up.
+
+To watch prod's first load, follow the steps in the [runbook](/reference/runbooks/irs-records): the worker's `irs.archived` and `irs.loaded` log lines, and the progress query through break-glass. Lookups work once the master file, revocations, Publication 78 and the e-postcards have each loaded; the e-file returns follow for hours more.
 
 ## What this means for your work
 

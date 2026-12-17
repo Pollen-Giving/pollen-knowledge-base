@@ -1,0 +1,22 @@
+---
+title: "Invitations"
+description: "Every invitation Pollen sent, and the ones that need a person."
+---
+
+<Info>
+  Screens are from the [design canvas](https://claude.ai/artifact/1ozDAB7CQHU22N1erY81cv). This part is still a proposal.
+</Info>
+
+Nothing is reminded or resent automatically. A daily job marks an invitation stalled 14 days after its latest send with no claim (`markInvitationStalled`); the sponsor sees it, and operators see every stalled one and follow up. Only the sponsor sends a reminder (`remindInvitation`).
+
+<Steps>
+  <Step title="All invitations">
+    A stalled one gets an operator's follow-up; trying again, the same way or a new contact, is the sponsor's choice. The design's automatic resend of an expired invitation isn't how it works.
+
+    <Frame>
+      <img src="/images/staff-console/invitations.png" alt="All invitations" />
+    </Frame>
+  </Step>
+</Steps>
+
+Rules: [Invitations](/product/grant-flow/invitations) · [Lookups and invitations](/reference/runbooks/lookups-and-invitations) · [Resend invitation emails](/reference/runbooks/resend-invitation-emails)

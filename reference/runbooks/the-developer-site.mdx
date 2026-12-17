@@ -1,0 +1,17 @@
+---
+title: "The developer site"
+---
+
+<Note>
+  Synced from [`docs/runbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#the-developer-site) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+The developer site is Pollen's docs on Fern ([ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key)), two public sites from the same pages: `https://docs.pollengiving.com` documents production (`api.`), and `https://docs-staging.pollengiving.com`, the team's, documents staging (`api-staging.`). Both are published only by `.github/workflows/fern.yml`, the team's then the public one, on a merge to `main` that touches `developers/`, `docs/api/`, `fern/` or what generates them. Each Cloudflare record is a DNS-only CNAME to `cname.ferndocs.com`. Prod's links in Pollen go to `docs.` and the others' to `docs-staging.`: the screens (`web/shared/developerSite.ts`) and each refusal's `docs` (`developerSites` in `src/api/publicApi.ts`). `test/guards/developer-site-links.test.ts` keeps them together.
+
+**Publish by hand**, if a merge's publish failed: run the `fern` workflow on `main` (Actions ▸ fern ▸ Run workflow). Check `https://docs.pollengiving.com/llms.txt` and `https://docs-staging.pollengiving.com/llms.txt` each list every operation in `docs/api/v1.json`. To build one site locally: `npm run fern:gen` (the team's) or `npm run fern:gen -- prod` (the public one), then `npx fern check` in `fern/`.
+
+**See the docs before publishing.** `npm run docs:dev` serves the team's site at `http://localhost:3000` (`npm run docs:dev -- prod` the public one) and reloads it on every change to `developers/` or `docs/api/v1.json` (`scripts/docs-dev.ts`). On the box, forward the port from your laptop first: `ssh -L 3000:localhost:3000 pollen-dev`. It needs no Fern token; `PORT=3001` picks another port.
+
+**A preview on every docs PR.** `.github/workflows/fern-preview.yml` builds both sites from a ready PR that changes `developers/`, `docs/api/`, `fern/` or what generates them, publishes each to a preview address of Fern's (`fern generate --docs --preview --id pr-<n>-staging` and `pr-<n>-public`, with `FERN_TOKEN`), and keeps one comment on the PR naming both. Drafts and forks get none. It never publishes `docs.` or `docs-staging.`.
+
+The old self-hosted site on `developers-staging.` ([ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify)) is gone, its host removed and not redirected ([ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key), amended 2026-12-15): the docs are only on Fern, above.

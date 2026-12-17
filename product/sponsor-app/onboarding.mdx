@@ -1,0 +1,41 @@
+---
+title: "Onboarding"
+description: "How a sponsor's first admin goes from Pollen's email to a working sign-in."
+---
+
+<Info>
+  Screens are from the [design canvas](https://claude.ai/artifact/1ozDAB7CQHU22N1erY81cv).
+</Info>
+
+Pollen adds the sponsor, then emails its first admin a member invitation. Setup takes about two minutes.
+
+<Steps>
+  <Step title="Open the email">
+    The link works once, only for their address, and expires after 7 days.
+
+    <Frame>
+      <img src="/images/sponsor-app/invitation-email.png" alt="Member invitation email with Accept invitation" />
+    </Frame>
+  </Step>
+  <Step title="Accept">
+    <Frame>
+      <img src="/images/sponsor-app/welcome.png" alt="Welcome: sign in, add a nonprofit, give your developers a key" />
+    </Frame>
+  </Step>
+  <Step title="Choose a password">
+    Their email is already confirmed. The password needs 12 or more characters and can't be a leaked one or their name.
+
+    <Frame>
+      <img src="/images/sponsor-app/create-sign-in.png" alt="Create your sign-in" />
+    </Frame>
+  </Step>
+  <Step title="Add a second step">
+    An authenticator app. Pollen asks for its code at every sign-in. The design also offers a passkey or a text message (US numbers only, under the authenticator app); neither is built ([ADR 0016](/reference/decisions/0016-customers-sign-in-through-workos-staff-through-google-and-a-passkey)).
+
+    <Frame>
+      <img src="/images/sponsor-app/add-second-step.png" alt="Add your second step" />
+    </Frame>
+  </Step>
+</Steps>
+
+Next: [Sign in and out](/product/sponsor-app/sign-in-and-out) · [Add a nonprofit](/product/sponsor-app/add-a-nonprofit)

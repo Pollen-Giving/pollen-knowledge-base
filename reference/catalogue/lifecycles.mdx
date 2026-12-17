@@ -6,6 +6,17 @@ title: "Lifecycles"
   Synced from [`docs/generated/lifecycles.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/generated/lifecycles.md) in the pollen repo. `npm run docs:gen` writes it from the code, so change the code there: changes made here are overwritten on the next sync.
 </Note>
 
+## apiKey
+
+```mermaid
+stateDiagram-v2
+  [*] --> active
+  active --> rotated
+  active --> revoked
+  rotated --> revoked
+  revoked --> [*]
+```
+
 ## approval
 
 ```mermaid
@@ -29,6 +40,15 @@ stateDiagram-v2
   expired --> replaced
   failed --> [*]
   replaced --> [*]
+```
+
+## case
+
+```mermaid
+stateDiagram-v2
+  [*] --> open
+  open --> closed
+  closed --> [*]
 ```
 
 ## claim
@@ -134,6 +154,43 @@ stateDiagram-v2
   removed --> [*]
 ```
 
+## phoneCall
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued
+  queued --> looking_up
+  queued --> uncallable
+  queued --> cancelled
+  looking_up --> calling
+  looking_up --> uncallable
+  looking_up --> cancelled
+  calling --> placed
+  calling --> uncallable
+  placed --> ended
+  ended --> [*]
+  uncallable --> [*]
+  cancelled --> [*]
+```
+
+## phoneCode
+
+```mermaid
+stateDiagram-v2
+  [*] --> requested
+  requested --> issued
+  requested --> replaced
+  requested --> voided
+  issued --> redeemed
+  issued --> expired
+  issued --> replaced
+  issued --> voided
+  redeemed --> [*]
+  expired --> [*]
+  replaced --> [*]
+  voided --> [*]
+```
+
 ## screening
 
 ```mermaid
@@ -157,4 +214,27 @@ stateDiagram-v2
   declined --> [*]
   delivered --> [*]
   bounced --> [*]
+```
+
+## webhookEndpoint
+
+```mermaid
+stateDiagram-v2
+  [*] --> enabled
+  enabled --> disabled
+  enabled --> deleted
+  disabled --> enabled
+  disabled --> deleted
+  deleted --> [*]
+```
+
+## website scan
+
+```mermaid
+stateDiagram-v2
+  [*] --> reading
+  reading --> finished
+  reading --> not_run
+  finished --> [*]
+  not_run --> [*]
 ```
