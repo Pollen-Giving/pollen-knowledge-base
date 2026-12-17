@@ -1,0 +1,266 @@
+---
+title: "The website scan"
+---
+
+<Note>
+  Synced from [`docs/flows/website-scan.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/flows/website-scan.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+_Amended 2026-12-15: every KYN scan also searches the news for the organization (adverse media, [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)'s amendment). The search needs only the name, so it runs even when step 3 finds no domain; it is skipped with `scan: false` and never runs for a fuzzy scan. Its steps are 15–21 of [extra checks](extra-checks.md), and its result is `scan.adverseMedia`._
+
+One website scan, from the moment something asks for it to the result a sponsor, an operator and a claim read. A KYN scan feeds steps 11, 25, 31, 35 and 37a of [KYN from a sponsor's lookup](kyn-from-sponsor-lookup.md) and step 1 of the [phone-code flow](phone-code.md); a fuzzy scan never feeds a claim. The requirements are F-A34 to F-A89 in [docs/product/kyn.md](../product/kyn.md); the decisions are [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides). Terms are as in [GLOSSARY.md](/reference/glossary/index).
+
+Colours mark who acts: **Pollen**, **sponsor**, **provider** (the WebPresence adapter: Pollen's fetcher and the model that extracts facts), **operator**.
+
+```mermaid
+flowchart TD
+  classDef pollen fill:#ede9fe,stroke:#6d28d9,color:#1e1037
+  classDef sponsor fill:#dbeafe,stroke:#1d4ed8,color:#0b1b3a
+  classDef provider fill:#f1f5f9,stroke:#475569,color:#0f172a
+  classDef operator fill:#fef3c7,stroke:#b45309,color:#3a2203
+  classDef infoResult fill:#ffffff,stroke:#64748b,color:#0f172a,stroke-dasharray:4 3
+  S1["1 · Scan requested"]:::pollen
+  S2{"2 · A scan under 30 days old?"}:::pollen
+  S3{"3 · Domain on the latest return?"}:::pollen
+  S4["4 · Fetches pages and linked profiles"]:::provider
+  S5{"5 · Anything readable?"}:::pollen
+  S6["6 · Extracts facts with quotes"]:::provider
+  S7{"7 · Quote on the page?"}:::pollen
+  S8["8 · Compares with the latest return"]:::pollen
+  S9["9 · Sets the band"]:::pollen
+  S10["10 · Sets the flags"]:::pollen
+  S20["20 · Result shown"]:::infoResult
+  S13["13 · Found-contact invitation"]:::pollen
+  S23["23 · Invitation sent"]:::infoResult
+  S11{"11 · The claim reads the scan"}:::pollen
+  S12{"12 · Operator works the flag"}:::operator
+  S21["21 · Back to the main flow"]:::infoResult
+  S22["22 · Stays in Review"]:::infoResult
+  S18["18 · Not run"]:::infoResult
+  S19["19 · Unreadable"]:::infoResult
+  S14["14 · Sends a fuzzy scan"]:::sponsor
+  S15["15 · Candidates from the IRS files"]:::pollen
+  S16["16 · Fuzzy result shown"]:::infoResult
+  S17["17 · KYN request from a candidate"]:::sponsor
+  S1 --> S2
+  S2 -- "yes, and no rescan trigger: reuse it" --> S20
+  S2 -- "no" --> S3
+  S3 -- "no" --> S18
+  S3 -- "yes" --> S4
+  S4 --> S5
+  S5 -- "nothing, after 3 tries in an hour" --> S19
+  S5 -- "yes" --> S6
+  S6 --> S7
+  S7 -- "yes: kept" --> S8
+  S7 -- "no: dropped as not found" --> S8
+  S8 --> S9
+  S9 --> S10
+  S10 --> S20
+  S18 --> S20
+  S19 --> S20
+  S20 -- "request opted in to found_contact" --> S13
+  S13 --> S23
+  S20 -- "a claim reaches a step that reads it" --> S11
+  S11 -- "a flag, a conflicting address, or a contradicted number's no" --> S12
+  S11 -- "nothing to work" --> S21
+  S12 -- "confirm or correct" --> S21
+  S12 -- "can't verify" --> S22
+  S14 --> S15
+  S15 -- "reads the domain sent, compares with the best candidate's return" --> S16
+  S16 -- "sponsor picks a candidate" --> S17
+  S17 --> S1
+```
+
+## Step by step
+
+### 1 · Scan requested
+
+**Who:** Pollen
+
+A KYN scan starts when a sponsor creates a KYN request, unless the request says `scan: false`, and when a claim reaches the domain check (main flow 25) with no scan under 30 days old, whatever any sponsor chose. Each scan is for one nonprofit, on demand; nothing scans in bulk, so the requests a batch verification creates don't scan.
+
+_Source: F-A34, F-A35_
+
+### 2 · A scan under 30 days old?
+
+**Who:** Pollen
+
+A scan is reused for 30 days by any later KYN request or claim step. A sponsor's requests see only a scan their own lookup or request started or reused, or one a claim started; another sponsor's scan never moves them (F-A68, F-A70). A bounced invitation email, a returned letter, an objection, or a newer return with a changed domain or address starts a fresh one even inside the window. A fuzzy scan is never reused here.
+
+_Source: F-A52, F-A68, F-A70, F-A79, F-A88_
+
+### 3 · Domain on the latest return?
+
+**Who:** Pollen
+
+A KYN scan starts only at the website domain on the nonprofit's latest return. With none, it doesn't run (step 18). It never searches the open web for one.
+
+_Source: F-A36, F-A51_
+
+### 4 · Fetches pages and linked profiles
+
+**Who:** Provider
+
+The fetcher reads the home page, then links whose text or path says contact, about, board, give, donate or ways to give, then other links on the domain, up to 10 pages, plus up to 4 social profiles the site links to. It fetches public pages only, logged out, as an identified Pollen agent, respects robots.txt and takes at most one page a second from each host. A free RDAP lookup gives the domain's registration date.
+
+_Source: F-A37, F-A75_
+
+### 5 · Anything readable?
+
+**Who:** Pollen
+
+A site down or timing out is tried 3 times within an hour. A login or bot wall makes that source "couldn't read". A page that is mostly JavaScript, with almost no text, counts as unreadable. If nothing could be read the scan is Unreadable (step 19). A failure never holds a claim.
+
+_Source: F-A50, F-A76–F-A78_
+
+### 6 · Extracts facts with quotes
+
+**Who:** Provider
+
+The model reads the fetched text and returns facts, each with an exact quote: the address, phone numbers, emails, officers, mission, social profiles and the newest dated post. It leaves out what it can't quote. Contacts are ranked how-to-give page, contact page, other pages, then the latest return; an email is kept only if it's on the return's domain or is a generic inbox on the site. Only public page text goes to the model's provider.
+
+_Source: F-A42, F-A55, F-A87_
+
+### 7 · Quote on the page?
+
+**Who:** Pollen
+
+Code checks each quote against the fetched text, word for word. A fact whose quote isn't there is dropped and reads not found. The model being unsure never raises a flag.
+
+_Source: F-A38_
+
+### 8 · Compares with the latest return
+
+**Who:** Pollen
+
+Code, never the model, sets each fact to matches, conflicts, not found or couldn't read against the latest return. Two pages giving different addresses make the address conflict. The model's text reaches no rule.
+
+_Source: F-A39, F-A40_
+
+### 9 · Sets the band
+
+**Who:** Pollen
+
+Corroborated: the address matches, the site was read with no lapsed-domain flag, and the active-as-of date is within 12 months. Partial: some facts found, none conflicting. Conflicting: at least one fact conflicts. Unreadable: nothing could be read. There is no number, and no rule reads the band.
+
+_Source: F-A41_
+
+### 10 · Sets the flags
+
+**Who:** Pollen
+
+Flags are set on the scan itself, so they hold before any claim exists. Lapsed domain: the site is parked, for sale or about another organization, or RDAP shows the domain unregistered or registered after the latest return was filed. Dormant: the site can't be reached on any try, and the social profiles it linked to in an earlier scan show nothing newer than 12 months, judged from what that scan stored; with no earlier dated post, no flag.
+
+_Source: F-A46, F-A47_
+
+### 11 · The claim reads the scan
+
+**Who:** Pollen
+
+From rules version `kyn-2026.12.3`: the return's address on the website is evidence it is still current (main flow 35), so main flow 36 is skipped; a different address goes to main flow 36 and is a recent-change signal; a lapsed-domain flag sends the domain check to its mismatch path (main flow 27); a dormant flag goes to an operator (main flow 32); a different nonprofit number on the website is a recent-change signal, and a "no" on a call to that number goes to an operator as unclear. Officers and mission are shown only. The scan never adds a fact as evidence, passes a check or blocks.
+
+_Source: F-A43–F-A48, F-A60, F-A74, F-A89_
+
+### 12 · Operator works the flag
+
+**Who:** Operator
+
+The operator works the flag where the main flow puts it (main flow 27, 32 or 36, or phone-code flow 10), seeing every fact with its quote, URL and fetch time, and the RDAP date. They confirm the return's fact, correct it with their own independent finding (never the scan's version), or record that it can't be verified. A confirmation counts for 12 months on later claims; a correction is evidence on this claim only. On a contradicted number's "no", they record an objection only if the person who answered spoke for the nonprofit.
+
+_Source: F-A53, F-A54, F-A67, F-A89_
+
+### 13 · Found-contact invitation
+
+**Who:** Pollen
+
+A KYN request with `invite: "found_contact"` sends one invitation to the top-ranked found email on the return's domain once its scan finishes and the screening clears; phones and off-domain inboxes are skipped. With a lapsed-domain flag no operator has confirmed, or when the scan found no such email, read Unreadable or didn't run, it goes as a letter to the return's address. `found_contact` with `scan: false`, or with `emails` or `letter`, is refused when the request is made. Without the opt-in, found contacts are suggestions at main flow 11, and an email off the return's domain carries a warning. The phone code lists qualified numbers in the same ranking (phone-code flow 1).
+
+_Source: F-A49, F-A56–F-A58, F-A81–F-A83_
+
+### 14 · Searches, then sends a scan
+
+**Who:** Sponsor
+
+The sponsor finds the nonprofit with `GET /v1/nonprofits?q=`, which answers at once from the IRS files, graded exact, strong or possible, and records nothing. Once Pollen staff have turned scans on for the sponsor, it sends `POST /v1/scans` with the EIN it picked, or `{ domain, name }` for a nonprofit with no IRS record. One scan per call; 200 a day, then 429 with the reset time.
+
+_Source: F-A61, F-A64, F-A65, F-A85, F-A177–F-A179_
+
+### 15 · The scan reads a site
+
+**Who:** Pollen
+
+An EIN starts the nonprofit's KYN scan (step 1), reused for 30 days. `{ domain, name }` reads the domain sent through steps 4 to 10, compared with no return, at low trust; it is refused `on_irs_files` when the domain is on exactly one organization's latest return.
+
+_Source: F-A88, F-A160, F-A180, F-A181_
+
+### 16 · Scan result shown
+
+**Who:** Shown to sponsor
+
+`GET /v1/scans/{id}` answers the scan, and `scan.completed` fires. A `{ domain, name }` scan never feeds a claim, a found contact or a KYN request. The sponsor's record is deleted after 30 days.
+
+_Source: F-A62, F-A70, F-A85, F-A86_
+
+### 17 · KYN request by EIN
+
+**Who:** Sponsor
+
+`createKynRequest` takes the EIN the search found; its own scan starts at that EIN's return domain (step 1), or reuses one.
+
+_Source: F-A63_
+
+### 18 · Not run
+
+**Who:** End state
+
+"Not run: no website on record", with no band. The domain check takes its no-domain path (main flow 26) as before.
+
+_Source: F-A51_
+
+### 19 · Unreadable
+
+**Who:** End state
+
+The band is Unreadable and nothing on the claim changes: it takes the path it would without a scan.
+
+_Source: F-A50_
+
+### 20 · Result shown
+
+**Who:** Shown to sponsor
+
+A sponsor with a lookup of the nonprofit sees, on the lookup and the KYN request, the band, each fact with its result and source page, the active-as-of date and found contacts. The API carries it as `scan` on the KYN request, and its finishing fires `kyn_request.updated`. The claimant sees nothing.
+
+_Source: F-A66, F-A68–F-A70_
+
+### 21 · Back to the main flow
+
+**Who:** End state
+
+The claim goes on at the step that read the scan. The evidence export carries only the facts the rules read.
+
+_Source: F-A71_
+
+### 22 · Stays in Review
+
+**Who:** End state
+
+"Can't verify" keeps the claim in Review, and the sponsor sees `evidence_unclear` ([ADR 0036](/reference/decisions/0036-the-public-api-is-built-around-kyn-requests)). It is never Blocked on the scan's word.
+
+_Source: F-A80_
+
+### 23 · Invitation sent
+
+**Who:** End state
+
+The invitation goes out as main flow 12 or 13 sends it, and is never evidence.
+
+_Source: F-A56_
+
+## Decisions behind this flow
+
+- The scan corroborates or flags and never decides: a website is editable by whoever holds the domain, so it can't add a fact or stand in for an IRS record ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides)).
+- It starts only at the latest return's domain, and reads only social profiles that site links to, so a lookalike page found by a search can't get in.
+- A failure never holds a claim: an honest nonprofit with a broken or simple site loses only the shortcut.
+- A fuzzy scan's domain comes from the sponsor, who may have been sent a scam site, so it is shown only and never feeds a claim.
+- What happens to a nonprofit nobody can reach is unchanged: it follows the [phone-code flow](phone-code.md) and main flow 14–17.
