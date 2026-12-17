@@ -100,10 +100,10 @@ You can see a docs change before it is published, two ways. While you write, `np
 
 The old developer host, `developers-staging.pollengiving.com`, is removed, not redirected, and so is the site's code (ADR 0037, amended 2026-12-15; POL-304). Its Cloudflare record, its place in the staging origin-secret rule, the **Staging** Access application and the Render custom domain are removed by hand, and the repo can't show that is done. `developers.pollengiving.com` is no site and stays unassigned.
 
-The reader's "Try it" is Fern's API Explorer. They paste a `pollen_test_` key, which stays in their browser tab, and the call goes straight to `api-staging.pollengiving.com`, never through Fern. So each API allows browser calls (CORS) from its own site's origins only. `api-staging.` allows `https://docs-staging.pollengiving.com` and `https://pollen.docs.buildwithfern.com`, and prod's `api.` allows `https://docs.pollengiving.com` alone. Both lists are `explorerOrigins` in `src/api/publicApi.ts`. Any other origin is refused. The exact methods and headers are in [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key), which amends ADR 0019.
+The reader's "Try it" is Fern's API Explorer. They paste a `pollen_test_` key, which stays in their browser tab, and the call goes straight to `api-staging.pollengiving.com`, never through Fern. So each API allows browser calls (CORS) from its own site's origins only. `api-staging.` allows `https://docs-staging.pollengiving.com` and `https://pollen.docs.buildwithfern.com`, and prod's `api.` allows `https://docs.pollengiving.com` alone. Both lists are `explorerOrigins` in `src/api/publicApi.ts`. Any other origin is refused with a 403 and no CORS headers, and no response allows credentials. A key pasted into the public site is kept in the browser tab, so the pages tell readers to use a test key. The exact methods and headers are in [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key), which amends ADR 0019.
 
 <Note>
-  **What exists today.** In the repo: `fern/` (two instances), `scripts/fern.ts`, `scripts/docs-dev.ts`, the `fern.yml` and `fern-preview.yml` workflows, the redirect map and the CORS origins. Whether Fern's account, the `FERN_TOKEN` secret and the two custom domains are set up is a dashboard setting the repo can't show.
+  **What exists today.** In the repo: `fern/` (two instances), `scripts/fern.ts`, `scripts/docs-dev.ts`, the `fern.yml` and `fern-preview.yml` workflows and the CORS origins. Whether Fern's account, the `FERN_TOKEN` secret and the two custom domains are set up is a dashboard setting the repo can't show.
 </Note>
 
 ## The landing page and the other Vercel hosts
@@ -133,7 +133,7 @@ No Pollen host is on Vercel now: prod's `sponsor.` and `nonprofit.` were the las
 - [ADR 0020](/reference/decisions/0020-cloudflare-shields-every-public-host): Cloudflare in front of every public host.
 - [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine): two hosts and two services on one engine.
 - [ADR 0031](/reference/decisions/0031-developers-read-the-public-api-on-a-gated-developer-site-staff-read-the-catalogue-in-the-handbook): the developer site for the public API, the internal catalogue in the handbook.
-- [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key): the developer site on Fern (two sites), the old host's redirects, and CORS on `api-staging.` for its origins.
+- [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key): the developer site on Fern (two sites), the old host's removal, and CORS on `api-staging.` and `api.` for its origins.
 - [ADR 0032](/reference/decisions/0032-the-developer-site-is-served-by-our-own-app-not-mintlify): the developer site served by our own app, now retired.
 - [ADR 0015](/reference/decisions/0015-the-database-is-reached-only-through-a-private-link): the Private Link.
 - [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox) and [ADR 0002](/reference/decisions/0002-actions-run-serializable-and-never-call-providers): the outbox and inbox.

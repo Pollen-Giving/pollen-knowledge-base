@@ -24,7 +24,7 @@ The worker (`src/worker/main.ts`) runs two loops side by side: the outbox and in
 | `database size` | hourly | Reads the database's size and logs it as `jobs.database_size`. Past 50 GiB it ends with an alert. Prod's storage grows by itself, so the risk is runaway growth and cost, not a full disk. |
 | `irs` | daily | Downloads, archives and loads the IRS files. See [The IRS job](/engineering/jobs/irs). |
 
-The table lists the jobs that change a claim, a letter or a call. The worker also runs smaller ones, such as `rate limit hits`, `invitation volume`, `unused api keys` and `grantee files`; the runbook's [Scheduled job alerts](/reference/runbooks/scheduled-job-alerts) lists every job with its period and grace.
+The table lists the jobs that change a claim, a letter or a call. The worker also runs smaller ones, such as `rate limit hits`, `invitation volume` and `unused api keys`; the runbook's [Scheduled job alerts](/reference/runbooks/scheduled-job-alerts) gives each alerting job's period and grace.
 
 The `irs` job is only added where the worker has the archive settings. Without them it logs `jobs.irs_unconfigured` and its heartbeat goes unpinged, so Better Stack alerts.
 
