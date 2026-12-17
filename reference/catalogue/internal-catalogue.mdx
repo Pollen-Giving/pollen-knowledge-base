@@ -6766,7 +6766,7 @@ Refuses: `found_contact_needs_scan`, `invalid_params`, `no_address`, `no_invitat
 
 ### remindKynRequest
 
-Sends the invitation this KYN request sent again, the same way or another: one email or one letter. Allowed three days or more after its last send, while nobody at the nonprofit has claimed it. A request that sent no invitation, because another sponsor's invitation or the nonprofit's claim was already under way, has nothing of its own to resend.
+Sends the invitation this KYN request sent again, the same way or another: one email or one letter. Allowed three days or more after its last send, while nobody at the nonprofit has claimed it. A request that sent no invitation has nothing of its own to resend, and is refused with `not_your_invitation`: the nonprofit was already invited or claiming when it was made, isn't eligible, or its eligibility isn't settled yet.
 
 Params:
 
