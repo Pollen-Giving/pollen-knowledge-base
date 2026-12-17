@@ -6,7 +6,7 @@ description: "Person checks and bank data: what Stripe does for Pollen."
 Before Pollen pays a nonprofit, it must know that the person claiming it is real and that the bank account is the nonprofit's. ADR 0029 picks Stripe for both, each in its own product: Stripe Identity for the person check, and Stripe Financial Connections for the bank account. Stripe replaced Plaid on 2026-12-08 to ship the MVP sooner; Plaid stays only as a fallback for a gap Stripe leaves (see [Plaid](/engineering/partners/plaid)). Sanctions screening is not Stripe's: it is an OpenSanctions hosted trial limited to OFAC (see [Partners & vendors](/engineering/partners/overview)). Pollen buys the answers and keeps the job of deciding what they mean.
 
 <Note>
-  **What exists today.** Both adapters are built: `src/providers/identity/stripe.ts` for the person check and `src/providers/bankData/stripe.ts` for the bank account. Staging uses Stripe's sandbox for synthetic acceptance (POL-218 tracks it), and production uses live mode. Choosing a provider is separate from having its product enabled and from deploying it (POL-105 and POL-111).
+  **What exists today.** Both adapters are built: `src/providers/identity/stripe.ts` for the person check and `src/providers/bankData/stripe.ts` for the bank account. Staging uses Stripe's sandbox for synthetic acceptance (POL-218 tracks it), and production uses live mode: live Identity is approved for the Pollen Giving account from 2026-12-14. Each production service has its own live restricted key. The worker's key reads the verified date of birth through Stripe's recent detailed results, which last 48 hours after a check, and the customer API verifies deliveries to `www.pollengiving.com/inbox/identity`. Choosing a provider is separate from having its product enabled and from deploying it (POL-105 and POL-111).
 </Note>
 
 ## Two checks, two sessions
@@ -37,7 +37,7 @@ Financial Connections identifies the account the claimant picks, for the ownersh
 A missing product never relaxes a check: where Stripe can't supply evidence, the check stays open.
 
 <Info>
-  Not written down yet: Stripe's contract and price. Stripe's test mode only simulates the outcome, so a sandbox run proves the integration and the evidence binding, not a real document or selfie pass. A real pass needs live Identity and a consenting person.
+  Not written down yet: Stripe's contract and price. Stripe's test mode only simulates the outcome, so a sandbox run proves the integration and the evidence binding, not a real document or selfie pass. A real pass needs live Identity and a consenting person. Live Identity is now approved for production, but a real pass on production, and a redelivered event that adds no second identity, are not yet shown (POL-383 tracks both).
 </Info>
 
 ## What this means for your work

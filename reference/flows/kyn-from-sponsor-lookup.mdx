@@ -137,7 +137,7 @@ flowchart TD
   K11pa -- "not corroborated" --> K11
   K11p -- "no" --> K11
   K12p -- "redeemed" --> K13
-  K12p -- "can't be called, or the sponsor sends the letter" --> K11
+  K12p -- "can't be called, or the sponsor or an operator sends the letter" --> K11
   K10 -- "yes" --> K11p
   K10 -- "no" --> K13
   K11 -- "yes" --> K12
@@ -238,7 +238,7 @@ The sponsor sees the reasons, each with its source and date. No invitation is se
 
 **Who:** Sponsor
 
-The sponsor sees the address on record and the officers’ names and titles. Pollen checks that the nonprofit’s clearance and separate eligibility still permit sending. One admin or grants member approves a single destination for this invitation. Choose either one postal address, which the sponsor can correct, or one email address for its contact at the nonprofit. The contact can be someone other than an officer. Officer emails need a source (POL-100).
+The sponsor sees the address on record and the officers’ names and titles. Pollen checks that the nonprofit’s clearance and separate eligibility still permit sending. One admin or grants member approves a single destination for this invitation. Choose either one postal address, which the sponsor can correct, or one email address for its contact at the nonprofit. The contact can be someone other than an officer. Officer emails need a source (POL-100); emails on the nonprofit's own domain found by the website scan are one (F-A55). Creating the KYN request starts a [website scan](website-scan.md): the sponsor sees the contacts it found, ranked, as suggestions, with a warning on an email off the return's domain, and can opt in to inviting the top one (F-A34, F-A49, F-A56, F-A81).
 
 _Source: POL-100_
 
@@ -350,7 +350,7 @@ _Source: Paul's review · Glossary: Evidence_
 
 **Who:** Claimant
 
-The claimant proves control of the website domain listed on the nonprofit's latest return in one of two ways: clicking a link sent to a mailbox on that domain, or adding a DNS record Pollen gives them. A DNS record is the stronger proof, since it shows control of the domain itself. A mailbox shows access to an inbox on that domain, not employment.
+The claimant proves control of the website domain listed on the nonprofit's latest return in one of two ways: clicking a link sent to a mailbox on that domain, or adding a DNS record Pollen gives them. A DNS record is the stronger proof, since it shows control of the domain itself. A mailbox shows access to an inbox on that domain, not employment. A [website scan](website-scan.md)'s lapsed-domain flag (the site parked, for sale or about another organization, or the domain unregistered or registered after the return was filed) sends this check to step 27 (F-A46).
 
 _Source: Decision tree step 5_
 
@@ -398,7 +398,7 @@ _Source: Decision tree step 7a_
 
 **Who:** Pollen
 
-Pollen looks for one person claiming many unrelated nonprofits, the same account used across EINs, a filing gap of 2+ years, suspect amended returns, and several recent changes of address, domain, account, filer or preparer. A colleague trying to start KYN at the same nonprofit is handled at step 19. That attempt alone triggers no conflict finding and leaves the existing claim intact.
+Pollen looks for one person claiming many unrelated nonprofits, the same account used across EINs, a filing gap of 2+ years, suspect amended returns, and several recent changes of address, domain, account, filer or preparer, including an address or number on the website that differs from the return, and a website scan's dormant flag (F-A45, F-A47, F-A60). A colleague trying to start KYN at the same nonprofit is handled at step 19. That attempt alone triggers no conflict finding and leaves the existing claim intact.
 
 _Source: Decision tree step 8 · ADR 0028_
 
@@ -438,7 +438,7 @@ _Source: [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number
 
 **Who:** Pollen
 
-A qualified address is the organization's own address, independently found in a record at least 12 months old, with evidence it's still current: a street address or an exact PO box. For an organization less than 12 months old, an IRS letter sent to that address (a CP 575 or determination letter) counts as the record. A recent or unclear address, a virtual mailbox, a registered agent, or an officer's personal address doesn't qualify on its own.
+A qualified address is the organization's own address, independently found in a record at least 12 months old, with evidence it's still current: a street address or an exact PO box. For an organization less than 12 months old, an IRS letter sent to that address (a CP 575 or determination letter) counts as the record. A recent or unclear address, a virtual mailbox, a registered agent, or an officer's personal address doesn't qualify on its own. The address found on the nonprofit's own website by a [website scan](website-scan.md) is evidence it's still current, and step 36 isn't needed; a different address there goes to step 36 (F-A44, F-A45).
 
 _Source: Decision tree step 11_
 
@@ -470,7 +470,7 @@ _Source: Decision tree step 12_
 
 **Who:** Claimant
 
-The claimant picks a qualified number, shown masked with its source, and Pollen calls it as the [phone-code flow](phone-code.md) sets out: in the nonprofit's business hours, after a line-type lookup, and a mobile only when the claimant vouches that its user agreed to the call. Nothing is sent by text. On a yes, the agent reads a 6-digit code twice, and whoever answered passes it to the claimant. A no is an objection. Only the claimant can redeem the code, in their session, for that EIN and account, within 24 hours. If none of its numbers can be called the letter posts (step 35); if calls go unanswered for 3 working days, the sponsor can send it, and an operator can post it for a nonprofit that can't take voice calls. The first code redeemed counts and voids the other.
+The claimant picks a qualified number, shown masked with its source and listed in the website scan's ranking (F-A58), and Pollen calls it as the [phone-code flow](phone-code.md) sets out: on working days, 9am–5pm in the nonprofit's time zone, at most 3 calls a day, after a line-type lookup, and a mobile only when the claimant vouches that its user agreed to the call. Nothing is sent by text. On a yes, the agent reads a 6-digit code twice, and whoever answered passes it to the claimant. A no is an objection, unless the website shows a different number for the nonprofit, when it goes to an operator as unclear (F-A89). Only the claimant can redeem the code, in their session, for that EIN and account, within 24 hours. If none of its numbers can be called the letter posts (step 35); if no code is redeemed 3 working days after the first call, the sponsor can send it, on the KYN request or through the API, and an operator can post it for a nonprofit that can't take voice calls. The first code redeemed counts and voids the other. A decision that rests on a phone code records the phone route, and the sponsor sees `byPhone`.
 
 _Source: [ADR 0039](/reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence); F-A26–F-A31_
 
@@ -530,6 +530,7 @@ Any sponsor that has looked a nonprofit up sees its stage while the invitation a
 
 ## Decisions behind this flow
 
+- A [website scan](website-scan.md) of the nonprofit's own site starts with the KYN request. It can show the address is still current (step 35), flag a lapsed domain (step 25) or a dormant nonprofit (step 31), rank found contacts (step 11) and qualified numbers (step 37a); it never adds a fact as evidence, passes a check or blocks ([ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides), F-A34–F-A89). Its claim effects start with rules version `kyn-2026.12.3`.
 - A sponsor’s lookup or invitation creates no claim. A person at an invited nonprofit opens the single active claim for its EIN across all sponsors. The original claimant resumes it. Other colleagues coordinate internally, and sponsors see only the progress their lookup permits ([ADR 0028](/reference/decisions/0028-one-active-kyn-claim-per-nonprofit-across-sponsors)).
 - POL-217 (#62) implements the screening reuse rule. When the worker exhausts its configured attempts (eight by default), an operator reviews the lookup or claim. A candidate goes straight to review. The operator may request a fresh screen or record a supported finding. An unclear record alone never establishes ineligibility. The sponsor sees the operator’s conclusion and sponsor-facing reason. An IRS exemption classification other than 501(c)(3) makes the nonprofit ineligible. A lookup waits while nonprofit screening is pending, unless another check already makes the nonprofit Not eligible. It reports Eligible, Not eligible or Unclear with reasons, sources and dates, and the nonprofit's address and officers. The sponsor selects one contact per invitation and chooses either a letter or an email. Officer emails need a source (POL-100).
 - The invitation is never evidence. The claim follows the KYN decision tree: identity, officer role, an email on the nonprofit's own domain, ownership of the exact bank account, and a connection to the real organization, through the account's history, a phone code or a mailed code.
