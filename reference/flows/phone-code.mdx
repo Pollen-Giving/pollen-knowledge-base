@@ -61,6 +61,7 @@ flowchart TD
   P7 -- "delivered: code read twice (or dropped after it)" --> P9
   P7 -- "unclear or off-script" --> P10
   P7 -- "no" --> P11
+  P7 -- "no, on a number the website contradicts" --> P10
   P7 -- "don't call again" --> P20
   P8 -- "one retry, 2+ hours later" --> P4
   P8 -- "the claimant asks again" --> P1
@@ -87,7 +88,7 @@ flowchart TD
 
 **Who:** Claimant
 
-Once the claimant's identity has passed and the account is connected, they see the claim's qualified numbers, masked to the last four digits, each with its source (whose line, form and tax year), and pick one. A mobile is called only if they also tick the vouching sentence (step 3); the box shows for every number, because the line type isn't known until the call. A number found only on the latest return is offered once an operator corroborates it (main flow 36a). A preparer's number, the claimant's own officer line and a number matching any phone on the claimant's Pollen account are never offered. The numbers are read from the archived e-filed returns when the claim opens, for this nonprofit alone; until they are read, or if they can't be, the claim takes the letter. The claimant can't pick the letter. If a code from an earlier call is live, the claimant is warned that a new call cancels it.
+Once the claimant's identity has passed and the account is connected, they see the claim's qualified numbers, masked to the last four digits, each with its source (whose line, form and tax year), listed in the website scan's ranking: a number also on the how-to-give page first, then the contact page, other pages, then the return alone (F-A58); with a lapsed-domain flag no operator has confirmed, in the order they'd have without a scan. A number found only on the website is never offered (F-A59). They pick one. A mobile is called only if they also tick the vouching sentence (step 3); the box shows for every number, because the line type isn't known until the call. A number found only on the latest return is offered once an operator corroborates it (main flow 36a). A preparer's number, the claimant's own officer line and a number matching any phone on the claimant's Pollen account are never offered. The numbers are read from the archived e-filed returns when the claim opens, for this nonprofit alone; until they are read, or if they can't be, the claim takes the letter. The claimant can't pick the letter. If a code from an earlier call is live, the claimant is warned that a new call cancels it.
 
 _Source: F-A22–F-A26, F-A31_
 
@@ -135,7 +136,7 @@ _Source: F-A27, F-A33_
 
 **Who:** The person who answers
 
-The model only sorts the answer: delivered (confirmed, and the code read twice), denied, no answer (voicemail included), unclear, or "don't call again". A line that drops before the code has been read twice counts as no answer; after it, as delivered; after a "no", as denied. "Don't call again" stops every later call to that number (step 20). Delivery issues the code, valid for 24 hours, and cancels the claim's other queued calls. The recording and transcript are sealed as protected data, and the provider's copy is deleted.
+The model only sorts the answer: delivered (confirmed, and the code read twice), denied, no answer (voicemail included), unclear, or "don't call again". A line that drops before the code has been read twice counts as no answer; after it, as delivered; after a "no", as denied. A "no" on a number the website scan contradicts is sorted unclear instead (F-A89), unless the scan has a lapsed-domain flag no operator has confirmed. "Don't call again" stops every later call to that number (step 20). Delivery issues the code, valid for 24 hours, and cancels the claim's other queued calls. The recording and transcript are sealed as protected data, and the provider's copy is deleted.
 
 _Source: F-A28, F-A29, F-A33_
 
@@ -159,7 +160,7 @@ _Source: F-A27, F-A31_
 
 **Who:** Operator
 
-An unclear or off-script call waits for an operator, who listens to the recording and reads the transcript through the logged function. On a clear yes, Pollen calls again at the next opening, outside the day's cap: only a redeemed code is evidence. A clear no is an objection. Meanwhile the claimant's screen says Pollen is checking the call.
+An unclear or off-script call waits for an operator, who listens to the recording and reads the transcript through the logged function. On a clear yes, Pollen calls again at the next opening, outside the day's cap: only a redeemed code is evidence. A clear no is an objection, except on a number the website scan contradicts: there it is an objection only if the person who answered spoke for the nonprofit, and otherwise the number is set aside (F-A89). Meanwhile the claimant's screen says Pollen is checking the call.
 
 _Source: F-A28, F-A33_
 
@@ -167,7 +168,7 @@ _Source: F-A28, F-A33_
 
 **Who:** End state
 
-A "no" is an objection, as the letter's objection code is. It voids both codes, cancels queued calls and stops the claim until an operator finds it unfounded (main flow 43 if confirmed).
+A "no" is an objection, as the letter's objection code is, except on a number the website scan contradicts (step 10, F-A89). It voids both codes, cancels queued calls and stops the claim until an operator finds it unfounded (main flow 43 if confirmed).
 
 _Source: F-A28_
 
