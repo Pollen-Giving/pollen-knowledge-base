@@ -227,3 +227,14 @@ stateDiagram-v2
   disabled --> deleted
   deleted --> [*]
 ```
+
+## website scan
+
+```mermaid
+stateDiagram-v2
+  [*] --> reading
+  reading --> finished
+  reading --> not_run
+  finished --> [*]
+  not_run --> [*]
+```

@@ -1,0 +1,20 @@
+---
+title: "Posting real letters on prod"
+---
+
+<Note>
+  Synced from [`docs/runbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#posting-real-letters-on-prod) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+Prod's mail provider is `live`: Lob's Live mode, which prints and posts every letter (POL-379). The prod worker sends only once both `POLLEN_LOB_LIVE_API_KEY` (a `live_…` secret key, never `live_pub_…`) and `POLLEN_LOB_LIVE_FROM_ADDRESS_ID` (the return address's `adr_…` ID, made in Live) are set; with neither, invitation and mailed-code letters wait as pending, and with one alone the worker refuses to start. A test key is refused there, as staging refuses a live one. Both modes send the same request (`src/providers/mail/lob.ts`), so staging's Test letters prove its shape.
+
+**What the Lob account needs before the first letter.** Use a Lob account of prod's own, not staging's: US address strictness is one setting per account, staging's Test letters need Relaxed, and prod needs Normal (below).
+
+1. Verify the account's email and add a payment method (a card, 3% fee, or a verified ACH account). Live requests fail without one.
+2. Buy Lob Credits, and turn on automatic reload below a threshold. Lob still accepts a letter it can't pay for, answers 200, and holds it unsent on a **funding hold** until credits arrive: Pollen sees an accepted letter that never moves. Each one-page black-and-white First Class letter costs about $1.07 on the Developer plan (up to 500 a month).
+3. Create the return address in **Live** (Address Book), at an address where someone opens returned mail: an undeliverable letter comes back there with its code inside. Copy its `adr_…` ID to `POLLEN_LOB_LIVE_FROM_ADDRESS_ID`. A Test address ID doesn't work in Live.
+4. Set **US address strictness** to **Normal** (Account Settings). A Live key runs every address through Lob's CASS verification and NCOA. Under Normal, an address Lob can't deliver to is refused with 422 `failed_deliverability_strictness`, which Pollen records as an address the mail provider declined. Under Relaxed it would be printed, charged and returned. Lob may standardise the address or forward it to a newer one (`recipient_moved`); Pollen keeps only the letter ID, so Lob's corrections never make an address qualified ([ADR 0029](/reference/decisions/0029-providers-for-identity-bank-data-sanctions-and-delivery)).
+5. Copy the **live** secret key to `POLLEN_LOB_LIVE_API_KEY` on `pollen-worker-prod`.
+6. Add a **live** webhook at `https://www.pollengiving.com/inbox/mail` for `letter.in_transit`, `letter.delivered` and `letter.returned_to_sender`, and set its signing secret as `POLLEN_LOB_LIVE_WEBHOOK_SECRET` on `pollen-api-prod`. The Developer plan allows one live webhook endpoint. Without the secret, `/inbox/mail` isn't served and tracking events don't arrive; letters still go out. (`letter.mailed` is Enterprise-only.) Any other letter event it is sent is acknowledged with 204 and not kept. Tracking beyond what the claim needs is a separate issue.
+
+New accounts have about a 4-hour cancellation window: a letter can be cancelled in Lob's dashboard until then, and isn't charged. After a deploy that sets the keys, send one letter to a Pollen address and check the printed piece. Sources: the research in POL-338.
