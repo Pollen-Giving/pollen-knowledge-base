@@ -31,6 +31,10 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`addSponsor`](#addsponsor) | operator | no | no | no | internal |
 | [`setSponsorRail`](#setsponsorrail) | operator | operator | yes | yes | internal |
 | [`setSponsorApiAccess`](#setsponsorapiaccess) | operator | no | yes | yes | internal |
+| [`setSponsorFuzzyScans`](#setsponsorfuzzyscans) | operator | no | yes | yes | internal |
+| [`enableExtraCheck`](#enableextracheck) | operator | no | yes | yes | internal |
+| [`disableExtraCheck`](#disableextracheck) | operator | no | yes | yes | internal |
+| [`createFuzzyScan`](#createfuzzyscan) | sponsor admin, grants | no | no | no | `POST /v1/scans` (`createScan`) |
 | [`sendTestEmail`](#sendtestemail) | operator | no | no | no | internal |
 | [`recordTestEmailAnswer`](#recordtestemailanswer) | provider | no | no | no | internal |
 | [`recordTestEmailDelivery`](#recordtestemaildelivery) | provider | no | no | no | internal |
@@ -94,11 +98,18 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`reencryptVerifiedIdentity`](#reencryptverifiedidentity) | job | no | no | no | internal |
 | [`requestScreening`](#requestscreening) | operator; job | no | no | no | internal |
 | [`recordScreening`](#recordscreening) | provider | no | no | no | internal |
+| [`decideClaimAfterRescreen`](#decideclaimafterrescreen) | provider | no | no | no | internal |
 | [`requestWebsiteScan`](#requestwebsitescan) | operator; job | no | no | no | internal |
 | [`startQueuedWebsiteScan`](#startqueuedwebsitescan) | provider | no | no | no | internal |
+| [`startStrandedScan`](#startstrandedscan) | job | no | no | no | internal |
 | [`recordSiteReading`](#recordsitereading) | provider | no | no | no | internal |
 | [`retrySiteReading`](#retrysitereading) | job | no | no | no | internal |
+| [`judgeNeverRead`](#judgeneverread) | job | no | no | no | internal |
+| [`recordAdverseMediaQuery`](#recordadversemediaquery) | provider | no | no | no | internal |
+| [`retryAdverseMediaQuery`](#retryadversemediaquery) | job | no | no | no | internal |
+| [`recordAdverseMediaFinding`](#recordadversemediafinding) | operator | no | no | yes | internal |
 | [`reviewScanFlag`](#reviewscanflag) | operator | no | yes | yes | internal |
+| [`eraseScanReviewNote`](#erasescanreviewnote) | operator | no | yes | yes | internal |
 | [`recordIrsRelease`](#recordirsrelease) | job | no | no | no | internal |
 | [`loadOrganizationRecords`](#loadorganizationrecords) | job | no | no | no | internal |
 | [`finishIrsRelease`](#finishirsrelease) | job | no | no | no | internal |
@@ -135,6 +146,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`recordPhoneCodeIssued`](#recordphonecodeissued) | provider | no | no | no | internal |
 | [`placePhoneCall`](#placephonecall) | job | no | no | no | internal |
 | [`recordNumberType`](#recordnumbertype) | provider | no | no | no | internal |
+| [`recordScanPhones`](#recordscanphones) | provider | no | no | no | internal |
+| [`recordScanNumberType`](#recordscannumbertype) | provider | no | no | no | internal |
 | [`recordPhoneCallPlaced`](#recordphonecallplaced) | provider | no | no | no | internal |
 | [`recordPhoneCallOutcome`](#recordphonecalloutcome) | provider | no | no | no | internal |
 | [`recordPhoneCallRecord`](#recordphonecallrecord) | provider | no | no | no | internal |
@@ -147,6 +160,8 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`sendKynLetter`](#sendkynletter) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/letters` (`createKynRequestLetter`) |
 | [`recordLetterSent`](#recordlettersent) | provider | no | no | no | internal |
 | [`markLetterStalled`](#markletterstalled) | job | no | no | no | internal |
+| [`createGrantCheck`](#creategrantcheck) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/grant-checks` (`createKynRequestGrantCheck`) |
+| [`settleGrantCheck`](#settlegrantcheck) | job | no | no | no | internal |
 | [`recordIncomingCall`](#recordincomingcall) | provider | no | no | no | internal |
 | [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
 | [`recordMailedCodeDelivery`](#recordmailedcodedelivery) | provider | no | no | no | internal |
@@ -160,6 +175,7 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`requestBatchVerification`](#requestbatchverification) | sponsor admin, grants | no | yes | yes | internal |
 | [`startLookupScreening`](#startlookupscreening) | provider | no | no | no | internal |
 | [`reconcileOrganization`](#reconcileorganization) | operator | no | yes | yes | internal |
+| [`prohibitOrganizationScreening`](#prohibitorganizationscreening) | operator | operator | yes | yes | internal |
 | [`sendInvitation`](#sendinvitation) | sponsor admin, grants | no | no | no | internal |
 | [`remindInvitation`](#remindinvitation) | sponsor admin, grants | no | no | no | internal |
 | [`recordInvitationDelivery`](#recordinvitationdelivery) | provider | no | no | no | internal |
@@ -222,7 +238,9 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`lookupBatch`](#lookupbatch) | no | internal |
 | [`lookupBatchOfFile`](#lookupbatchoffile) | no | internal |
 | [`findNonprofits`](#findnonprofits) | no | internal |
+| [`searchNonprofits`](#searchnonprofits) | no | `GET /v1/nonprofits` (`searchNonprofits`) |
 | [`kynRequest`](#kynrequest) | no | `GET /v1/kyn-requests/{id}` (`getKynRequest`) |
+| [`grantCheck`](#grantcheck) | no | `GET /v1/kyn-requests/{id}/grant-checks/{checkId}` (`getKynRequestGrantCheck`) |
 | [`kynRequests`](#kynrequests) | no | `GET /v1/kyn-requests` (`listKynRequests`) |
 | [`kynHistory`](#kynhistory) | no | internal |
 | [`webhookEndpoint`](#webhookendpoint) | no | `GET /v1/webhook-endpoints/{id}` (`getWebhookEndpoint`) |
@@ -232,7 +250,9 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`sponsorWebhookDeliveries`](#sponsorwebhookdeliveries) | no | internal |
 | [`sanctionsScreening`](#sanctionsscreening) | no | internal |
 | [`websiteScan`](#websitescan) | no | internal |
+| [`fuzzyScan`](#fuzzyscan) | no | `GET /v1/scans/{id}` (`getScan`) |
 | [`claimsToReview`](#claimstoreview) | no | internal |
+| [`adverseMediaHitsToWork`](#adversemediahitstowork) | no | internal |
 | [`claimantName`](#claimantname) | yes | internal |
 | [`claimHistory`](#claimhistory) | no | internal |
 | [`claimNotes`](#claimnotes) | no | internal |
@@ -726,6 +746,482 @@ Answer:
 ```
 
 Refuses: `api_access_unchanged`, `no_such_sponsor`, and the engine's own refusals.
+
+### setSponsorFuzzyScans
+
+An operator turns a sponsor's fuzzy scans on or off (F-A64). Off, its `POST /v1/scans` is refused with 403; its scans already made stay readable until they are deleted.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+  enabled: boolean
+}
+```
+
+Answer:
+
+```
+{
+  sponsorId: string (uuid)
+  fuzzyScans: boolean
+}
+```
+
+Refuses: `fuzzy_scans_unchanged`, `no_such_sponsor`, and the engine's own refusals.
+
+### enableExtraCheck
+
+An operator turns an extra check on for a sponsor (F-A91): the impermissible-benefit check or adverse media. Every extra check is off until staff turn it on. Its KYN requests then show the check in `extraChecks`, beside the lane, which it never changes.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+  kind: "grant_check"
+}
+```
+
+Answer:
+
+```
+{
+  sponsorId: string (uuid)
+  kind: "grant_check"
+  enabled: boolean
+}
+```
+
+Refuses: `extra_check_already_on`, `no_such_sponsor`, and the engine's own refusals.
+
+### disableExtraCheck
+
+An operator turns an extra check off for a sponsor (F-A93). New runs are refused with `extra_check_not_enabled`; a run already going finishes, and the sponsor's past results stay visible on its KYN requests.
+
+Params:
+
+```
+{
+  sponsorId: string (uuid)
+  kind: "grant_check"
+}
+```
+
+Answer:
+
+```
+{
+  sponsorId: string (uuid)
+  kind: "grant_check"
+  enabled: boolean
+}
+```
+
+Refuses: `extra_check_already_off`, `no_such_sponsor`, and the engine's own refusals.
+
+### createFuzzyScan
+
+Starts a nonprofit's full scan. Send its EIN, as `GET /v1/nonprofits?q=` finds it: Pollen reads the website on its latest tax return and searches the news for it, as a KYN request's scan does, and reuses a scan from the last 30 days. For a nonprofit with no IRS record, such as a church, a new organization or a fiscally sponsored project, send `{ domain, name }` instead: Pollen reads that site, and the scan reads `trust: "low"` with `domain.source: "sponsor"`. Such a scan never corroborates anything and is never used for a KYN request, and its news search isn't built yet. A domain on exactly one organization's latest return is refused `on_irs_files`, naming its EIN: scan that instead. The answer is `running`; `scan.completed` fires once the site is judged, and `GET /v1/scans/{id}` reads the result. A scan never verifies anything: to verify a nonprofit, make a KYN request. Off until Pollen turns it on for you; at most 200 a day, test keys included, then 429 until midnight UTC. Your scan record is deleted after 30 days.
+
+Params:
+
+```
+{
+  ein?: string
+  domain?: string
+  name?: string
+  fresh?: true
+}
+```
+
+Answer:
+
+```
+{
+  id?: string (uuid)
+  status: "not_run" | "running" | "in_review" | "done"
+  notRunReason?: "scan_off" | "test_mode" | "not_started"
+  next?: {
+    action: "wait" | "none"
+    sentence: string
+    retryAfter?: integer
+    waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
+  }
+  nonprofit?: {
+    ein: string
+    name: string
+  }
+  trust?: "standard" | "low"
+  eligibility?: {
+    status: "running"
+  } | {
+    status: "done"
+    result: "eligible" | "not_eligible" | "unclear"
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+    lookup: {
+      id: string (uuid)
+      lookedUpAt: string (date-time)
+    }
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
+  sanctions?: {
+    status: "running"
+  } | {
+    status: "done"
+    result: "clear" | "under_review"
+    screenedAt: string (date-time)
+    source: "opensanctions"
+    lists: "default"
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  } | {
+    status: "unavailable"
+    reason: "screening_unavailable" | "before_sections"
+    sentence: string
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
+  website?: {
+    status: "running"
+  } | {
+    status: "done"
+    domain: {
+      name: string | null
+      source: "return" | "sponsor"
+      status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+      redirectsTo: string | null
+    }
+    pages: {
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+      fetchedAt: string (date-time) | null
+      result: "read" | "couldnt_read"
+      redirectsTo: string | null
+    }[]
+    contacts: {
+      emails: {
+        value: string
+        url: string
+        quote: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        warning: "off_domain" | null
+      }[]
+      phones: {
+        value: string
+        url: string
+        quote: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        warning: "off_domain" | null
+      }[]
+      addresses: {
+        value: string
+        url: string
+        quote: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        warning: "off_domain" | null
+      }[]
+    }
+    facts: {
+      kind: "mission" | "social_profile" | "dated_post"
+      value: string | null
+      postedOn: string (date) | null
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+      fetchedAt: string (date-time) | null
+    }[]
+    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    activeAsOf: string (date) | null
+    readAt: string (date-time) | null
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  }
+  officers?: {
+    status: "running"
+  } | {
+    status: "done"
+    taxPeriodEnd: string | null
+    readAt: string (date-time)
+    people: {
+      name: string
+      result: "matches_return" | "on_site_only" | "on_return_only"
+      returnTitle: string | null
+      siteTitle: string | null
+      url: string | null
+    }[]
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  } | {
+    status: "not_applicable"
+    reason: "no_site"
+    sentence: string
+  } | {
+    status: "unavailable"
+    reason: "site_unreadable"
+    sentence: string
+  }
+  contactability?: {
+    status: "running"
+  } | {
+    status: "done"
+    phone: ({
+      evidence: {
+        id: string | null
+        source: "irs_master_file" | "irs_return" | "website"
+        kind: "address" | "phone" | "email"
+        value: string
+        url: string | null
+        quote: string | null
+        observedAt: string | null
+        detail: string | null
+      }[]
+      chosenBecause: string
+      value: string | null
+      lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+      callable: "yes" | "after_vouching" | "no"
+      notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+      qualified: "yes" | "latest_only" | "no"
+      claimantLineExcluded: false
+      source: "return"
+      taxPeriodEnd: string
+      checkedAt: string (date-time) | null
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: string
+      sentence: string
+    }) | null
+    mail: ({
+      evidence: {
+        id: string | null
+        source: "irs_master_file" | "irs_return" | "website"
+        kind: "address" | "phone" | "email"
+        value: string
+        url: string | null
+        quote: string | null
+        observedAt: string | null
+        detail: string | null
+      }[]
+      chosenBecause: string
+      value: {
+        line1: string
+        line2: string | null
+        city: string
+        state: string
+        zip: string
+      } | null
+      qualified: boolean
+      poBox: boolean
+      corroborated: "website" | null
+      source: "master_file" | "return" | null
+      taxPeriodEnd: string | null
+      firstSeen: string | null
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: string
+      sentence: string
+    }) | null
+    email: ({
+      evidence: {
+        id: string | null
+        source: "irs_master_file" | "irs_return" | "website"
+        kind: "address" | "phone" | "email"
+        value: string
+        url: string | null
+        quote: string | null
+        observedAt: string | null
+        detail: string | null
+      }[]
+      chosenBecause: string
+      value: string | null
+      onOwnDomain: boolean | null
+      source: "website"
+      url: string | null
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: string
+      sentence: string
+    }) | null
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
+  adverseMedia?: {
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    searchedAt: string (date-time) | null
+    searches: integer | null
+    searched: {
+      name: string
+      city: string | null
+      state: string | null
+    } | null
+    reason: string | null
+    sentence: string | null
+    sentiment: {
+      result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
+      articles: integer
+      source: "model"
+      basis: "neutral" | "neutral_and_adverse"
+      searched: {
+        name: string
+        city: string | null
+        state: string | null
+      }
+      reviewed: boolean
+      reason: "no_coverage" | null
+      sentence: string | null
+    } | null
+    hits: {
+      category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+      publisher: string
+      source: "model"
+      publishedOn: string (date) | null
+      url: string
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[] | null
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
+  activity?: {
+    status: "running"
+  } | {
+    status: "done"
+    lastKnownAt: string (date) | null
+    signals: {
+      source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+      kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+      date: string (date)
+      url: string | null
+    }[]
+    checked: {
+      source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+      outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+      reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
+      checkedAt: string (date-time) | null
+    }[]
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  }
+  summary?: {
+    eligibility: "eligible" | "not_eligible" | "unclear" | null
+    sanctions: "clear" | "under_review" | null
+    website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    adverseMedia: "pending" | "clear" | "flagged" | null
+    adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+    mailingAddress: string | null
+    lastActiveAt: string | null
+    attention: {
+      code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+      section: "eligibility" | "sanctions" | "website" | "adverse_media"
+      observations: string[]
+    }[]
+  }
+  requestedAt?: string (date-time)
+}
+```
+
+Refuses: `daily_scan_limit`, `fresh_needs_test_key`, `fuzzy_scans_off`, `no_match`, `on_irs_files`, and the engine's own refusals.
 
 ### sendTestEmail
 
@@ -2471,6 +2967,38 @@ Answer:
 
 Refuses: `no_such_screening`, `not_allowed`, `screening_already_recorded`, `screening_subject_mismatch`, `screening_without_result`, and the engine's own refusals.
 
+### decideClaimAfterRescreen
+
+As Pollen, once two operators confirmed a prohibited match on a nonprofit with an open claim (F-A99, F-A10): decides the claim again, even a Verified one, so it is Blocked.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  lane: "Verified" | "Review" | "Blocked" | null
+}
+```
+
+Refuses: only with the engine's own refusals.
+
 ### requestWebsiteScan
 
 Scans a nonprofit's website, at the domain on its latest return, or reuses its scan from the last 30 days (F-A52). With no website on the return, the scan doesn't run (F-A51).
@@ -2527,6 +3055,29 @@ Answer:
 
 Refuses: only with the engine's own refusals.
 
+### startStrandedScan
+
+As the website scans job, starts the KYN scan under a sponsor's scan row settled on a nonprofit whose scan never started (no KYN scan linked and no scanWebsite pending): held for that row's sponsor and linked to the row, as startQueuedWebsiteScan does.
+
+Params:
+
+```
+{
+  scanId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  scanId: string (uuid)
+  state: "reading" | "finished" | "not_run"
+}
+```
+
+Refuses: `no_such_scan`, `scan_not_stranded`, and the engine's own refusals.
+
 ### recordSiteReading
 
 Records one read of a scan's website: an unreachable try, to be tried again (F-A76), or what code makes of the pages, each kept fact's result, the band, the active-as-of date and the flags (F-A38–F-A47).
@@ -2556,12 +3107,17 @@ Params:
         fetchedAt: string (date-time)
         kind: "read"
         text: string
+        times?: {
+          text: string
+          date: string
+        }[]
       } | {
         url: string
         role: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
         fetchedAt: string (date-time)
         kind: "couldnt_read"
         reason: "login_wall" | "bot_wall" | "robots" | "empty_javascript" | "not_html" | "too_large" | "off_site_redirect" | "not_found" | "unreachable" | "private_address"
+        redirectsTo?: string
       })[]
       facts: {
         kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post" | "site_status"
@@ -2574,13 +3130,45 @@ Params:
       registration: {
         kind: "registered"
         registeredAt: string (date-time)
+        lastChangedAt?: string (date-time)
       } | {
         kind: "unregistered"
       } | {
         kind: "unknown"
       }
+      siteDates?: {
+        sitemap: {
+          outcome: "found" | "nothing" | "blocked"
+          url?: string
+          date?: string
+          checkedAt: string (date-time)
+        }
+        feed: {
+          outcome: "found" | "nothing" | "blocked"
+          url?: string
+          date?: string
+          checkedAt: string (date-time)
+        }
+      }
     }
     phoneIndexes: (string | null)[]
+    mode?: "fake" | "sandbox" | "live"
+    activity?: {
+      certificates?: {
+        outcome: "found" | "nothing" | "blocked"
+        checkedAt: string (date-time)
+        issuedAt?: string (date-time)
+        url?: string
+      }
+      archive?: {
+        outcome: "found" | "nothing" | "blocked"
+        checkedAt: string (date-time)
+        capturedAt?: string (date-time)
+        captureUrl?: string
+        changedAt?: string (date-time)
+        changeUrl?: string
+      }
+    }
   }
 }
 ```
@@ -2620,9 +3208,148 @@ Answer:
 
 Refuses: `no_such_scan`, `scan_not_due`, and the engine's own refusals.
 
+### judgeNeverRead
+
+Judges a scan Unreadable, never_read, once its read can no longer arrive: dead-lettered or settled with no reading and no try due, or still pending after 24 hours (F-A50). Its requests stop reading running, and a found contact waiting on it goes by letter (F-A83).
+
+Params:
+
+```
+{
+  scanId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  scanId: string (uuid)
+}
+```
+
+Refuses: `no_such_scan`, `scan_not_due`, and the engine's own refusals.
+
+### recordAdverseMediaQuery
+
+Records the answer to an adverse-media search: the hits whose URL the search itself returned (F-A111), each waiting for an operator, or a try the model couldn't answer. The third such try within the hour ends the search `unavailable`, never `clear` (F-A115). Each request that holds the scan moves (F-A70).
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    outcome: "answered"
+    hits: {
+      url: string
+      publisher: string
+      publishedOn?: string
+      category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other" | "not_adverse"
+      sentiment?: "positive" | "neutral" | "negative"
+    }[]
+    webQueries: integer
+    mode?: "fake" | "sandbox" | "live"
+    searched: {
+      name: string
+      city?: string
+      state?: string
+    }
+    tone?: {
+      positive: integer
+      neutral: integer
+      negative: integer
+      searches: integer
+      articles: {
+        url: string
+        publisher: string
+        publishedOn?: string
+        sentiment: "positive" | "neutral" | "negative"
+      }[]
+    }
+  } | {
+    outcome: "unavailable"
+    code: string
+  }
+}
+```
+
+Answer:
+
+```
+{
+  queryId: string (uuid)
+  state: "asking" | "answered" | "unavailable"
+  tries: integer
+}
+```
+
+Refuses: `adverse_media_query_recorded`, `adverse_media_query_without_answer`, `no_such_adverse_media_query`, `not_allowed`, and the engine's own refusals.
+
+### retryAdverseMediaQuery
+
+The adverse-media job asks again for a search whose last try the model couldn't answer, once its wait is over (F-A115): three tries within an hour.
+
+Params:
+
+```
+{
+  queryId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  queryId: string (uuid)
+}
+```
+
+Refuses: `adverse_media_query_not_due`, `no_such_adverse_media_query`, and the engine's own refusals.
+
+### recordAdverseMediaFinding
+
+An operator works an adverse-media hit (F-A112): having opened its link, relevant, with a category, or not relevant. Once every hit of the search is worked, each request that holds its scan reads `flagged` under `scan.adverseMedia`, with the relevant hits' category, date and URL, or `clear` (F-A113). A finding can be recorded again, to correct it: `replacing` names the finding the operator saw (null for the first), and if another operator has recorded one since, it's refused with `finding_changed`, so no one overwrites a finding they never saw.
+
+Params:
+
+```
+{
+  hitId: string (uuid)
+  finding: "relevant" | "not_relevant"
+  category?: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+  replacing: "relevant" | "not_relevant" | null
+}
+```
+
+Answer:
+
+```
+{
+  hitId: string (uuid)
+  finding: "relevant" | "not_relevant"
+  status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+}
+```
+
+Refuses: `category_not_allowed`, `category_required`, `finding_changed`, `no_such_adverse_media_hit`, and the engine's own refusals.
+
 ### reviewScanFlag
 
-An operator records their finding on a flag the website scan raised on a claim: confirm the latest return's fact, correct it with their own independent finding (a corrected address is their corroborated current address), or record that it can't be verified, which keeps the claim in Review. A confirmation counts for 12 months on later claims.
+An operator records their finding on a flag the website scan raised on a claim: confirm the latest return's fact, correct it with their own independent finding and its sources (a corrected address also gives their corroborated current address; a dormant site takes no correction), or record that it can't be verified, which keeps the claim in Review. A confirmation counts for 12 months on later claims; a correction counts on this claim only.
 
 Params:
 
@@ -2631,6 +3358,8 @@ Params:
   claimId: string (uuid)
   flag: "address" | "phone" | "domain" | "dormant"
   finding: "confirmed" | "corrected" | "cant_verify"
+  note?: string
+  sources?: string[]
   address?: {
     line1: string
     line2?: string
@@ -2650,7 +3379,30 @@ Answer:
 }
 ```
 
-Refuses: `address_only_when_correcting_the_address`, `claim_not_open`, `no_such_claim`, `no_such_scan_flag`, and the engine's own refusals.
+Refuses: `address_only_when_correcting_the_address`, `claim_not_open`, `correction_needs_a_note_and_sources`, `dormant_takes_no_correction`, `no_such_claim`, `no_such_scan_flag`, `note_only_when_correcting`, and the engine's own refusals.
+
+### eraseScanReviewNote
+
+An operator erases what was written with a correction of a website scan's flag: the note and its sources, found by the scan review they explain. They give one of a few fixed reasons. It may be done at any time, whatever the claim's state, because personal data mustn't wait to be erased. The correction stands: the scan review's finding is evidence and is never edited, and the erasure keeps who, when and why.
+
+Params:
+
+```
+{
+  evidenceId: string (uuid)
+  because: "names_a_person" | "asked_to_erase" | "written_in_error"
+}
+```
+
+Answer:
+
+```
+{
+  noteId: string (uuid)
+}
+```
+
+Refuses: `already_erased`, `no_such_note`, and the engine's own refusals.
 
 ### recordIrsRelease
 
@@ -3794,6 +4546,86 @@ Answer:
 
 Refuses: `no_such_phone_call`, `phone_only`, and the engine's own refusals.
 
+### recordScanPhones
+
+Records the nonprofit's own number the worker read off its latest e-filed return for a KYN scan, sealed: never the signing officer's ([ADR 0042](/reference/decisions/0042-each-piece-of-a-kyn-request-has-its-own-endpoint)). Says whether it matches a preparer's number, and which older returns carry it, then asks the phone provider what kind of line it is unless it is the preparer's. With the latest return not loaded, or not read, records none. An answer repeated changes nothing.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    taxPeriodEnd: string | null
+    number?: {
+      sealed: string (base64)
+      index: string
+      lastFour: string
+      keyVersion: integer
+    }
+    preparer: boolean
+    otherFilings: (string | null)[]
+  }
+}
+```
+
+Answer:
+
+```
+{
+  scanId: string (uuid)
+  number: boolean
+}
+```
+
+Refuses: `no_such_scan`, and the engine's own refusals.
+
+### recordScanNumberType
+
+Records what kind of line a KYN scan's number is, as the phone provider said ([ADR 0042](/reference/decisions/0042-each-piece-of-a-kyn-request-has-its-own-endpoint)): or that it couldn't say, or didn't answer. Rings no one, and decides nothing.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile"
+  }
+}
+```
+
+Answer:
+
+```
+{
+  scanId: string (uuid)
+  lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+}
+```
+
+Refuses: `no_such_scan`, `phone_only`, and the engine's own refusals.
+
 ### recordPhoneCallPlaced
 
 Records that the phone provider took a call, keeping its reference. A number the provider can't dial makes the call uncallable, and when none of the claim's numbers can be called, the letter posts.
@@ -4124,7 +4956,7 @@ Answer:
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
       since: string (date-time)
-    }[]
+    }[] | null
     reasons: {
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -4159,31 +4991,426 @@ Answer:
     sentAt: string (date-time) | null
   } | null
   scan: {
-    status: "not_run" | "running" | "done"
-    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    scannedAt: string (date-time) | null
-    facts: {
-      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      value: string | null
-      title: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
-    contacts: {
-      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      value: string | null
-      title: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
-    activeAsOf: string (date) | null
+    id?: string (uuid)
+    status: "not_run" | "running" | "in_review" | "done"
+    notRunReason?: "scan_off" | "test_mode" | "not_started"
+    next?: {
+      action: "wait" | "none"
+      sentence: string
+      retryAfter?: integer
+      waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
+    }
+    nonprofit?: {
+      ein: string
+      name: string
+    }
+    trust?: "standard" | "low"
+    eligibility?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "eligible" | "not_eligible" | "unclear"
+      reasons: {
+        check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+        result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+        sentence: string
+        source?: string
+        releasedAt?: string
+      }[]
+      finding: {
+        outcome: "eligible" | "not_eligible"
+        sentence: string
+        at: string
+      } | null
+      lookup: {
+        id: string (uuid)
+        lookedUpAt: string (date-time)
+      }
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    sanctions?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "clear" | "under_review"
+      screenedAt: string (date-time)
+      source: "opensanctions"
+      lists: "default"
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "unavailable"
+      reason: "screening_unavailable" | "before_sections"
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    website?: {
+      status: "running"
+    } | {
+      status: "done"
+      domain: {
+        name: string | null
+        source: "return" | "sponsor"
+        status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+        redirectsTo: string | null
+      }
+      pages: {
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+        fetchedAt: string (date-time) | null
+        result: "read" | "couldnt_read"
+        redirectsTo: string | null
+      }[]
+      contacts: {
+        emails: {
+          value: string
+          url: string
+          quote: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        phones: {
+          value: string
+          url: string
+          quote: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        addresses: {
+          value: string
+          url: string
+          quote: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+      }
+      facts: {
+        kind: "mission" | "social_profile" | "dated_post"
+        value: string | null
+        postedOn: string (date) | null
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        fetchedAt: string (date-time) | null
+      }[]
+      band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      activeAsOf: string (date) | null
+      readAt: string (date-time) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    }
+    officers?: {
+      status: "running"
+    } | {
+      status: "done"
+      taxPeriodEnd: string | null
+      readAt: string (date-time)
+      people: {
+        name: string
+        result: "matches_return" | "on_site_only" | "on_return_only"
+        returnTitle: string | null
+        siteTitle: string | null
+        url: string | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_site"
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: "site_unreadable"
+      sentence: string
+    }
+    contactability?: {
+      status: "running"
+    } | {
+      status: "done"
+      phone: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
+        value: string | null
+        lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+        callable: "yes" | "after_vouching" | "no"
+        notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+        qualified: "yes" | "latest_only" | "no"
+        claimantLineExcluded: false
+        source: "return"
+        taxPeriodEnd: string
+        checkedAt: string (date-time) | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      mail: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
+        value: {
+          line1: string
+          line2: string | null
+          city: string
+          state: string
+          zip: string
+        } | null
+        qualified: boolean
+        poBox: boolean
+        corroborated: "website" | null
+        source: "master_file" | "return" | null
+        taxPeriodEnd: string | null
+        firstSeen: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      email: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
+        value: string | null
+        onOwnDomain: boolean | null
+        source: "website"
+        url: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    adverseMedia?: {
+      status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      searchedAt: string (date-time) | null
+      searches: integer | null
+      searched: {
+        name: string
+        city: string | null
+        state: string | null
+      } | null
+      reason: string | null
+      sentence: string | null
+      sentiment: {
+        result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
+        articles: integer
+        source: "model"
+        basis: "neutral" | "neutral_and_adverse"
+        searched: {
+          name: string
+          city: string | null
+          state: string | null
+        }
+        reviewed: boolean
+        reason: "no_coverage" | null
+        sentence: string | null
+      } | null
+      hits: {
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publisher: string
+        source: "model"
+        publishedOn: string (date) | null
+        url: string
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[] | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    activity?: {
+      status: "running"
+    } | {
+      status: "done"
+      lastKnownAt: string (date) | null
+      signals: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+        date: string (date)
+        url: string | null
+      }[]
+      checked: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+        reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
+        checkedAt: string (date-time) | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    }
+    summary?: {
+      eligibility: "eligible" | "not_eligible" | "unclear" | null
+      sanctions: "clear" | "under_review" | null
+      website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      adverseMedia: "pending" | "clear" | "flagged" | null
+      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+      mailingAddress: string | null
+      lastActiveAt: string | null
+      attention: {
+        code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+        section: "eligibility" | "sanctions" | "website" | "adverse_media"
+        observations: string[]
+      }[]
+    }
+    requestedAt?: string (date-time)
   }
+  screening: {
+    status: "running" | "done" | "unavailable"
+    screenedAt: string (date-time) | null
+  }
+  extraChecks: {
+    kind: "grant_check"
+    enabled: boolean
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    ranAt: string (date-time) | null
+    detail: ({
+      id: string (uuid)
+      status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+      amount: integer
+      metadata: { [key: string]: string }
+      checkedAgainst: {
+        form: string | null
+        taxPeriodEnd: string | null
+        scannedAt: string (date-time) | null
+      }
+      findings: ({
+        type: "name"
+        strength: "match" | "possible_match"
+        title: string | null
+        source: "return" | "website"
+        form?: string
+        taxPeriodEnd?: string
+        url?: string
+      } | {
+        type: "purpose"
+        category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+        phrase: string | null
+      } | {
+        type: "news"
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publishedOn: string (date) | null
+        url: string
+      })[]
+      createdAt: string (date-time)
+      finishedAt: string (date-time) | null
+    } | null) | null
+  }[]
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -4248,6 +5475,81 @@ Answer:
 ```
 
 Refuses: `job_only`, `no_such_claim`, and the engine's own refusals.
+
+### createGrantCheck
+
+Checks one grant before you make it ([ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)): whether anyone who recommended it is a person at the nonprofit, on its latest tax return (officers, directors, trustees and key employees; a 990-N's principal officer) or on its own website as Pollen's latest finished scan read it; whether its purpose reads as a benefit to the donor or as politics; and whether the news about the organization has anything an operator found relevant. Send 1 to 20 people. The names are compared at once and never stored. It answers with the check, `running` until the news search and the purpose screen have answered; finishing fires `kyn_request.updated`. Any finding makes it `flagged`, and the grant is your decision. Off until Pollen turns it on for you.
+
+Params:
+
+```
+{
+  id: string (uuid)
+  amount: integer
+  metadata?: { [key: string]: string }
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+  amount: integer
+  metadata: { [key: string]: string }
+  checkedAgainst: {
+    form: string | null
+    taxPeriodEnd: string | null
+    scannedAt: string (date-time) | null
+  }
+  findings: ({
+    type: "name"
+    strength: "match" | "possible_match"
+    title: string | null
+    source: "return" | "website"
+    form?: string
+    taxPeriodEnd?: string
+    url?: string
+  } | {
+    type: "purpose"
+    category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+    phrase: string | null
+  } | {
+    type: "news"
+    category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+    publishedOn: string (date) | null
+    url: string
+  })[]
+  createdAt: string (date-time)
+  finishedAt: string (date-time) | null
+}
+```
+
+Refuses: `extra_check_not_enabled`, `name_not_comparable`, `no_people_sent`, `no_such_kyn_request`, `too_many_people`, and the engine's own refusals.
+
+### settleGrantCheck
+
+As Pollen, by the grant checks job: reads where a grant check's news search and purpose screen stand, and gives the check its status: running until both have answered, then flagged, in_review, unavailable or clear ([ADR 0041](/reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen)). Changes nothing when its status and findings are the same.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+  changed: boolean
+}
+```
+
+Refuses: `no_such_grant_check`, and the engine's own refusals.
 
 ### recordIncomingCall
 
@@ -4527,7 +5829,7 @@ Answer:
     name: string
     title?: string
     principal?: boolean
-  }[]
+  }[] | null
   lookup: {
     id: string (uuid)
     lookedUpAt: string (date-time)
@@ -4640,7 +5942,7 @@ Refuses: `no_such_lookup`, and the engine's own refusals.
 
 ### reconcileOrganization
 
-An operator works out an unclear lookup's entity and status (step 9): eligible or not eligible, with what they found, which the sponsor sees.
+An operator works out an unclear lookup's entity and status (step 9): eligible or not eligible, with what they found, which the sponsor sees. A prohibited match on a nonprofit with an open claim takes two operators: prohibitOrganizationScreening.
 
 Params:
 
@@ -4673,7 +5975,44 @@ Answer:
 }
 ```
 
-Refuses: `conflicting_finding`, `invalid_candidate_review`, `lookup_not_unclear`, `no_such_lookup`, `sanctions_evidence_required`, `sanctions_unresolved`, `screening_finding_required`, `screening_not_flagged`, and the engine's own refusals.
+Refuses: `conflicting_finding`, `invalid_candidate_review`, `lookup_not_unclear`, `no_such_lookup`, `not_a_prohibition`, `prohibition_needs_two_operators`, `sanctions_evidence_required`, `sanctions_unresolved`, `screening_finding_required`, `screening_not_flagged`, and the engine's own refusals.
+
+### prohibitOrganizationScreening
+
+Two operators confirm a prohibited sanctions match on an unclear lookup whose nonprofit has an open claim (F-A10, F-A99): one proposes it and another approves it. The nonprofit is not eligible, and its claim is Blocked.
+
+Params:
+
+```
+{
+  lookupId: string (uuid)
+  outcome: "eligible" | "not eligible" | "not_eligible"
+  sanctionsFinding?: "cleared" | "prohibited"
+  candidateReviews?: {
+    candidateId: string
+    sourceReference: string
+    rationale: string
+  }[]
+  sanctionsEvidence?: {
+    candidateId: string
+    dataset: "us_ofac_sdn" | "us_ofac_cons"
+    designationId: string
+    sourceRecordId: string
+  }
+  sentence: string
+}
+```
+
+Answer:
+
+```
+{
+  lookupId: string (uuid)
+  answer: "eligible" | "not eligible"
+}
+```
+
+Refuses: `conflicting_finding`, `invalid_candidate_review`, `lookup_not_unclear`, `no_such_lookup`, `not_a_prohibition`, `prohibition_needs_two_operators`, `sanctions_evidence_required`, `sanctions_unresolved`, `screening_finding_required`, `screening_not_flagged`, and the engine's own refusals.
 
 ### sendInvitation
 
@@ -4909,6 +6248,7 @@ Params:
   emails?: string (email)[]
   metadata?: { [key: string]: string }
   scan?: boolean
+  invite?: "found_contact"
 }
 ```
 
@@ -4961,7 +6301,7 @@ Answer:
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
       since: string (date-time)
-    }[]
+    }[] | null
     reasons: {
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -4996,42 +6336,437 @@ Answer:
     sentAt: string (date-time) | null
   } | null
   scan: {
-    status: "not_run" | "running" | "done"
-    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    scannedAt: string (date-time) | null
-    facts: {
-      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      value: string | null
-      title: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
-    contacts: {
-      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      value: string | null
-      title: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
-    activeAsOf: string (date) | null
+    id?: string (uuid)
+    status: "not_run" | "running" | "in_review" | "done"
+    notRunReason?: "scan_off" | "test_mode" | "not_started"
+    next?: {
+      action: "wait" | "none"
+      sentence: string
+      retryAfter?: integer
+      waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
+    }
+    nonprofit?: {
+      ein: string
+      name: string
+    }
+    trust?: "standard" | "low"
+    eligibility?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "eligible" | "not_eligible" | "unclear"
+      reasons: {
+        check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+        result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+        sentence: string
+        source?: string
+        releasedAt?: string
+      }[]
+      finding: {
+        outcome: "eligible" | "not_eligible"
+        sentence: string
+        at: string
+      } | null
+      lookup: {
+        id: string (uuid)
+        lookedUpAt: string (date-time)
+      }
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    sanctions?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "clear" | "under_review"
+      screenedAt: string (date-time)
+      source: "opensanctions"
+      lists: "default"
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "unavailable"
+      reason: "screening_unavailable" | "before_sections"
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    website?: {
+      status: "running"
+    } | {
+      status: "done"
+      domain: {
+        name: string | null
+        source: "return" | "sponsor"
+        status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+        redirectsTo: string | null
+      }
+      pages: {
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+        fetchedAt: string (date-time) | null
+        result: "read" | "couldnt_read"
+        redirectsTo: string | null
+      }[]
+      contacts: {
+        emails: {
+          value: string
+          url: string
+          quote: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        phones: {
+          value: string
+          url: string
+          quote: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        addresses: {
+          value: string
+          url: string
+          quote: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+      }
+      facts: {
+        kind: "mission" | "social_profile" | "dated_post"
+        value: string | null
+        postedOn: string (date) | null
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        fetchedAt: string (date-time) | null
+      }[]
+      band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      activeAsOf: string (date) | null
+      readAt: string (date-time) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    }
+    officers?: {
+      status: "running"
+    } | {
+      status: "done"
+      taxPeriodEnd: string | null
+      readAt: string (date-time)
+      people: {
+        name: string
+        result: "matches_return" | "on_site_only" | "on_return_only"
+        returnTitle: string | null
+        siteTitle: string | null
+        url: string | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_site"
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: "site_unreadable"
+      sentence: string
+    }
+    contactability?: {
+      status: "running"
+    } | {
+      status: "done"
+      phone: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
+        value: string | null
+        lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+        callable: "yes" | "after_vouching" | "no"
+        notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+        qualified: "yes" | "latest_only" | "no"
+        claimantLineExcluded: false
+        source: "return"
+        taxPeriodEnd: string
+        checkedAt: string (date-time) | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      mail: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
+        value: {
+          line1: string
+          line2: string | null
+          city: string
+          state: string
+          zip: string
+        } | null
+        qualified: boolean
+        poBox: boolean
+        corroborated: "website" | null
+        source: "master_file" | "return" | null
+        taxPeriodEnd: string | null
+        firstSeen: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      email: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
+        value: string | null
+        onOwnDomain: boolean | null
+        source: "website"
+        url: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    adverseMedia?: {
+      status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      searchedAt: string (date-time) | null
+      searches: integer | null
+      searched: {
+        name: string
+        city: string | null
+        state: string | null
+      } | null
+      reason: string | null
+      sentence: string | null
+      sentiment: {
+        result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
+        articles: integer
+        source: "model"
+        basis: "neutral" | "neutral_and_adverse"
+        searched: {
+          name: string
+          city: string | null
+          state: string | null
+        }
+        reviewed: boolean
+        reason: "no_coverage" | null
+        sentence: string | null
+      } | null
+      hits: {
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publisher: string
+        source: "model"
+        publishedOn: string (date) | null
+        url: string
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[] | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    activity?: {
+      status: "running"
+    } | {
+      status: "done"
+      lastKnownAt: string (date) | null
+      signals: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+        date: string (date)
+        url: string | null
+      }[]
+      checked: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+        reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
+        checkedAt: string (date-time) | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    }
+    summary?: {
+      eligibility: "eligible" | "not_eligible" | "unclear" | null
+      sanctions: "clear" | "under_review" | null
+      website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      adverseMedia: "pending" | "clear" | "flagged" | null
+      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+      mailingAddress: string | null
+      lastActiveAt: string | null
+      attention: {
+        code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+        section: "eligibility" | "sanctions" | "website" | "adverse_media"
+        observations: string[]
+      }[]
+    }
+    requestedAt?: string (date-time)
   }
+  screening: {
+    status: "running" | "done" | "unavailable"
+    screenedAt: string (date-time) | null
+  }
+  extraChecks: {
+    kind: "grant_check"
+    enabled: boolean
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    ranAt: string (date-time) | null
+    detail: ({
+      id: string (uuid)
+      status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+      amount: integer
+      metadata: { [key: string]: string }
+      checkedAgainst: {
+        form: string | null
+        taxPeriodEnd: string | null
+        scannedAt: string (date-time) | null
+      }
+      findings: ({
+        type: "name"
+        strength: "match" | "possible_match"
+        title: string | null
+        source: "return" | "website"
+        form?: string
+        taxPeriodEnd?: string
+        url?: string
+      } | {
+        type: "purpose"
+        category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+        phrase: string | null
+      } | {
+        type: "news"
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publishedOn: string (date) | null
+        url: string
+      })[]
+      createdAt: string (date-time)
+      finishedAt: string (date-time) | null
+    } | null) | null
+  }[]
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
 }
 ```
 
-Refuses: `no_address`, `no_invitation_method`, `no_such_ein`, and the engine's own refusals.
+Refuses: `found_contact_needs_scan`, `invalid_params`, `no_address`, `no_invitation_method`, `no_such_ein`, and the engine's own refusals.
 
 ### remindKynRequest
 
-Sends the invitation this KYN request sent again, the same way or another: one email or one letter. Allowed three days or more after its last send, while nobody at the nonprofit has claimed it. A request that sent no invitation, because another sponsor's invitation or the nonprofit's claim was already under way, has nothing of its own to resend.
+Sends the invitation this KYN request sent again, the same way or another: one email or one letter. Allowed three days or more after its last send, while nobody at the nonprofit has claimed it. A request that sent no invitation has nothing of its own to resend, and is refused with `not_your_invitation`: the nonprofit was already invited or claiming when it was made, isn't eligible, or its eligibility isn't settled yet.
 
 Params:
 
@@ -5100,7 +6835,7 @@ Answer:
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
       since: string (date-time)
-    }[]
+    }[] | null
     reasons: {
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -5135,31 +6870,426 @@ Answer:
     sentAt: string (date-time) | null
   } | null
   scan: {
-    status: "not_run" | "running" | "done"
-    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    scannedAt: string (date-time) | null
-    facts: {
-      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      value: string | null
-      title: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
-    contacts: {
-      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      value: string | null
-      title: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
-    activeAsOf: string (date) | null
+    id?: string (uuid)
+    status: "not_run" | "running" | "in_review" | "done"
+    notRunReason?: "scan_off" | "test_mode" | "not_started"
+    next?: {
+      action: "wait" | "none"
+      sentence: string
+      retryAfter?: integer
+      waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
+    }
+    nonprofit?: {
+      ein: string
+      name: string
+    }
+    trust?: "standard" | "low"
+    eligibility?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "eligible" | "not_eligible" | "unclear"
+      reasons: {
+        check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+        result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+        sentence: string
+        source?: string
+        releasedAt?: string
+      }[]
+      finding: {
+        outcome: "eligible" | "not_eligible"
+        sentence: string
+        at: string
+      } | null
+      lookup: {
+        id: string (uuid)
+        lookedUpAt: string (date-time)
+      }
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    sanctions?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "clear" | "under_review"
+      screenedAt: string (date-time)
+      source: "opensanctions"
+      lists: "default"
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "unavailable"
+      reason: "screening_unavailable" | "before_sections"
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    website?: {
+      status: "running"
+    } | {
+      status: "done"
+      domain: {
+        name: string | null
+        source: "return" | "sponsor"
+        status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+        redirectsTo: string | null
+      }
+      pages: {
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+        fetchedAt: string (date-time) | null
+        result: "read" | "couldnt_read"
+        redirectsTo: string | null
+      }[]
+      contacts: {
+        emails: {
+          value: string
+          url: string
+          quote: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        phones: {
+          value: string
+          url: string
+          quote: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        addresses: {
+          value: string
+          url: string
+          quote: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+      }
+      facts: {
+        kind: "mission" | "social_profile" | "dated_post"
+        value: string | null
+        postedOn: string (date) | null
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        fetchedAt: string (date-time) | null
+      }[]
+      band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      activeAsOf: string (date) | null
+      readAt: string (date-time) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    }
+    officers?: {
+      status: "running"
+    } | {
+      status: "done"
+      taxPeriodEnd: string | null
+      readAt: string (date-time)
+      people: {
+        name: string
+        result: "matches_return" | "on_site_only" | "on_return_only"
+        returnTitle: string | null
+        siteTitle: string | null
+        url: string | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_site"
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: "site_unreadable"
+      sentence: string
+    }
+    contactability?: {
+      status: "running"
+    } | {
+      status: "done"
+      phone: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
+        value: string | null
+        lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+        callable: "yes" | "after_vouching" | "no"
+        notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+        qualified: "yes" | "latest_only" | "no"
+        claimantLineExcluded: false
+        source: "return"
+        taxPeriodEnd: string
+        checkedAt: string (date-time) | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      mail: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
+        value: {
+          line1: string
+          line2: string | null
+          city: string
+          state: string
+          zip: string
+        } | null
+        qualified: boolean
+        poBox: boolean
+        corroborated: "website" | null
+        source: "master_file" | "return" | null
+        taxPeriodEnd: string | null
+        firstSeen: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      email: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
+        value: string | null
+        onOwnDomain: boolean | null
+        source: "website"
+        url: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    adverseMedia?: {
+      status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      searchedAt: string (date-time) | null
+      searches: integer | null
+      searched: {
+        name: string
+        city: string | null
+        state: string | null
+      } | null
+      reason: string | null
+      sentence: string | null
+      sentiment: {
+        result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
+        articles: integer
+        source: "model"
+        basis: "neutral" | "neutral_and_adverse"
+        searched: {
+          name: string
+          city: string | null
+          state: string | null
+        }
+        reviewed: boolean
+        reason: "no_coverage" | null
+        sentence: string | null
+      } | null
+      hits: {
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publisher: string
+        source: "model"
+        publishedOn: string (date) | null
+        url: string
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[] | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    activity?: {
+      status: "running"
+    } | {
+      status: "done"
+      lastKnownAt: string (date) | null
+      signals: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+        date: string (date)
+        url: string | null
+      }[]
+      checked: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+        reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
+        checkedAt: string (date-time) | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    }
+    summary?: {
+      eligibility: "eligible" | "not_eligible" | "unclear" | null
+      sanctions: "clear" | "under_review" | null
+      website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      adverseMedia: "pending" | "clear" | "flagged" | null
+      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+      mailingAddress: string | null
+      lastActiveAt: string | null
+      attention: {
+        code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+        section: "eligibility" | "sanctions" | "website" | "adverse_media"
+        observations: string[]
+      }[]
+    }
+    requestedAt?: string (date-time)
   }
+  screening: {
+    status: "running" | "done" | "unavailable"
+    screenedAt: string (date-time) | null
+  }
+  extraChecks: {
+    kind: "grant_check"
+    enabled: boolean
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    ranAt: string (date-time) | null
+    detail: ({
+      id: string (uuid)
+      status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+      amount: integer
+      metadata: { [key: string]: string }
+      checkedAgainst: {
+        form: string | null
+        taxPeriodEnd: string | null
+        scannedAt: string (date-time) | null
+      }
+      findings: ({
+        type: "name"
+        strength: "match" | "possible_match"
+        title: string | null
+        source: "return" | "website"
+        form?: string
+        taxPeriodEnd?: string
+        url?: string
+      } | {
+        type: "purpose"
+        category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+        phrase: string | null
+      } | {
+        type: "news"
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publishedOn: string (date) | null
+        url: string
+      })[]
+      createdAt: string (date-time)
+      finishedAt: string (date-time) | null
+    } | null) | null
+  }[]
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -5436,6 +7566,7 @@ Answer:
 ```
 {
   nonprofit: {
+    id: string (uuid)
     name: string
     ein: string
   }
@@ -5564,7 +7695,7 @@ Refuses: `no_such_request`, and the engine's own refusals.
 
 ### sponsor
 
-One sponsor: its name, its rail, whether Pollen has turned on its API access and since when, when it was added, and the name of the operator who added it.
+One sponsor: its name, its rail, whether Pollen has turned on its API access and since when, whether it has turned on its fuzzy scans and since when, which extra checks it has turned on, since when and by which operator, when it was added, and the name of the operator who added it.
 
 Params:
 
@@ -5583,6 +7714,13 @@ Answer:
   rail: "pull" | "push"
   apiAccess: boolean
   apiAccessSince: string (date-time) | null
+  fuzzyScans: boolean
+  fuzzyScansSince: string (date-time) | null
+  extraChecks: {
+    kind: "grant_check"
+    since: string (date-time)
+    enabledBy: string | null
+  }[]
   addedAt: string (date-time)
   addedBy: string | null
 }
@@ -6165,7 +8303,7 @@ Answer:
       taxYear: string | null
     }[]
     status: "qualified" | "needs corroboration" | "not offered"
-    why?: "preparer" | "claimant's own line" | "officer match pending"
+    why?: "preparer" | "claimant's own line" | "officer match pending" | "set aside"
   }[]
 }
 ```
@@ -6321,7 +8459,7 @@ Answer:
     name: string
     title?: string
     principal?: boolean
-  }[]
+  }[] | null
   invitations: {
     id: string (uuid)
     state: string
@@ -6386,7 +8524,7 @@ Answer:
     name: string
     title?: string
     principal?: boolean
-  }[]
+  }[] | null
   lookup: {
     id: string (uuid)
     lookedUpAt: string (date-time)
@@ -6525,7 +8663,7 @@ Answer:
     name: string
     title?: string
     principal?: boolean
-  }[]
+  }[] | null
   invitations: {
     id: string (uuid)
     state: string
@@ -6577,7 +8715,7 @@ Answer:
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
       since: string (date-time)
-    }[]
+    }[] | null
     reasons: {
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -6710,7 +8848,7 @@ Answer:
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
       since: string (date-time)
-    }[]
+    }[] | null
     reasons: {
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -6896,6 +9034,39 @@ Answer:
 
 Refuses: `no_such_sponsor`, and the engine's own refusals.
 
+### searchNonprofits
+
+Finds nonprofits on the IRS files at once, by EIN or by name, best first: up to 8, each with its EIN, name, city and state, how strongly it matches (`exact`, `strong` or `possible`) and what its IRS records alone say of its eligibility. Pass the EIN you pick to `POST /v1/scans` or `POST /v1/kyn-requests`. A `city` or `state` narrows a name, and answers faster. It records nothing (no lookup, no screening) and costs nothing beyond your reads budget. At most 120 a minute and 1,500 an hour per key, then 429 with `Retry-After`. A test key searches the same IRS files.
+
+Params:
+
+```
+{
+  q: string
+  city?: string
+  state?: string
+}
+```
+
+Answer:
+
+```
+{
+  data: {
+    ein: string
+    name: string
+    city: string | null
+    state: string | null
+    match: "exact" | "strong" | "possible"
+    matched: ("ein" | "name" | "domain" | "address" | "city" | "state")[]
+    eligibility: "eligible" | "not_eligible" | "unclear"
+  }[]
+  more: boolean
+}
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
 ### kynRequest
 
 A KYN request: the nonprofit's eligibility (from public records, as your latest lookup of it says) and its verification (whether it can be paid: pay only when `verification.status` is `verified`), with whose move it is, each check since when, the invitation this request sent, and your metadata. Reading it never records anything or starts a screening.
@@ -6958,7 +9129,7 @@ Answer:
       name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
       outcome: "passed" | "requires_review" | "awaiting_result"
       since: string (date-time)
-    }[]
+    }[] | null
     reasons: {
       check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
       code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -6993,31 +9164,426 @@ Answer:
     sentAt: string (date-time) | null
   } | null
   scan: {
-    status: "not_run" | "running" | "done"
-    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-    scannedAt: string (date-time) | null
-    facts: {
-      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      value: string | null
-      title: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
-    contacts: {
-      kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-      result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-      value: string | null
-      title: string | null
-      postedOn: string (date) | null
-      url: string
-      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-      fetchedAt: string (date-time) | null
-    }[]
-    activeAsOf: string (date) | null
+    id?: string (uuid)
+    status: "not_run" | "running" | "in_review" | "done"
+    notRunReason?: "scan_off" | "test_mode" | "not_started"
+    next?: {
+      action: "wait" | "none"
+      sentence: string
+      retryAfter?: integer
+      waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
+    }
+    nonprofit?: {
+      ein: string
+      name: string
+    }
+    trust?: "standard" | "low"
+    eligibility?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "eligible" | "not_eligible" | "unclear"
+      reasons: {
+        check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+        result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+        sentence: string
+        source?: string
+        releasedAt?: string
+      }[]
+      finding: {
+        outcome: "eligible" | "not_eligible"
+        sentence: string
+        at: string
+      } | null
+      lookup: {
+        id: string (uuid)
+        lookedUpAt: string (date-time)
+      }
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    sanctions?: {
+      status: "running"
+    } | {
+      status: "done"
+      result: "clear" | "under_review"
+      screenedAt: string (date-time)
+      source: "opensanctions"
+      lists: "default"
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "unavailable"
+      reason: "screening_unavailable" | "before_sections"
+      sentence: string
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    website?: {
+      status: "running"
+    } | {
+      status: "done"
+      domain: {
+        name: string | null
+        source: "return" | "sponsor"
+        status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+        redirectsTo: string | null
+      }
+      pages: {
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+        fetchedAt: string (date-time) | null
+        result: "read" | "couldnt_read"
+        redirectsTo: string | null
+      }[]
+      contacts: {
+        emails: {
+          value: string
+          url: string
+          quote: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        phones: {
+          value: string
+          url: string
+          quote: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+        addresses: {
+          value: string
+          url: string
+          quote: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+          warning: "off_domain" | null
+        }[]
+      }
+      facts: {
+        kind: "mission" | "social_profile" | "dated_post"
+        value: string | null
+        postedOn: string (date) | null
+        url: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        fetchedAt: string (date-time) | null
+      }[]
+      band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      activeAsOf: string (date) | null
+      readAt: string (date-time) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    }
+    officers?: {
+      status: "running"
+    } | {
+      status: "done"
+      taxPeriodEnd: string | null
+      readAt: string (date-time)
+      people: {
+        name: string
+        result: "matches_return" | "on_site_only" | "on_return_only"
+        returnTitle: string | null
+        siteTitle: string | null
+        url: string | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_site"
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: "site_unreadable"
+      sentence: string
+    }
+    contactability?: {
+      status: "running"
+    } | {
+      status: "done"
+      phone: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
+        value: string | null
+        lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+        callable: "yes" | "after_vouching" | "no"
+        notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+        qualified: "yes" | "latest_only" | "no"
+        claimantLineExcluded: false
+        source: "return"
+        taxPeriodEnd: string
+        checkedAt: string (date-time) | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      mail: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
+        value: {
+          line1: string
+          line2: string | null
+          city: string
+          state: string
+          zip: string
+        } | null
+        qualified: boolean
+        poBox: boolean
+        corroborated: "website" | null
+        source: "master_file" | "return" | null
+        taxPeriodEnd: string | null
+        firstSeen: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      email: ({
+        evidence: {
+          id: string | null
+          source: "irs_master_file" | "irs_return" | "website"
+          kind: "address" | "phone" | "email"
+          value: string
+          url: string | null
+          quote: string | null
+          observedAt: string | null
+          detail: string | null
+        }[]
+        chosenBecause: string
+        value: string | null
+        onOwnDomain: boolean | null
+        source: "website"
+        url: string | null
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: string
+        sentence: string
+      }) | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    adverseMedia?: {
+      status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      searchedAt: string (date-time) | null
+      searches: integer | null
+      searched: {
+        name: string
+        city: string | null
+        state: string | null
+      } | null
+      reason: string | null
+      sentence: string | null
+      sentiment: {
+        result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
+        articles: integer
+        source: "model"
+        basis: "neutral" | "neutral_and_adverse"
+        searched: {
+          name: string
+          city: string | null
+          state: string | null
+        }
+        reviewed: boolean
+        reason: "no_coverage" | null
+        sentence: string | null
+      } | null
+      hits: {
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publisher: string
+        source: "model"
+        publishedOn: string (date) | null
+        url: string
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[] | null
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    } | {
+      status: "not_applicable"
+      reason: "no_irs_record"
+      sentence: string
+    }
+    activity?: {
+      status: "running"
+    } | {
+      status: "done"
+      lastKnownAt: string (date) | null
+      signals: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+        date: string (date)
+        url: string | null
+      }[]
+      checked: {
+        source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+        outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+        reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
+        checkedAt: string (date-time) | null
+      }[]
+      observations?: {
+        id: string
+        kind: string
+        source: string | null
+        url: string | null
+        value: string | null
+        date: string | null
+        observedAt: string | null
+        publisher?: string
+        supports?: "sentiment" | "hits"
+        sentiment: "positive" | "neutral" | "negative" | null
+      }[]
+    }
+    summary?: {
+      eligibility: "eligible" | "not_eligible" | "unclear" | null
+      sanctions: "clear" | "under_review" | null
+      website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+      adverseMedia: "pending" | "clear" | "flagged" | null
+      adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+      mailingAddress: string | null
+      lastActiveAt: string | null
+      attention: {
+        code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+        section: "eligibility" | "sanctions" | "website" | "adverse_media"
+        observations: string[]
+      }[]
+    }
+    requestedAt?: string (date-time)
   }
+  screening: {
+    status: "running" | "done" | "unavailable"
+    screenedAt: string (date-time) | null
+  }
+  extraChecks: {
+    kind: "grant_check"
+    enabled: boolean
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    ranAt: string (date-time) | null
+    detail: ({
+      id: string (uuid)
+      status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+      amount: integer
+      metadata: { [key: string]: string }
+      checkedAgainst: {
+        form: string | null
+        taxPeriodEnd: string | null
+        scannedAt: string (date-time) | null
+      }
+      findings: ({
+        type: "name"
+        strength: "match" | "possible_match"
+        title: string | null
+        source: "return" | "website"
+        form?: string
+        taxPeriodEnd?: string
+        url?: string
+      } | {
+        type: "purpose"
+        category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+        phrase: string | null
+      } | {
+        type: "news"
+        category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+        publishedOn: string (date) | null
+        url: string
+      })[]
+      createdAt: string (date-time)
+      finishedAt: string (date-time) | null
+    } | null) | null
+  }[]
   metadata: { [key: string]: string }
   createdAt: string (date-time)
   updatedAt: string (date-time)
@@ -7025,6 +9591,57 @@ Answer:
 ```
 
 Refuses: `no_such_kyn_request`, and the engine's own refusals.
+
+### grantCheck
+
+One grant check on a KYN request, as creating it answered and as it stands now: its status, what the names were compared with, and its findings. The request's `extraChecks` shows only the latest; this reads any of them.
+
+Params:
+
+```
+{
+  id: string (uuid)
+  checkId: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+  amount: integer
+  metadata: { [key: string]: string }
+  checkedAgainst: {
+    form: string | null
+    taxPeriodEnd: string | null
+    scannedAt: string (date-time) | null
+  }
+  findings: ({
+    type: "name"
+    strength: "match" | "possible_match"
+    title: string | null
+    source: "return" | "website"
+    form?: string
+    taxPeriodEnd?: string
+    url?: string
+  } | {
+    type: "purpose"
+    category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+    phrase: string | null
+  } | {
+    type: "news"
+    category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+    publishedOn: string (date) | null
+    url: string
+  })[]
+  createdAt: string (date-time)
+  finishedAt: string (date-time) | null
+}
+```
+
+Refuses: `no_such_grant_check`, and the engine's own refusals.
 
 ### kynRequests
 
@@ -7093,7 +9710,7 @@ Answer:
         name: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening"
         outcome: "passed" | "requires_review" | "awaiting_result"
         since: string (date-time)
-      }[]
+      }[] | null
       reasons: {
         check: "account_checks" | "account_ownership" | "address_verification" | "final_review" | "identity_check" | "organization_contact" | "organization_eligibility" | "receiving_account" | "representative_authority" | "sanctions_screening" | null
         code: "needs_nonprofit_action" | "evidence_unclear" | "under_review" | "not_verifiable"
@@ -7128,31 +9745,426 @@ Answer:
       sentAt: string (date-time) | null
     } | null
     scan: {
-      status: "not_run" | "running" | "done"
-      band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
-      scannedAt: string (date-time) | null
-      facts: {
-        kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        value: string | null
-        title: string | null
-        postedOn: string (date) | null
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        fetchedAt: string (date-time) | null
-      }[]
-      contacts: {
-        kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post"
-        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
-        value: string | null
-        title: string | null
-        postedOn: string (date) | null
-        url: string
-        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
-        fetchedAt: string (date-time) | null
-      }[]
-      activeAsOf: string (date) | null
+      id?: string (uuid)
+      status: "not_run" | "running" | "in_review" | "done"
+      notRunReason?: "scan_off" | "test_mode" | "not_started"
+      next?: {
+        action: "wait" | "none"
+        sentence: string
+        retryAfter?: integer
+        waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
+      }
+      nonprofit?: {
+        ein: string
+        name: string
+      }
+      trust?: "standard" | "low"
+      eligibility?: {
+        status: "running"
+      } | {
+        status: "done"
+        result: "eligible" | "not_eligible" | "unclear"
+        reasons: {
+          check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+          result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+          sentence: string
+          source?: string
+          releasedAt?: string
+        }[]
+        finding: {
+          outcome: "eligible" | "not_eligible"
+          sentence: string
+          at: string
+        } | null
+        lookup: {
+          id: string (uuid)
+          lookedUpAt: string (date-time)
+        }
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
+      } | {
+        status: "not_applicable"
+        reason: "no_irs_record"
+        sentence: string
+      }
+      sanctions?: {
+        status: "running"
+      } | {
+        status: "done"
+        result: "clear" | "under_review"
+        screenedAt: string (date-time)
+        source: "opensanctions"
+        lists: "default"
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
+      } | {
+        status: "unavailable"
+        reason: "screening_unavailable" | "before_sections"
+        sentence: string
+      } | {
+        status: "not_applicable"
+        reason: "no_irs_record"
+        sentence: string
+      }
+      website?: {
+        status: "running"
+      } | {
+        status: "done"
+        domain: {
+          name: string | null
+          source: "return" | "sponsor"
+          status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+          redirectsTo: string | null
+        }
+        pages: {
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+          fetchedAt: string (date-time) | null
+          result: "read" | "couldnt_read"
+          redirectsTo: string | null
+        }[]
+        contacts: {
+          emails: {
+            value: string
+            url: string
+            quote: string
+            page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+            result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+            warning: "off_domain" | null
+          }[]
+          phones: {
+            value: string
+            url: string
+            quote: string
+            page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+            result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+            warning: "off_domain" | null
+          }[]
+          addresses: {
+            value: string
+            url: string
+            quote: string
+            page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+            result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+            warning: "off_domain" | null
+          }[]
+        }
+        facts: {
+          kind: "mission" | "social_profile" | "dated_post"
+          value: string | null
+          postedOn: string (date) | null
+          url: string
+          page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+          fetchedAt: string (date-time) | null
+        }[]
+        band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+        activeAsOf: string (date) | null
+        readAt: string (date-time) | null
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
+      }
+      officers?: {
+        status: "running"
+      } | {
+        status: "done"
+        taxPeriodEnd: string | null
+        readAt: string (date-time)
+        people: {
+          name: string
+          result: "matches_return" | "on_site_only" | "on_return_only"
+          returnTitle: string | null
+          siteTitle: string | null
+          url: string | null
+        }[]
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
+      } | {
+        status: "not_applicable"
+        reason: "no_site"
+        sentence: string
+      } | {
+        status: "unavailable"
+        reason: "site_unreadable"
+        sentence: string
+      }
+      contactability?: {
+        status: "running"
+      } | {
+        status: "done"
+        phone: ({
+          evidence: {
+            id: string | null
+            source: "irs_master_file" | "irs_return" | "website"
+            kind: "address" | "phone" | "email"
+            value: string
+            url: string | null
+            quote: string | null
+            observedAt: string | null
+            detail: string | null
+          }[]
+          chosenBecause: string
+          value: string | null
+          lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+          callable: "yes" | "after_vouching" | "no"
+          notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+          qualified: "yes" | "latest_only" | "no"
+          claimantLineExcluded: false
+          source: "return"
+          taxPeriodEnd: string
+          checkedAt: string (date-time) | null
+          sentence: string
+        } | {
+          status: "unavailable"
+          reason: string
+          sentence: string
+        }) | null
+        mail: ({
+          evidence: {
+            id: string | null
+            source: "irs_master_file" | "irs_return" | "website"
+            kind: "address" | "phone" | "email"
+            value: string
+            url: string | null
+            quote: string | null
+            observedAt: string | null
+            detail: string | null
+          }[]
+          chosenBecause: string
+          value: {
+            line1: string
+            line2: string | null
+            city: string
+            state: string
+            zip: string
+          } | null
+          qualified: boolean
+          poBox: boolean
+          corroborated: "website" | null
+          source: "master_file" | "return" | null
+          taxPeriodEnd: string | null
+          firstSeen: string | null
+          sentence: string
+        } | {
+          status: "unavailable"
+          reason: string
+          sentence: string
+        }) | null
+        email: ({
+          evidence: {
+            id: string | null
+            source: "irs_master_file" | "irs_return" | "website"
+            kind: "address" | "phone" | "email"
+            value: string
+            url: string | null
+            quote: string | null
+            observedAt: string | null
+            detail: string | null
+          }[]
+          chosenBecause: string
+          value: string | null
+          onOwnDomain: boolean | null
+          source: "website"
+          url: string | null
+          sentence: string
+        } | {
+          status: "unavailable"
+          reason: string
+          sentence: string
+        }) | null
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
+      } | {
+        status: "not_applicable"
+        reason: "no_irs_record"
+        sentence: string
+      }
+      adverseMedia?: {
+        status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+        searchedAt: string (date-time) | null
+        searches: integer | null
+        searched: {
+          name: string
+          city: string | null
+          state: string | null
+        } | null
+        reason: string | null
+        sentence: string | null
+        sentiment: {
+          result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
+          articles: integer
+          source: "model"
+          basis: "neutral" | "neutral_and_adverse"
+          searched: {
+            name: string
+            city: string | null
+            state: string | null
+          }
+          reviewed: boolean
+          reason: "no_coverage" | null
+          sentence: string | null
+        } | null
+        hits: {
+          category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+          publisher: string
+          source: "model"
+          publishedOn: string (date) | null
+          url: string
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[] | null
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
+      } | {
+        status: "not_applicable"
+        reason: "no_irs_record"
+        sentence: string
+      }
+      activity?: {
+        status: "running"
+      } | {
+        status: "done"
+        lastKnownAt: string (date) | null
+        signals: {
+          source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+          kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+          date: string (date)
+          url: string | null
+        }[]
+        checked: {
+          source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+          outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+          reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
+          checkedAt: string (date-time) | null
+        }[]
+        observations?: {
+          id: string
+          kind: string
+          source: string | null
+          url: string | null
+          value: string | null
+          date: string | null
+          observedAt: string | null
+          publisher?: string
+          supports?: "sentiment" | "hits"
+          sentiment: "positive" | "neutral" | "negative" | null
+        }[]
+      }
+      summary?: {
+        eligibility: "eligible" | "not_eligible" | "unclear" | null
+        sanctions: "clear" | "under_review" | null
+        website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+        adverseMedia: "pending" | "clear" | "flagged" | null
+        adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+        mailingAddress: string | null
+        lastActiveAt: string | null
+        attention: {
+          code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+          section: "eligibility" | "sanctions" | "website" | "adverse_media"
+          observations: string[]
+        }[]
+      }
+      requestedAt?: string (date-time)
     }
+    screening: {
+      status: "running" | "done" | "unavailable"
+      screenedAt: string (date-time) | null
+    }
+    extraChecks: {
+      kind: "grant_check"
+      enabled: boolean
+      status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+      ranAt: string (date-time) | null
+      detail: ({
+        id: string (uuid)
+        status: "running" | "clear" | "flagged" | "in_review" | "unavailable"
+        amount: integer
+        metadata: { [key: string]: string }
+        checkedAgainst: {
+          form: string | null
+          taxPeriodEnd: string | null
+          scannedAt: string (date-time) | null
+        }
+        findings: ({
+          type: "name"
+          strength: "match" | "possible_match"
+          title: string | null
+          source: "return" | "website"
+          form?: string
+          taxPeriodEnd?: string
+          url?: string
+        } | {
+          type: "purpose"
+          category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+          phrase: string | null
+        } | {
+          type: "news"
+          category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+          publishedOn: string (date) | null
+          url: string
+        })[]
+        createdAt: string (date-time)
+        finishedAt: string (date-time) | null
+      } | null) | null
+    }[]
     metadata: { [key: string]: string }
     createdAt: string (date-time)
     updatedAt: string (date-time)
@@ -7513,6 +10525,14 @@ Answer:
     dormant: boolean
   }
   rdap?: unknown
+  returnDomain?: string
+  domainStatus?: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+  redirectsTo?: string
+  nonprofit?: {
+    ein: string
+    name: string
+  }
+  kind?: "kyn" | "fuzzy"
   facts: {
     kind: "address" | "phone" | "email" | "officer" | "mission" | "social_profile" | "dated_post" | "site_status"
     result?: "matches" | "conflicts" | "not_found" | "couldnt_read"
@@ -7524,6 +10544,405 @@ Answer:
     postedOn?: string
     quote?: string
   }[]
+}
+```
+
+Refuses: `no_such_scan`, and the engine's own refusals.
+
+### fuzzyScan
+
+One of your scans: by the id `POST /v1/scans` gave, or the id a KYN request's `scan` carries. Only once `done` does it carry the result: it shows the domain on the nonprofit's latest tax return and its status, the officers, contacts and other facts the site gives, the band, the active-as-of date, and the news search. Until then, `next` says what is still running and when to read again. A scan from `{ domain, name }` shows the site you sent, at `trust: "low"`. A scan record of yours from `POST /v1/scans` reads only with a key of the mode that made it. The KYN scan underneath is the nonprofit's, shown to you whichever of your keys asks, as your KYN requests show it. Your own scan record is deleted after 30 days.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id?: string (uuid)
+  status: "not_run" | "running" | "in_review" | "done"
+  notRunReason?: "scan_off" | "test_mode" | "not_started"
+  next?: {
+    action: "wait" | "none"
+    sentence: string
+    retryAfter?: integer
+    waitingFor?: ("eligibility" | "sanctions" | "website" | "officers" | "contactability" | "adverse_media")[]
+  }
+  nonprofit?: {
+    ein: string
+    name: string
+  }
+  trust?: "standard" | "low"
+  eligibility?: {
+    status: "running"
+  } | {
+    status: "done"
+    result: "eligible" | "not_eligible" | "unclear"
+    reasons: {
+      check: "exemption" | "classification" | "revocation" | "publication_78" | "state_standing" | "sanctions"
+      result: "pass" | "fail" | "unclear" | "noted" | "not_checked"
+      sentence: string
+      source?: string
+      releasedAt?: string
+    }[]
+    finding: {
+      outcome: "eligible" | "not_eligible"
+      sentence: string
+      at: string
+    } | null
+    lookup: {
+      id: string (uuid)
+      lookedUpAt: string (date-time)
+    }
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
+  sanctions?: {
+    status: "running"
+  } | {
+    status: "done"
+    result: "clear" | "under_review"
+    screenedAt: string (date-time)
+    source: "opensanctions"
+    lists: "default"
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  } | {
+    status: "unavailable"
+    reason: "screening_unavailable" | "before_sections"
+    sentence: string
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
+  website?: {
+    status: "running"
+  } | {
+    status: "done"
+    domain: {
+      name: string | null
+      source: "return" | "sponsor"
+      status: "live" | "blocked" | "redirects" | "lapsed" | "changed_hands" | "unreachable" | "none"
+      redirectsTo: string | null
+    }
+    pages: {
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile"
+      fetchedAt: string (date-time) | null
+      result: "read" | "couldnt_read"
+      redirectsTo: string | null
+    }[]
+    contacts: {
+      emails: {
+        value: string
+        url: string
+        quote: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        warning: "off_domain" | null
+      }[]
+      phones: {
+        value: string
+        url: string
+        quote: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        warning: "off_domain" | null
+      }[]
+      addresses: {
+        value: string
+        url: string
+        quote: string
+        page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+        result: "matches" | "conflicts" | "not_found" | "couldnt_read" | null
+        warning: "off_domain" | null
+      }[]
+    }
+    facts: {
+      kind: "mission" | "social_profile" | "dated_post"
+      value: string | null
+      postedOn: string (date) | null
+      url: string
+      page: "home" | "give" | "contact" | "about" | "board" | "other" | "profile" | null
+      fetchedAt: string (date-time) | null
+    }[]
+    band: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    activeAsOf: string (date) | null
+    readAt: string (date-time) | null
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  }
+  officers?: {
+    status: "running"
+  } | {
+    status: "done"
+    taxPeriodEnd: string | null
+    readAt: string (date-time)
+    people: {
+      name: string
+      result: "matches_return" | "on_site_only" | "on_return_only"
+      returnTitle: string | null
+      siteTitle: string | null
+      url: string | null
+    }[]
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  } | {
+    status: "not_applicable"
+    reason: "no_site"
+    sentence: string
+  } | {
+    status: "unavailable"
+    reason: "site_unreadable"
+    sentence: string
+  }
+  contactability?: {
+    status: "running"
+  } | {
+    status: "done"
+    phone: ({
+      evidence: {
+        id: string | null
+        source: "irs_master_file" | "irs_return" | "website"
+        kind: "address" | "phone" | "email"
+        value: string
+        url: string | null
+        quote: string | null
+        observedAt: string | null
+        detail: string | null
+      }[]
+      chosenBecause: string
+      value: string | null
+      lineType: "landline" | "fixed_voip" | "toll_free" | "non_fixed_voip" | "mobile" | null
+      callable: "yes" | "after_vouching" | "no"
+      notCallableBecause: "none_on_return" | "preparer" | "non_fixed_voip" | "line_type_unknown" | null
+      qualified: "yes" | "latest_only" | "no"
+      claimantLineExcluded: false
+      source: "return"
+      taxPeriodEnd: string
+      checkedAt: string (date-time) | null
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: string
+      sentence: string
+    }) | null
+    mail: ({
+      evidence: {
+        id: string | null
+        source: "irs_master_file" | "irs_return" | "website"
+        kind: "address" | "phone" | "email"
+        value: string
+        url: string | null
+        quote: string | null
+        observedAt: string | null
+        detail: string | null
+      }[]
+      chosenBecause: string
+      value: {
+        line1: string
+        line2: string | null
+        city: string
+        state: string
+        zip: string
+      } | null
+      qualified: boolean
+      poBox: boolean
+      corroborated: "website" | null
+      source: "master_file" | "return" | null
+      taxPeriodEnd: string | null
+      firstSeen: string | null
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: string
+      sentence: string
+    }) | null
+    email: ({
+      evidence: {
+        id: string | null
+        source: "irs_master_file" | "irs_return" | "website"
+        kind: "address" | "phone" | "email"
+        value: string
+        url: string | null
+        quote: string | null
+        observedAt: string | null
+        detail: string | null
+      }[]
+      chosenBecause: string
+      value: string | null
+      onOwnDomain: boolean | null
+      source: "website"
+      url: string | null
+      sentence: string
+    } | {
+      status: "unavailable"
+      reason: string
+      sentence: string
+    }) | null
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
+  adverseMedia?: {
+    status: "not_run" | "running" | "in_review" | "clear" | "flagged" | "unavailable"
+    searchedAt: string (date-time) | null
+    searches: integer | null
+    searched: {
+      name: string
+      city: string | null
+      state: string | null
+    } | null
+    reason: string | null
+    sentence: string | null
+    sentiment: {
+      result: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage"
+      articles: integer
+      source: "model"
+      basis: "neutral" | "neutral_and_adverse"
+      searched: {
+        name: string
+        city: string | null
+        state: string | null
+      }
+      reviewed: boolean
+      reason: "no_coverage" | null
+      sentence: string | null
+    } | null
+    hits: {
+      category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other"
+      publisher: string
+      source: "model"
+      publishedOn: string (date) | null
+      url: string
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[] | null
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  } | {
+    status: "not_applicable"
+    reason: "no_irs_record"
+    sentence: string
+  }
+  activity?: {
+    status: "running"
+  } | {
+    status: "done"
+    lastKnownAt: string (date) | null
+    signals: {
+      source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+      kind: "return_filed" | "return_period_end" | "dated_post" | "page_date" | "copyright_year" | "sitemap_lastmod" | "feed_item" | "domain_updated" | "certificate_issued" | "archive_change" | "archive_capture" | "news_mention"
+      date: string (date)
+      url: string | null
+    }[]
+    checked: {
+      source: "irs" | "website" | "sitemap" | "feed" | "rdap" | "certificates" | "internet_archive" | "news" | "youtube" | "bluesky" | "mastodon" | "facebook"
+      outcome: "found" | "nothing" | "blocked" | "not_applicable" | "not_configured"
+      reason?: "no_website" | "no_irs_record" | "no_news_search" | "site_unreadable"
+      checkedAt: string (date-time) | null
+    }[]
+    observations?: {
+      id: string
+      kind: string
+      source: string | null
+      url: string | null
+      value: string | null
+      date: string | null
+      observedAt: string | null
+      publisher?: string
+      supports?: "sentiment" | "hits"
+      sentiment: "positive" | "neutral" | "negative" | null
+    }[]
+  }
+  summary?: {
+    eligibility: "eligible" | "not_eligible" | "unclear" | null
+    sanctions: "clear" | "under_review" | null
+    website: "corroborated" | "partial" | "conflicting" | "unreadable" | null
+    adverseMedia: "pending" | "clear" | "flagged" | null
+    adverseMediaSentiment: "positive" | "neutral" | "negative" | "mixed" | "insufficient_coverage" | null
+    mailingAddress: string | null
+    lastActiveAt: string | null
+    attention: {
+      code: "not_eligible" | "eligibility_unclear" | "sanctions_under_review" | "domain_lapsed" | "domain_changed_hands" | "website_conflicting" | "adverse_media_flagged"
+      section: "eligibility" | "sanctions" | "website" | "adverse_media"
+      observations: string[]
+    }[]
+  }
+  requestedAt?: string (date-time)
 }
 ```
 
@@ -7550,6 +10969,38 @@ Answer:
     ein: string
     reason: "checks_complete" | "address_confirmed" | "letter_recovery" | "checks_in_progress"
     openedAt: string (date-time)
+  }[]
+}
+```
+
+Refuses: `no_such_queue`, and the engine's own refusals.
+
+### adverseMediaHitsToWork
+
+Adverse-media hits waiting for an operator's finding, oldest first: each one's nonprofit organization, publisher, published date, the category and sentiment the model gave and its URL, with when it is due (2 working days after it was found). Record a finding with recordAdverseMediaFinding.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  hits: {
+    hitId: string (uuid)
+    nonprofitId: string (uuid)
+    name: string
+    ein: string
+    publisher: string
+    publishedOn: string (date) | null
+    category: "fraud_or_financial_crime" | "sanctions_or_terrorism" | "violence_or_hate" | "regulatory_action" | "other" | "not_adverse"
+    sentiment: "positive" | "neutral" | "negative" | null
+    url: string
+    foundAt: string (date-time)
+    dueAt: string (date-time)
   }[]
 }
 ```
