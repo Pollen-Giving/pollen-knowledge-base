@@ -48,7 +48,7 @@ Admins manage keys on **Developers**, once Pollen has turned on the sponsor's AP
 </Note>
 
 <Note>
-  **What's built differs from the design.** A key has **no expiry**: a key unused for 90 days opens a Case for the sponsor instead, and the daily job closes it once the key is used, rotated or revoked ([ADR 0034](/reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key)). Nothing tells the sponsor about the Case yet; Developers shows each key's last use. There is **no Live or Test choice**: a key works only in the environment that issued it, `pollen_live_` in production and `pollen_test_` on staging.
+  **What's built differs from the design.** A key has **no expiry**: a key unused for 90 days opens a Case for the sponsor instead, and the daily job closes it once the key is used, rotated or revoked ([ADR 0034](/reference/decisions/0034-cases-start-with-one-kind-an-unused-api-key)). Nothing tells the sponsor about the Case yet; Developers shows each key's last use. The **Developers screen has no Live or Test choice**: the issuing action takes one (live if left out on prod), but the screen doesn't offer it. Production takes both kinds of key and the key decides the mode; every other environment issues only `pollen_test_` keys ([ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys)).
 </Note>
 
 The whole API flow: [Using the public API](/product/public-api/ways-in)

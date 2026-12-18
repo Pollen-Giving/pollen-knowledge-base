@@ -122,7 +122,7 @@ stepUp: true,
 - Never filter rows by party yourself. Say who is asking and let RLS decide.
 - Never let a password an invitee chose take effect before the emailed code proves their address, and never pass WorkOS's own invitation token to anyone.
 - Never store a WorkOS event's email, IP address or user agent, and never let WorkOS send email.
-- Use `pollen_test_` keys outside production. Production refuses them, and the sandbox refuses `pollen_live_` keys.
+- Use `pollen_test_` keys for anything that isn't real work on prod. Prod takes both kinds and the key decides the mode: a test key there reaches only test objects and is refused a real EIN with `test_key_needs_test_ein`. Every other environment refuses `pollen_live_` keys.
 
 ## The full detail
 
