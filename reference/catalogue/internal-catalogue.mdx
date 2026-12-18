@@ -8247,7 +8247,7 @@ Refuses: `no_such_sponsor`, and the engine's own refusals.
 
 ### apiRequests
 
-The request log of the sponsor's API keys, newest first, 100 at a time: when, which key, the method, the route, the status and the refusal code of each /v1/ request, kept 30 days. Filter by keyId and by status; for the next page, pass the last entry's id as after.
+The request log of the sponsor's API keys, newest first, 100 at a time unless limit asks for fewer: when, which key, the method, the route, the status and the refusal code of each /v1/ request, kept 30 days. Filter by keyId and by status; for the next page, pass the last entry's id as after.
 
 Params:
 
@@ -8256,6 +8256,7 @@ Params:
   keyId?: string (uuid)
   status?: integer
   after?: string (uuid)
+  limit?: integer
 }
 ```
 
@@ -8281,7 +8282,7 @@ Refuses: `no_such_sponsor`, and the engine's own refusals.
 
 ### sponsorApiRequests
 
-One sponsor's request log, for Pollen's operators: as `apiRequests` answers it, newest first, 100 at a time. Filter by keyId and by status; keyId `none` lists instead the requests refused before any key was found, which belong to no sponsor. For the next page, pass the last entry's id as after.
+One sponsor's request log, for Pollen's operators: as `apiRequests` answers it, newest first, 100 at a time unless limit asks for fewer. Filter by keyId and by status; keyId `none` lists instead the requests refused before any key was found, which belong to no sponsor. For the next page, pass the last entry's id as after.
 
 Params:
 
@@ -8291,6 +8292,7 @@ Params:
   keyId?: string (uuid) | "none"
   status?: integer
   after?: string (uuid)
+  limit?: integer
 }
 ```
 
