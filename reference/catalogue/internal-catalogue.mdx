@@ -162,6 +162,10 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`markLetterStalled`](#markletterstalled) | job | no | no | no | internal |
 | [`createGrantCheck`](#creategrantcheck) | sponsor admin, grants | no | no | no | `POST /v1/kyn-requests/{id}/grant-checks` (`createKynRequestGrantCheck`) |
 | [`settleGrantCheck`](#settlegrantcheck) | job | no | no | no | internal |
+| [`recordGrantPurpose`](#recordgrantpurpose) | provider | no | no | no | internal |
+| [`retryGrantPurpose`](#retrygrantpurpose) | job | no | no | no | internal |
+| [`expireGrantPurposeHold`](#expiregrantpurposehold) | job | no | no | no | internal |
+| [`reencryptGrantPurpose`](#reencryptgrantpurpose) | job | no | no | no | internal |
 | [`recordIncomingCall`](#recordincomingcall) | provider | no | no | no | internal |
 | [`expireMailedCode`](#expiremailedcode) | job | no | no | no | internal |
 | [`recordMailedCodeDelivery`](#recordmailedcodedelivery) | provider | no | no | no | internal |
@@ -5563,6 +5567,125 @@ Answer:
 ```
 
 Refuses: `no_such_grant_check`, and the engine's own refusals.
+
+### recordGrantPurpose
+
+Records the purpose screen's answer for a grant check (F-A120–F-A122): a category with the phrase that shows it, sealed; none; or a try the model couldn't answer. The purpose is dropped as soon as the screen answers. A phrase not found in the purpose, or the third try the model couldn't answer, ends the screen `unavailable`, never clear.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    outcome: "unavailable"
+    code: string
+  } | {
+    outcome: "answered"
+    kept: "none" | "unusable"
+  } | {
+    outcome: "answered"
+    kept: "finding"
+    category: "event_tickets" | "membership_benefits" | "tuition_or_fees" | "personal_pledge" | "goods_or_services" | "political_or_lobbying"
+    phrase: string (base64)
+    phraseKeyVersion: integer
+  }
+}
+```
+
+Answer:
+
+```
+{
+  grantCheckId: string (uuid)
+  status: "running" | "done" | "unavailable"
+  tries: integer
+}
+```
+
+Refuses: `grant_purpose_recorded`, `grant_purpose_without_answer`, `no_such_grant_purpose`, `not_allowed`, and the engine's own refusals.
+
+### retryGrantPurpose
+
+The grant purposes job asks again for a purpose screen whose last try the model couldn't answer, once its wait is over: three tries within an hour (F-A122).
+
+Params:
+
+```
+{
+  grantCheckId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  grantCheckId: string (uuid)
+}
+```
+
+Refuses: `grant_purpose_not_due`, `no_such_grant_purpose`, and the engine's own refusals.
+
+### expireGrantPurposeHold
+
+The grant purposes job ends a purpose screen still running 24 hours after the check: the purpose is dropped, and the screen reads `unavailable`, never clear (F-A121).
+
+Params:
+
+```
+{
+  grantCheckId: string (uuid)
+  at: string (date-time)
+}
+```
+
+Answer:
+
+```
+{
+  grantCheckId: string (uuid)
+}
+```
+
+Refuses: `grant_purpose_not_due`, `no_such_grant_purpose`, and the engine's own refusals.
+
+### reencryptGrantPurpose
+
+After a new key version ([ADR 0014](/reference/decisions/0014-protected-data-is-ciphertext-under-an-app-held-key)), the re-encrypt job stores a held purpose, or a kept phrase, sealed again under the newest key. It changes only what is still there: a purpose the screen has since dropped, or a phrase since deleted, stays gone.
+
+Params:
+
+```
+{
+  grantCheckId: string (uuid)
+  purpose?: string (base64)
+  keyVersion?: integer
+  phrase?: string (base64)
+  phraseKeyVersion?: integer
+}
+```
+
+Answer:
+
+```
+{
+  grantCheckId: string (uuid)
+}
+```
+
+Refuses: `grant_purpose_changed`, `no_such_grant_purpose`, and the engine's own refusals.
 
 ### recordIncomingCall
 
