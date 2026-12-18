@@ -22,7 +22,7 @@ Render already runs on Cloudflare, and it supports a Cloudflare-proxied custom d
 | `admin.` (prod) | Operators' sign-in and screens | Not set up: prod has a Cloudflare Access application but no record or service |
 | `api.` | The public API, as a second Render service | When the public API exists |
 
-All hosts are under `pollengiving.com`, and there is no `app.` (ADR 0030). The prod API answers `www.` with the landing page, and the apex redirects there (ADR 0027). Prod's `sponsor.` and `nonprofit.` stay on Vercel as DNS-only records until POL-148, so they are not shielded yet. Each environment's transform rule lists that environment's hosts exactly, so a host left out answers `forbidden` to everything but `/health`; the runbook's "Adding a host" has the steps. `www` and the apex moved off Vercel on 2026-12-02: `www` is a proxied record to the prod service, and the apex is proxied only for the redirect. The handbook (on Mintlify) is not part of this decision, and the developer site at `developers.` is no longer outside it: ADR 0032 serves it from our own app, proxied like the other app hosts. The other hosts on Vercel aren't part of it either, but the plan is to move them to Render behind Cloudflare too, which would put every Pollen host behind this shield. See [How traffic flows](/engineering/networking/overview#the-website-and-other-vercel-hosts).
+All hosts are under `pollengiving.com`, and there is no `app.` (ADR 0030). The prod API answers `www.` with the landing page, and the apex redirects there (ADR 0027). Prod's `sponsor.` and `nonprofit.` moved off Vercel on 2026-12-15 (POL-148): proxied records to the prod service, in prod's origin-secret rule and per-IP rate limit. Each environment's transform rule lists that environment's hosts exactly, so a host left out answers `forbidden` to everything but `/health`; the runbook's "Adding a host" has the steps. `www` and the apex moved off Vercel on 2026-12-02: `www` is a proxied record to the prod service, and the apex is proxied only for the redirect. The handbook (on Mintlify) is not part of this decision, and the developer site at `developers.` is no longer outside it: ADR 0032 serves it from our own app, proxied like the other app hosts. The other hosts on Vercel aren't part of it either, but the plan is to move them to Render behind Cloudflare too, which would put every Pollen host behind this shield. See [How traffic flows](/engineering/networking/overview#the-website-and-other-vercel-hosts).
 
 ```mermaid
 flowchart LR
@@ -59,9 +59,9 @@ Cloudflare decrypts traffic to inspect it, so it sees what passes through. It ne
 
 Behind the shield, the staging hosts and prod's staff host sit behind Cloudflare Access too (ADR 0020, amended 2026-12-08). Access asks a person to sign in before the request reaches Pollen.
 
-- **Staging.** One Access application, **Staging**, covers `staging.`, `sponsor-staging.`, `nonprofit-staging.`, `admin-staging.` and `developers-staging.`. It lets in only an `@pollengiving.com` email.
+- **Staging.** One Access application, **Staging**, covers `staging.`, `sponsor-staging.`, `nonprofit-staging.`, and `admin-staging.`. The removed `developers-staging.` leaves it by hand (ADR 0037, amended 2026-12-15). It lets in only an `@pollengiving.com` email.
 - **Prod's staff host.** `admin.` has its own application, **Staff dashboard**.
-- **Let through.** `/health` on the staging hosts other than `developers-staging.` bypasses Access so uptime checks reach it, and so do the provider webhooks under `/inbox/`.
+- **Let through.** `/health` on the staging hosts bypasses Access so uptime checks reach it, and so do the provider webhooks under `/inbox/`.
 - **Left out.** `api-staging.` stays outside Access, because an API key is its only credential.
 
 The origin secret still guards every host behind Cloudflare, so Access adds a lock and removes none. Staging and prod are the only environments (ADR 0033). The applications, their policy and login methods are in the runbook's [Cloudflare Access on staging](/reference/runbooks/opening-api#cloudflare-access-on-staging).

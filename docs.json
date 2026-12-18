@@ -187,7 +187,8 @@
               "engineering/architecture/stack",
               "engineering/architecture/action-pattern",
               "engineering/architecture/outbox-and-inbox",
-              "engineering/architecture/sponsor-webhooks"
+              "engineering/architecture/sponsor-webhooks",
+              "engineering/architecture/what-runs-where"
             ]
           },
           {
@@ -298,6 +299,9 @@
     "metatags": {
       "canonical": "https://handbook.pollengiving.com"
     }
+  },
+  "metadata": {
+    "timestamp": true
   },
   "redirects": [
     {

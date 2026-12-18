@@ -1,0 +1,49 @@
+---
+title: "What runs where"
+description: "The services each environment runs, what each one does, and how they share the database."
+---
+
+Pollen is one codebase and one Docker image. Each environment, staging and prod ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)), runs it as three services: the **API**, which answers requests, the **worker**, which does everything that must not happen inside a request, and the **staff service**, where operators sign in. The API and the worker never call each other. They share one Postgres database, and that is how work passes between them.
+
+## The services in each environment
+
+Render runs both environments from `render.yaml`, in its Virginia region.
+
+| Service | Name in `render.yaml` | Command | What it does |
+| --- | --- | --- | --- |
+| API | `pollen-api-<env>` | `node src/api/main.ts` | Serves the landing page, the sponsor and nonprofit hosts, the public API and the inbox routes for provider webhooks, behind Cloudflare. Its pre-deploy command runs the migrations. |
+| Worker | `pollen-worker-<env>` | `node src/worker/main.ts` | Sends outbox effects, turns inbox events into actions, and runs the scheduled jobs. It has no public address and takes no requests. |
+| Staff service | `pollen-staff-<env>` | `node src/api/main.ts` with `POLLEN_DOOR=staff` | The same image on its own host, `admin-staging.` or `admin.`, where operators sign in. |
+
+## How they share the database
+
+The API and the worker connect to the environment's own database branch through its Render Private Link, as the app role, never as `postgres` (see [The database](/engineering/database/overview)). The API never waits on anything outside Pollen, with the exceptions [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox) lists, such as signing in. Instead:
+
+- An action that needs a provider writes an **effect** to the `outbox` table in its own transaction. The worker sends it after the action commits.
+- A provider's webhook is saved to the `inbox` table by the API. The worker turns it into an action.
+- Anything that runs on a clock, such as loading the IRS files, is a **scheduled job** the worker runs. Its schedule lives in the `jobs` table.
+
+```mermaid
+flowchart LR
+  People["People and sponsors' systems"] --> API["API: pollen-api-env"]
+  Prov["Providers"] -- "webhooks" --> API
+  API -- "actions, outbox effects, inbox events" --> DB[("Postgres")]
+  DB -- "effects, events, due jobs" --> W["Worker: pollen-worker-env"]
+  W -- "answers, as actions" --> DB
+  W -- "outbox calls" --> Prov
+  W -- "daily download" --> IRS["IRS website"]
+  W -- "archived bytes" --> R2[("R2 archive bucket")]
+```
+
+Everything the worker changes, it changes through an action, as the API does. So the action log covers both services, and the worker's work follows the same rules as a person's.
+
+## Which providers the worker serves
+
+Each provider interface has a mode per environment (`src/environment.ts`): `fake`, `sandbox` or `live`. Local and staging default to a fake or a sandbox, and prod allows only `live`. The worker serves an interface only if it has an adapter for that mode (`src/worker/providers.ts`). It logs `worker.unserved` at start with the interfaces it can't serve, and their effects wait as `pending`. [Partners & vendors](/engineering/partners/overview) says which adapters exist, and [Deploys](/engineering/practices/deploys#the-prod-check) says which providers prod may still leave pending.
+
+## More detail
+
+- [Scheduled jobs](/engineering/jobs/overview) and [The IRS job](/engineering/jobs/irs): what the worker's runner does.
+- [Outbox and inbox](/engineering/architecture/outbox-and-inbox): how effects and events move.
+- [Render](/engineering/partners/render) and [Environments](/engineering/practices/environments): hosting, deploys and settings.
+- [How traffic flows](/engineering/networking/overview): the hosts in front of the services.
