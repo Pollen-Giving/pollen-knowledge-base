@@ -49,7 +49,7 @@ Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a
     </Frame>
   </Step>
   <Step title="They create a key">
-    They name it and choose its role: viewer to read, or grants to also look nonprofits up and make KYN requests. One admin is enough, confirming with their second step. A key has no expiry and works only in the environment that issued it, so production issues only `pollen_live_` keys. The design's expiry and Live or Test choice aren't built ([API keys](/product/sponsor-app/api-keys)).
+    They name it and choose its role: viewer to read, or grants to also look nonprofits up and make KYN requests. One admin is enough, confirming with their second step. A key has no expiry. Production issues `pollen_live_` keys by default and `pollen_test_` keys when asked, and every other environment issues only test keys ([ADR 0018](/reference/decisions/0018-sponsors-systems-use-pollen-issued-api-keys)). The design's expiry isn't built, and the Developers screen has no Live or Test choice ([API keys](/product/sponsor-app/api-keys)).
 
     <Frame>
       <img src="/images/sponsor-app/create-key.png" alt="Create key" />
@@ -70,7 +70,7 @@ Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a
     </Frame>
   </Step>
   <Step title="The developer makes a first call">
-    Getting started has them call `GET /v1/me`. The answer names their sponsor, so they know the key works. Test keys come only from staging, the developer sandbox ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)).
+    Getting started has them call `GET /v1/me`. The answer names their sponsor, so they know the key works. Test keys work on staging and on prod, where they reach only the test EINs and contact no one ([ADR 0033](/reference/decisions/0033-the-mvp-has-two-environments-staging-and-prod-no-demo)).
 
     <Frame>
       <img src="/images/developer-site/getting-started.png" alt="Getting started: make a test key, then call whoami" />
@@ -85,7 +85,7 @@ Pollen turns on the sponsor's API access first. Then the sponsor's admin makes a
   </Step>
 </Steps>
 
-Their system then calls `api.pollengiving.com` with a `pollen_live_` key. If a key leaks, they rotate or revoke it on Developers ([API keys](/product/sponsor-app/api-keys)). Pollen can also revoke a key, or turn the sponsor's API access off, which stops all its keys at once.
+Their system then calls `api.pollengiving.com` with a `pollen_live_` key (a `pollen_test_` key works there too, but sees only test requests). If a key leaks, they rotate or revoke it on Developers ([API keys](/product/sponsor-app/api-keys)). Pollen can also revoke a key, or turn the sponsor's API access off, which stops all its keys at once.
 
 ## Pollen experience
 
