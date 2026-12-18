@@ -9054,6 +9054,14 @@ Answer:
     sentAt: string (date-time) | null
   } | null
   kynRequestId: string (uuid) | null
+  contacts: {
+    method: "email" | "letter"
+    to: string
+    status: "sending" | "sent" | "not_sent"
+    undelivered: boolean
+    at: string (date-time)
+  }[]
+  canSendAfter: string (date-time) | null
   city: string | null
   state: string | null
   metadata: { [key: string]: string }
@@ -9187,6 +9195,14 @@ Answer:
     sentAt: string (date-time) | null
   } | null
   kynRequestId: string (uuid) | null
+  contacts: {
+    method: "email" | "letter"
+    to: string
+    status: "sending" | "sent" | "not_sent"
+    undelivered: boolean
+    at: string (date-time)
+  }[]
+  canSendAfter: string (date-time) | null
   city: string | null
   state: string | null
   metadata: { [key: string]: string }

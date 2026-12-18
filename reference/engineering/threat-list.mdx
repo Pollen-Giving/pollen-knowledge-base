@@ -41,3 +41,12 @@ Fill in the threat list for the change, and keep it in the PR description under 
 - **Abuse:** one exact origin, matched exactly. Look-alikes (`http://`, a subdomain, `docs.pollengiving.com.evil.example`, Fern's own address for the site, the team's site, `null`) are refused `403` with no CORS headers (`test/api-host.test.ts`). Preflights carry no key and are never charged or logged. Browser calls spend the key's budgets like any call.
 - **Personal data:** answers are the reader's own sponsor's, as from a server. CORS doesn't widen who can read them: only the key holder.
 - **The ADR:** [ADR 0037](/reference/decisions/0037-the-developer-site-moves-to-fern-public-with-the-readers-own-test-key) is amended to say exactly this.
+
+## Filled in: what a sponsor sees of its earlier emails and letters, and the wait before another (F-A186, F-A187)
+
+- **Outside calls:** none added. Nothing new is sent, and to no one new: only the refusal's sentence and a read change. The 3-day rule is unchanged.
+- **Vendor behaviour relied on:** none.
+- **Personal data:** the box shows an email's domain, never the address (`contactsOf` in `src/reads/lookups.ts`), so the read needs no access log (POL-264) and no person's part reaches a bundle, URL or log line. A letter shows the city and state it went to. Test: `test/dashboard-kyn-requests.test.ts` ("lists each email or letter").
+- **Abuse and who sees what:** the deliveries are sponsor-owned rows (row-level security), read as the sponsor, so one sponsor never sees another's. `canSendAfter` comes from the same query as the refusal, so a screen can't offer a send the action would refuse.
+- **Time and races:** the refusal's day and `canSendAfter` come from the database's clock (`src/kyn/remindWait.ts`). The day is in Eastern time; `canSendAfter` is an instant, for a screen to show in the reader's zone. Two sends racing are still decided by the action, as before. Test: `test/invitation-limits.test.ts` ("says the day another can be sent").
+- **The ADR:** [ADR 0019](/reference/decisions/0019-the-dashboard-and-the-public-api-are-two-front-doors-on-one-engine)'s amendment (POL-246) says a reminder waits 72 hours and is refused `reminded_recently`: still true; the sentence is new.
