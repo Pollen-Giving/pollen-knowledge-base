@@ -1232,7 +1232,7 @@ Answer:
 }
 ```
 
-Refuses: `daily_scan_limit`, `fresh_needs_test_key`, `fuzzy_scans_off`, `no_match`, `on_irs_files`, and the engine's own refusals.
+Refuses: `daily_scan_limit`, `fresh_needs_test_key`, `fuzzy_scans_off`, `no_match`, `on_irs_files`, `test_key_needs_test_ein`, and the engine's own refusals.
 
 ### sendTestEmail
 
@@ -1997,6 +1997,7 @@ Params:
 {
   label: string
   allowlist?: string[]
+  environment?: "live" | "test"
   role: "grants" | "viewer"
 }
 ```
@@ -2014,7 +2015,7 @@ Answer:
 }
 ```
 
-Refuses: `api_access_not_enabled`, and the engine's own refusals.
+Refuses: `api_access_not_enabled`, `live_keys_on_prod_only`, and the engine's own refusals.
 
 ### issueSponsorApiKey
 
@@ -2026,6 +2027,7 @@ Params:
 {
   label: string
   allowlist?: string[]
+  environment?: "live" | "test"
   sponsorId: string (uuid)
   role: "grants" | "viewer"
 }
@@ -2044,7 +2046,7 @@ Answer:
 }
 ```
 
-Refuses: `api_access_not_enabled`, `no_such_sponsor`, and the engine's own refusals.
+Refuses: `api_access_not_enabled`, `live_keys_on_prod_only`, `no_such_sponsor`, and the engine's own refusals.
 
 ### rotateApiKey
 
@@ -5848,7 +5850,7 @@ Answer:
 }
 ```
 
-Refuses: `lookup_needs_grants`, `no_such_ein`, and the engine's own refusals.
+Refuses: `lookup_needs_grants`, `no_such_ein`, `test_key_needs_test_ein`, and the engine's own refusals.
 
 ### lookUpNonprofits
 
@@ -7062,7 +7064,7 @@ Answer:
 }
 ```
 
-Refuses: `found_contact_needs_scan`, `invalid_params`, `no_address`, `no_invitation_method`, `no_such_ein`, and the engine's own refusals.
+Refuses: `found_contact_needs_scan`, `invalid_params`, `no_address`, `no_invitation_method`, `no_such_ein`, `test_key_needs_test_ein`, and the engine's own refusals.
 
 ### remindKynRequest
 
