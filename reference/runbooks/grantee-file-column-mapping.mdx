@@ -1,0 +1,15 @@
+---
+title: "Grantee file column mapping"
+---
+
+<Note>
+  Synced from [`docs/runbook.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/runbook.md#grantee-file-column-mapping) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+The ColumnMapper provider ([ADR 0043](/reference/decisions/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code)) reads the header row and at most five rows of a sponsor's grantee file, and Claude says which column holds each of Pollen's fields: EIN, name, city, state, contact name, contact email and the sponsor's reference. Only that sample goes to Anthropic, each cell cut to 60 characters and every email shown only as `…@domain`; code then checks every row against the mapping. Local and staging use the fake by default (`POLLEN_COLUMN_MAPPER_PROVIDER=fake`), which maps by common header names; prod allows only `live`. `sandbox` and `live` are the same adapter, and take the same `POLLEN_ANTHROPIC_API_KEY` on the worker as WebPresence. With `sandbox`, the worker refuses to start without it. With `live`, it starts, but ColumnMapper has no adapter, its effects stay pending, and the worker logs it as unserved at start. The model is `claude-haiku-5-5`, named once as `mappingModel` in `src/providers/columnMapper/anthropic.ts`.
+
+`test/providers/columnMapper-live.test.ts` runs the contract against the real model. It skips unless asked:
+
+```bash
+set -a; . ./.env.local; set +a; POLLEN_COLUMN_MAPPER_LIVE=on node --test test/providers/columnMapper-live.test.ts
+```

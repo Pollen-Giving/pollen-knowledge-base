@@ -42,7 +42,8 @@
       "reference/decisions/0039-a-phone-code-on-a-qualified-number-counts-as-possession-evidence",
       "reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides",
       "reference/decisions/0041-extra-checks-are-reported-beside-the-lane-and-a-sponsor-can-ask-for-a-re-screen",
-      "reference/decisions/0042-each-piece-of-a-kyn-request-has-its-own-endpoint"
+      "reference/decisions/0042-each-piece-of-a-kyn-request-has-its-own-endpoint",
+      "reference/decisions/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code"
     ]
   }
 ]

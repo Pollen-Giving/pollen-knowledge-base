@@ -1,0 +1,34 @@
+---
+title: "0043: A grantee file is mapped by a model from a sample, and checked row by row by code"
+---
+
+<Note>
+  Synced from [`docs/adr/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code.md`](https://github.com/Pollen-Giving/pollen/blob/main/docs/adr/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code.md) in the pollen repo. Edit it there: changes made here are overwritten on the next sync.
+</Note>
+
+_Scope: the MVP. Builds on [ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox) (the outbox), 0012 and 0014 (protected data), 0040 (Anthropic as the website scan's model) and POL-318 (the lookup batch). Asked for by Arjun on 2026-12-15._
+
+"Upload a CSV" (POL-318, POL-319) takes a file only in Pollen's template: an `ein` column, a `name` column, and so on. A sponsor's grants system exports its own layout ("Tax ID", "Grantee", "Primary contact", "ST"), so the sponsor first has to rearrange the file. We let a sponsor upload whatever file it has. A model reads the header and a few rows and suggests which column holds each of Pollen's fields. Code then checks every row, and the sponsor can correct the mapping before anything is looked up.
+
+## Decisions
+
+- **A grantee file is uploaded whole, sealed and stored, then read by the worker.** `POST /uploads/granteeFile` takes a CSV, or an XLSX's first sheet, of up to 5 MB and 5,000 rows. Its bytes are sealed under the data key in the documents bucket, as an IRS letter's are ([ADR 0008](/reference/decisions/0008-providers-are-reached-through-the-outbox-and-answer-through-the-inbox) as amended by POL-75), and the route never parses them beyond telling the two kinds apart. Only `read_grantee_file` returns where they lie, to Pollen alone, writing the access entry ([ADR 0012](/reference/decisions/0012-protected-columns-are-read-only-through-functions-that-log-the-read)).
+- **A model maps the columns from a sample; code decides.** A new provider interface, ColumnMapper, with a stateful fake and a contract suite, is answered by Claude (Haiku 5.5, `POLLEN_ANTHROPIC_API_KEY`, as WebPresence is). It is shown the header row and at most 5 rows, each cell cut to 60 characters, with every email in a cell, however it is written (`Jane <jane@a.org>`, `a@b.org; c@d.org`), reduced to `…@domain`, and never the whole file. Its answer is only a column index per field, fitted so that each column holds at most one field. Plain code then checks every row: the EIN (nine digits, or eight where a spreadsheet dropped the leading zero), the state (a code or a name), and the email.
+- **A usable row has an EIN, or a name with a city or state.** A row that isn't usable is listed by its spreadsheet row with what it needs. It is still extracted into the batch, where it shows with its problem: no row is dropped without a word.
+- **The sponsor sees what's wrong, or the plan.** A file with no EIN or name column, with names but nowhere to place them, or with no usable row needs fixes. Otherwise it is ready: the rows to extract, each field's column, the issues by row, and an estimate from the row count. The sponsor can change any field's column. The worker then checks every row again without the model.
+- **Extraction runs as the member who started it.** Starting makes a lookup batch. The worker extracts 500 rows at a time, the batch upload's own limit, each chunk in a lane of its own, and runs `lookUpGranteeFileRows` as that member. Each row is looked up exactly as `lookUpNonprofits` looks one up, in the sponsor's own scope. A Pollen-scoped run would let one sponsor's file reuse another sponsor's lookup. If the member leaves or loses the role, the file stops and keeps the rows done so far. Nobody is contacted: the results page and "request the rows picked" take over unchanged.
+- **Email when done, if asked.** "Email me when it's done" emails the member who started it, through the outbox, in the branded layout. The email holds counts and a link, never a row's contents.
+- **Retention.** The sealed bytes are deleted once the file is done or has failed, and a file never started expires 7 days after upload. A file is held to 5 MB, 5,000 rows and 500 columns. A step the worker can't finish after every try fails the file rather than leave it waiting (the senders decline when exhausted), and a file still being looked up 7 days after upload has stalled and fails, so no file's bytes outlive the retention. An upload refused after its bytes were stored deletes them at once. The file's row keeps its headers, mapping, counts, and each row's issue by row number, never a cell's value. The batch keeps its rows as POL-318 does, the contacts until each row's request is made.
+
+## Considered options
+
+- **Map in the browser by header aliases (POL-319's `readCsv`).** It misses "Grantee", "Org" and every system's own names, and a file of 5,000 rows can't ride in one action's params.
+- **Send the whole file to the model to extract.** Every contact would go to Anthropic, the cost grows with the file, and a model on the hot path can drop or invent rows. Rejected.
+- **Map by aliases alone, with no model.** Cheaper, but the brief is a file the sponsor doesn't have to rearrange. The fake uses the alias list, so local runs and the e2e tests need no key.
+
+## Consequences
+
+- Rows with a name and place but no EIN count as usable, but the batch lookup still answers `name_search_unavailable` for them until name search is wired into the batch (POL-318's open item). The plan says so for each such row.
+- Contacts' names (not their emails) in the 5-row sample reach Anthropic. [ADR 0040](/reference/decisions/0040-a-website-scan-corroborates-and-flags-and-never-decides) said only public page text goes there. This amends it: the sample of a file the sponsor uploads goes too. The privacy policy (POL-384) must cover it.
+- Cost is one Haiku call per file, under a cent at list prices, whatever the file's size.
+- Run on a quiet database, a chunk of 500 rows took about 4 seconds. Screenings then run in the background as they do for any lookup.

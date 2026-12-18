@@ -173,6 +173,15 @@ Every action and read Pollen has, public or not ([ADR 0031](/reference/decisions
 | [`lookUpNonprofit`](#lookupnonprofit) | sponsor admin, grants, viewer | no | no | no | `GET /v1/nonprofits/{ein}` (`getNonprofit`) |
 | [`lookUpNonprofits`](#lookupnonprofits) | sponsor admin, grants | no | no | yes | internal |
 | [`requestBatchVerification`](#requestbatchverification) | sponsor admin, grants | no | yes | yes | internal |
+| [`uploadGranteeFile`](#uploadgranteefile) | sponsor admin, grants | no | no | yes | internal |
+| [`recordGranteeFileAssessment`](#recordgranteefileassessment) | provider | no | no | no | internal |
+| [`mapGranteeFileColumns`](#mapgranteefilecolumns) | sponsor admin, grants | no | no | yes | internal |
+| [`startGranteeFileExtraction`](#startgranteefileextraction) | sponsor admin, grants | no | no | yes | internal |
+| [`lookUpGranteeFileRows`](#lookupgranteefilerows) | sponsor admin, grants | no | no | yes | internal |
+| [`recordGranteeFileRows`](#recordgranteefilerows) | provider | no | no | no | internal |
+| [`recordGranteeFileEmail`](#recordgranteefileemail) | provider | no | no | no | internal |
+| [`recordGranteeFileDeleted`](#recordgranteefiledeleted) | provider | no | no | no | internal |
+| [`expireGranteeFiles`](#expiregranteefiles) | job | no | no | no | internal |
 | [`startLookupScreening`](#startlookupscreening) | provider | no | no | no | internal |
 | [`reconcileOrganization`](#reconcileorganization) | operator | no | yes | yes | internal |
 | [`prohibitOrganizationScreening`](#prohibitorganizationscreening) | operator | operator | yes | yes | internal |
@@ -236,8 +245,10 @@ Served at `GET /reads/<name>` (and a public one also at its own path under `/v1/
 | [`sponsorLookup`](#sponsorlookup) | no | internal |
 | [`sponsorNonprofits`](#sponsornonprofits) | no | internal |
 | [`lookupBatch`](#lookupbatch) | no | internal |
+| [`granteeFile`](#granteefile) | no | internal |
 | [`lookupBatchOfFile`](#lookupbatchoffile) | no | internal |
 | [`findNonprofits`](#findnonprofits) | no | internal |
+| [`findNonprofitsAsTyped`](#findnonprofitsastyped) | no | internal |
 | [`searchNonprofits`](#searchnonprofits) | no | `GET /v1/nonprofits` (`searchNonprofits`) |
 | [`kynRequest`](#kynrequest) | no | `GET /v1/kyn-requests/{id}` (`getKynRequest`) |
 | [`grantCheck`](#grantcheck) | no | `GET /v1/kyn-requests/{id}/grant-checks/{checkId}` (`getKynRequestGrantCheck`) |
@@ -5907,6 +5918,295 @@ Answer:
 
 Refuses: only with the engine's own refusals.
 
+### uploadGranteeFile
+
+A sponsor's grantee file, already sealed and stored by the upload route, is recorded, and the worker assesses it ([ADR 0043](/reference/decisions/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code)). Nothing reads it in the request.
+
+Params:
+
+```
+{
+  fileId: string (uuid)
+  fileName: string
+  kind: "csv" | "xlsx"
+  bytes: integer
+  sha256: string
+  objectKey: string
+  keyVersion: integer
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### recordGranteeFileAssessment
+
+Records the worker's assessment of a grantee file ([ADR 0043](/reference/decisions/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code)): its headers, the mapping, the file's problems and each row's issues by row number. With problems it needs fixes; otherwise it is ready to start. A file that isn't a table fails, and its bytes are deleted.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+  details?: {
+    kind: "assessed"
+    headers: string[]
+    mapping: {
+      ein: integer | null
+      name: integer | null
+      city: integer | null
+      state: integer | null
+      contactName: integer | null
+      contactEmail: integer | null
+      reference: integer | null
+    }
+    mappedBy: "model" | "sponsor"
+    rows: integer
+    usable: integer
+    fileProblems: string[]
+    issues: {
+      row: integer
+      code: string
+    }[]
+  } | {
+    kind: "failed"
+    failure: "unreadable" | "no_rows" | "too_many_rows" | "too_many_columns" | "unavailable" | "member_gone"
+  }
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid) | null
+  state: string | null
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### mapGranteeFileColumns
+
+A sponsor says which column holds each field of a grantee file, where the model got one wrong or found none ([ADR 0043](/reference/decisions/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code)). The worker checks every row again against it, with no model.
+
+Params:
+
+```
+{
+  fileId: string (uuid)
+  mapping: {
+    ein: integer | null
+    name: integer | null
+    city: integer | null
+    state: integer | null
+    contactName: integer | null
+    contactEmail: integer | null
+    reference: integer | null
+  }
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Refuses: `grantee_file_not_mappable`, `mapping_invalid`, `no_such_grantee_file`, and the engine's own refusals.
+
+### startGranteeFileExtraction
+
+A sponsor starts extracting a ready grantee file ([ADR 0043](/reference/decisions/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code)): its rows go into a new lookup batch, 500 at a time, each looked up as the member who started it, and nobody is contacted. With `emailWhenDone`, that member is emailed when every row is in.
+
+Params:
+
+```
+{
+  fileId: string (uuid)
+  emailWhenDone: boolean
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  batchId: string (uuid)
+}
+```
+
+Refuses: `grantee_file_not_ready`, `no_such_grantee_file`, and the engine's own refusals.
+
+### lookUpGranteeFileRows
+
+The worker looks up the next rows of a started grantee file ([ADR 0043](/reference/decisions/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code)), at most 500, as the member who started it: each exactly as lookUpNonprofits looks a row up, into the file's batch at its spreadsheet row. Nobody is contacted. Refused once that member can no longer look nonprofits up for the team.
+
+Params:
+
+```
+{
+  fileId: string (uuid)
+  from: integer
+  rows: {
+    ein?: string
+    name?: string
+    city?: string
+    state?: string
+    reference?: string
+    contactName?: string
+    contactEmail?: string
+    position: integer
+  }[]
+}
+```
+
+Answer:
+
+```
+{
+  rowsDone: integer
+}
+```
+
+Refuses: `grantee_file_not_extracting`, `no_such_grantee_file`, `rows_out_of_order`, and the engine's own refusals.
+
+### recordGranteeFileRows
+
+After each 500 rows of a grantee file are looked up ([ADR 0043](/reference/decisions/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code)): the next 500, or, once every row is in, done, the email if the sponsor asked, and the sealed bytes deleted. A file whose starter can no longer look nonprofits up fails, its rows so far kept.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid) | null
+  state: string | null
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### recordGranteeFileEmail
+
+Records that the email saying a grantee file is done was sent, or why it wasn't ([ADR 0043](/reference/decisions/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code)). The outbox keeps the outcome; nothing else changes.
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{}
+```
+
+Refuses: only with the engine's own refusals.
+
+### recordGranteeFileDeleted
+
+Records that a grantee file's sealed bytes are deleted from the documents bucket ([ADR 0043](/reference/decisions/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code)).
+
+Params:
+
+```
+{
+  effectId: string (uuid)
+  outcome: {
+    kind: "answered"
+    reference: string
+  } | {
+    kind: "declined"
+    reason: {
+      code: string
+      sentence: string
+    }
+  }
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid) | null
+}
+```
+
+Refuses: only with the engine's own refusals.
+
+### expireGranteeFiles
+
+A grantee file never started expires 7 days after upload, and its sealed bytes are deleted ([ADR 0043](/reference/decisions/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code)). One still being looked up by then has stalled: it fails, its rows so far kept, and its bytes are deleted too. Run hourly by the grantee files job.
+
+Params:
+
+```
+{}
+```
+
+Answer:
+
+```
+{
+  expired: integer
+  failed: integer
+}
+```
+
+Refuses: only with the engine's own refusals.
+
 ### startLookupScreening
 
 As Pollen, starts the organization's sanctions screening a sponsor's lookup waits for, unless one is already under way or fresh.
@@ -8964,6 +9264,58 @@ Answer:
 
 Refuses: `no_such_batch`, and the engine's own refusals.
 
+### granteeFile
+
+A sponsor's grantee file ([ADR 0043](/reference/decisions/0043-a-grantee-file-is-mapped-by-a-model-from-a-sample-and-checked-by-code)): its state; once assessed, its headers, the mapping, the file's problems and each row's issue by row number, the usable rows and an estimate; once started, its progress and lookup batch. Files of up to 5 MB and 5,000 rows.
+
+Params:
+
+```
+{
+  id: string (uuid)
+}
+```
+
+Answer:
+
+```
+{
+  id: string (uuid)
+  fileName: string
+  kind: "csv" | "xlsx"
+  state: "assessing" | "needs_fixes" | "ready" | "extracting" | "done" | "failed" | "expired"
+  uploadedAt: string
+  headers: string[]
+  mapping: { [key: string]: integer | null }
+  mappedBy: "model" | "sponsor" | null
+  rows: integer | null
+  usable: integer | null
+  fileProblems: {
+    code: string
+    sentence: string
+  }[]
+  issues: {
+    row: integer
+    code: string
+    sentence: string
+    blocks: boolean
+  }[]
+  estimatedSeconds: integer | null
+  emailWhenDone: boolean
+  progress: {
+    done: integer
+    total: integer
+  }
+  batchId: string (uuid) | null
+  failure: {
+    code: string
+    sentence: string
+  } | null
+}
+```
+
+Refuses: `no_such_grantee_file`, and the engine's own refusals.
+
 ### lookupBatchOfFile
 
 The lookup batch this sponsor recorded from the same rows in the last day (POL-318): what lookUpNonprofits answers again rather than recording another.
@@ -9029,6 +9381,45 @@ Answer:
     onList: boolean
   }[]
   more: boolean
+}
+```
+
+Refuses: `no_such_sponsor`, and the engine's own refusals.
+
+### findNonprofitsAsTyped
+
+Up to 8 nonprofits matching what a sponsor typed: an EIN, or a name with any city or state, from the IRS records, best first. Records no lookup.
+
+Params:
+
+```
+{
+  q: string
+}
+```
+
+Answer:
+
+```
+{
+  matches: {
+    nonprofit: {
+      id: string (uuid)
+      ein: string
+      name: string
+    }
+    city: string | null
+    state: string | null
+    onList: boolean
+    eligibility: "eligible" | "not_eligible" | "unclear"
+  }[]
+  more: boolean
+  read: {
+    kind: "ein" | "name"
+    city?: string
+    state?: string
+  }
+  spelling: "as_typed" | "close"
 }
 ```
 

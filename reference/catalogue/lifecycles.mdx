@@ -86,6 +86,27 @@ stateDiagram-v2
   dead --> [*]
 ```
 
+## grantee file
+
+```mermaid
+stateDiagram-v2
+  [*] --> assessing
+  assessing --> needs_fixes
+  assessing --> ready
+  assessing --> failed
+  assessing --> expired
+  needs_fixes --> assessing
+  needs_fixes --> expired
+  ready --> assessing
+  ready --> extracting
+  ready --> expired
+  extracting --> done
+  extracting --> failed
+  done --> [*]
+  failed --> [*]
+  expired --> [*]
+```
+
 ## inboxEvent
 
 ```mermaid
